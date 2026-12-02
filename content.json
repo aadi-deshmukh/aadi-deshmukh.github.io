@@ -1,0 +1,99 @@
+{
+  "profile": {
+    "name": "Aaditya Deshmukh",
+    "location": "London, UK",
+    "status": "Independent AI Safety Research · Open to Collaborations",
+    "tagline": "Dynamical Systems, Mechanistic Interpretability & Multi-Agent Control",
+    "emailParts": ["aadityak", "deshmukh", "googlemail", "com"],
+    "links": [
+      { "label": "GitHub", "url": "https://github.com/aadi-deshmukh" },
+      { "label": "LinkedIn", "url": "https://www.linkedin.com/in/aadityadeshmukh" },
+      { "label": "LessWrong", "url": "https://www.lesswrong.com/" }
+    ]
+  },
+  "overview": {
+    "headline": "Applying computational physics and game theory to understand and control frontier AI systems.",
+    "paragraphs": [
+      "I am an independent researcher based in London working on empirical technical AI safety—specifically mechanistic interpretability through a dynamical-systems lens and game-theoretic multi-agent control.",
+      "I recently graduated with a First-Class MPhys (Distinction) from the University of Oxford (Christ Church), where my thesis developed Physics-Informed Neural Networks (PINNs) and Fourier Neural Operators (FNOs) for nonlinear PDEs. Prior to focusing full-time on frontier AI safety via ARENA and BlueDot Impact, I worked on quantitative trading at Optiver, fault-tolerant quantum error correction at Universal Quantum, and trapped-ion modeling at the National Quantum Computing Centre (NQCC)."
+    ],
+    "pillars": [
+      {
+        "number": "01",
+        "title": "Dynamical & Spectral Interpretability",
+        "summary": "Treating layer-wise residual stream activations as trajectories in state space—measuring phase transitions, Jacobian spectra, and representation drift across fine-tuning and unlearning."
+      },
+      {
+        "number": "02",
+        "title": "Multi-Agent Control & Auditing",
+        "summary": "Designing adversarial stress-tests and randomized spot-checking protocols to detect covert collusion and non-compositional failures in interacting LLM agents."
+      }
+    ]
+  },
+  "research": [
+    {
+      "date": "Dec 2026",
+      "venue": "Working Paper · LessWrong & GitHub",
+      "status": "In Progress",
+      "title": "Empirical Study on Frontier AI Safety & Representation Dynamics",
+      "summary": "Investigating internal representation stability and adversarial control protocols on open-weight and frontier models. Reproducible code and write-up releasing shortly.",
+      "abstract": "Full abstract and experimental results will appear here upon publication, alongside direct links to the LessWrong post, weights/activations analysis notebooks, and reproducible evaluation harness.",
+      "tags": ["AI Safety", "Empirical", "Control"],
+      "links": []
+    },
+    {
+      "date": "2026",
+      "venue": "University of Oxford · MPhys Thesis",
+      "status": "Distinction",
+      "title": "Neural Operators & Physics-Informed Surrogates for Nonlinear Micromagnetics",
+      "summary": "Benchmarked Fourier Neural Operators (FNOs) and PINNs for accelerating high-dimensional nonlinear PDE evolution while preserving physical conservation invariants.",
+      "abstract": "Explored spectral neural operator architectures against physics-informed loss constraints for solving coupled nonlinear partial differential equations, analyzing generalization across stiff dynamical regimes and long-horizon rollout stability.",
+      "tags": ["Fourier Neural Operators", "PINNs", "Dynamical Systems"],
+      "links": []
+    }
+  ],
+  "projects": [
+    {
+      "year": "2026",
+      "category": "Quantum Computing",
+      "title": "2026 UK Quantum Hackathon — Winning Architecture",
+      "summary": "Designed and implemented the winning quantum algorithm and error-mitigation pipeline under competition constraints.",
+      "tags": ["Quantum Algorithms", "Python", "1st Place"],
+      "links": []
+    },
+    {
+      "year": "2026",
+      "category": "Quantitative Systems",
+      "title": "Fault-Tolerant QEC & Trapped-Ion Simulation Pipelines",
+      "summary": "Built high-throughput quantum error correction syndrome decoding and hardware noise models across Universal Quantum and NQCC.",
+      "tags": ["Stim", "PyMatching", "Scientific Computing"],
+      "links": []
+    }
+  ],
+  "background": [
+    {
+      "domain": "AI Safety",
+      "role": "ARENA & BlueDot Impact",
+      "detail": "Technical AI Safety & Alignment Intensive (2026)",
+      "notes": "Completed hands-on mechanistic interpretability, transformer internals, RLHF, and evaluations engineering."
+    },
+    {
+      "domain": "Quant Finance",
+      "role": "Optiver · Amsterdam",
+      "detail": "Quantitative Trading Intern",
+      "notes": "Applied game-theoretic decision modeling, market microstructure analysis, and rapid empirical hypothesis testing."
+    },
+    {
+      "domain": "Quantum",
+      "role": "Universal Quantum & NQCC",
+      "detail": "Quantum Computing Research Internships",
+      "notes": "Fault-tolerant QEC simulation and trapped-ion device modeling; Winner, 2026 UK Quantum Hackathon."
+    },
+    {
+      "domain": "Education",
+      "role": "University of Oxford · Christ Church",
+      "detail": "MPhys Physics — First Class (Distinction)",
+      "notes": "President, Oxford University Physics Society."
+    }
+  ]
+}

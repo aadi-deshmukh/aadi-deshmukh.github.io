@@ -3,213 +3,190 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aaditya Deshmukh — Technical AI Safety &amp; Dynamical Systems</title>
+  <title>Aaditya Deshmukh — AI Safety &amp; Dynamical Systems</title>
   <meta name="description" content="Aaditya Deshmukh — Oxford MPhys (First, Distinction) researching technical AI safety, mechanistic interpretability, and multi-agent control in London." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F8F7F3'/%3E%3Cellipse cx='32' cy='32' rx='22' ry='10' transform='rotate(-28 32 32)' fill='none' stroke='%23002147' stroke-width='2.4' stroke-opacity='0.35'/%3E%3Cellipse cx='32' cy='32' rx='15' ry='6.5' transform='rotate(-28 32 32)' fill='none' stroke='%23002147' stroke-width='2.4' stroke-opacity='0.72'/%3E%3Ccircle cx='39.5' cy='27.8' r='3' fill='%239A6B2F'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/main.css" />
+  <script src="./js/attractor.js" defer></script>
+  <script src="./js/app.js" defer></script>
 </head>
 <body>
-  <main class="container">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="page-shell">
+    <noscript>
+      <div class="noscript-banner" role="status">
+        <strong>JavaScript is required to load profile data.</strong>
+        This static site renders all research, projects, and background entries dynamically from <code>content.json</code>. Contact: <code>aadityak (dot) deshmukh (at) googlemail (dot) com</code>.
+      </div>
+    </noscript>
+
     <header class="site-header">
-      <div class="identity">
-        <div class="status-pill">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span>London &middot; Empirical AI Safety</span>
+      <div class="header-rail stagger-in" style="--stagger: 0">
+        <div class="status-group">
+          <span class="status-pill">
+            <span id="profile-status-dot" class="status-dot" aria-hidden="true"></span>
+            <span id="profile-status">Loading profile…</span>
+          </span>
+          <span id="profile-location" class="location-tag"></span>
         </div>
-        <h1>Aaditya Deshmukh</h1>
-        <p class="subtitle">Dynamical Systems, Mechanistic Interpretability &amp; Multi-Agent Control</p>
+
+        <button type="button" id="cmdk-trigger" class="cmdk-trigger" aria-label="Open quick navigation (Command K)" aria-haspopup="dialog" aria-controls="cmdk-backdrop">
+          <span class="cmdk-trigger-label">Quick Jump</span>
+          <kbd>⌘K</kbd>
+        </button>
       </div>
 
-      <!-- Subtle phase-space trajectory motif (0KB inline SVG) -->
-      <svg class="attractor-mark" width="68" height="68" viewBox="0 0 68 68" fill="none" aria-hidden="true">
-        <ellipse cx="34" cy="34" rx="28" ry="13" transform="rotate(-28 34 34)" stroke="currentColor" stroke-width="1" stroke-opacity="0.28"/>
-        <ellipse cx="34" cy="34" rx="22" ry="9.5" transform="rotate(-28 34 34)" stroke="currentColor" stroke-width="1" stroke-opacity="0.45"/>
-        <ellipse cx="34" cy="34" rx="14" ry="5.5" transform="rotate(-28 34 34)" stroke="currentColor" stroke-width="1" stroke-opacity="0.7"/>
-        <circle cx="43.5" cy="28.8" r="2.2" fill="currentColor"/>
-      </svg>
+      <div class="masthead stagger-in" style="--stagger: 1">
+        <div class="masthead-primary">
+          <h1 id="profile-name">Aaditya Deshmukh</h1>
+          <p id="profile-tagline" class="tagline"></p>
+        </div>
+        <nav id="header-links" class="header-links" aria-label="External profiles"></nav>
+      </div>
     </header>
 
-    <nav class="tab-bar" role="tablist" aria-label="Profile sections">
-      <button class="tab-btn" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
-        Overview
+    <nav class="tab-bar stagger-in" style="--stagger: 2" role="tablist" aria-label="Site sections">
+      <button type="button" class="tab-btn" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
+        <span>Overview</span>
       </button>
-      <button class="tab-btn" role="tab" id="tab-research" aria-selected="false" aria-controls="panel-research" data-tab="research" tabindex="-1">
-        Research &amp; Writing
+      <button type="button" class="tab-btn" role="tab" id="tab-research" aria-selected="false" aria-controls="panel-research" data-tab="research" tabindex="-1">
+        <span>Research &amp; Writing</span>
+        <span class="tab-count" id="count-research" aria-hidden="true"></span>
       </button>
-      <button class="tab-btn" role="tab" id="tab-background" aria-selected="false" aria-controls="panel-background" data-tab="background" tabindex="-1">
-        Background
+      <button type="button" class="tab-btn" role="tab" id="tab-projects" aria-selected="false" aria-controls="panel-projects" data-tab="projects" tabindex="-1">
+        <span>Projects</span>
+        <span class="tab-count" id="count-projects" aria-hidden="true"></span>
       </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-background" aria-selected="false" aria-controls="panel-background" data-tab="background" tabindex="-1">
+        <span>Background</span>
+      </button>
+      <span class="tab-indicator" id="tab-indicator" aria-hidden="true"></span>
     </nav>
 
-    <!-- TAB 1: OVERVIEW -->
-    <section class="tab-panel is-active" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
-      <div class="prose">
-        <p class="lead">
-          I am an independent researcher in London working on empirical technical AI safety—applying dynamical-systems analysis and game-theoretic mechanism design to understand and control frontier AI systems.
-        </p>
-        <p>
-          I recently graduated with a First-Class MPhys (Distinction) from the University of Oxford (Christ Church), where my thesis developed Physics-Informed Neural Networks (PINNs) and Fourier Neural Operators (FNOs) for nonlinear PDEs. Before pivoting full-time into frontier AI safety via ARENA and BlueDot Impact, I worked on quantitative trading at Optiver, quantum error correction at Universal Quantum, and trapped-ion modeling at the National Quantum Computing Centre (NQCC).
-        </p>
-      </div>
+    <main id="main-content" class="content-area" tabindex="-1">
+      <div id="load-error" class="load-error" role="alert" hidden></div>
 
-      <div class="focus-grid">
-        <div class="focus-card">
-          <span class="card-index">01</span>
-          <h3>Mechanistic &amp; Spectral Dynamics</h3>
-          <p>Analyzing layer-wise activation trajectories, representation drift, and phase transitions across fine-tuning and unlearning.</p>
-        </div>
-        <div class="focus-card">
-          <span class="card-index">02</span>
-          <h3>Multi-Agent Control &amp; Auditing</h3>
-          <p>Stress-testing covert collusion, spot-checking protocols, and non-compositional failure modes in interacting LLM agents.</p>
-        </div>
-      </div>
-
-      <div class="cta-bar">
-        <button type="button" class="text-cta" data-jump="research">Explore current research &rarr;</button>
-      </div>
-    </section>
-
-    <!-- TAB 2: RESEARCH & WRITING -->
-    <section class="tab-panel" role="tabpanel" id="panel-research" aria-labelledby="tab-research" hidden>
-      <ul class="entry-list">
-        <li class="entry-item">
-          <div class="entry-header">
-            <span class="entry-meta">Dec 2026 &middot; Active Sprint</span>
-            <span class="entry-tag">Forthcoming</span>
+      <!-- TAB 1: OVERVIEW -->
+      <section class="tab-panel is-active" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+        <div class="overview-spread">
+          <div class="overview-editorial stagger-in" style="--stagger: 3">
+            <h2 id="overview-headline" class="editorial-headline"></h2>
+            <div id="overview-paragraphs" class="editorial-prose"></div>
+            <div class="overview-actions">
+              <button type="button" class="action-btn action-btn--primary" data-jump="research">
+                <span>Explore Research &amp; Writing</span>
+                <span class="arrow" aria-hidden="true">&rarr;</span>
+              </button>
+              <button type="button" class="action-btn action-btn--ghost" data-jump="projects">
+                <span>View Projects</span>
+              </button>
+            </div>
           </div>
-          <h3>Empirical Note on Frontier AI Safety</h3>
-          <p>Investigating representation stability and adversarial control protocols on open-weight and frontier models. Reproducible code and LessWrong write-up releasing shortly.</p>
-        </li>
 
-        <li class="entry-item">
-          <div class="entry-header">
-            <span class="entry-meta">2026 &middot; University of Oxford</span>
-            <span class="entry-tag">MPhys Thesis &middot; Distinction</span>
+          <figure class="phase-figure stagger-in" style="--stagger: 4" aria-label="Interactive dynamical systems visualization">
+            <figcaption class="phase-header">
+              <span class="phase-fig-label">FIG. 01 &middot; DYNAMICAL SYSTEMS</span>
+              <span id="phase-readout" class="phase-readout">(q, p) = (0.00, 0.00)</span>
+            </figcaption>
+            <div class="phase-canvas-wrap">
+              <canvas id="phase-canvas" aria-label="Interactive dynamical-systems visualization"></canvas>
+              <div class="phase-pill" role="toolbar" aria-label="Visualization controls">
+                <button type="button" class="pill-btn" data-regime="attractor" aria-pressed="true">Attractor</button>
+                <button type="button" class="pill-btn" data-regime="wave" aria-pressed="false">Wave Field</button>
+                <span class="pill-divider" aria-hidden="true"></span>
+                <button type="button" id="phase-toggle" class="pill-btn pill-btn--transport" aria-pressed="false" aria-label="Pause motion">Pause</button>
+              </div>
+            </div>
+          </figure>
+        </div>
+
+        <section class="pillars-section stagger-in" style="--stagger: 5" aria-labelledby="pillars-heading">
+          <div class="section-strip">
+            <span id="pillars-heading" class="section-kicker">RESEARCH DIRECTIONS</span>
+            <span class="section-rule" aria-hidden="true"></span>
           </div>
-          <h3>Neural Operators &amp; Physics-Informed Surrogates for Nonlinear Micromagnetics</h3>
-          <p>Benchmarked Fourier Neural Operators (FNOs) and PINNs for accelerating high-dimensional nonlinear PDE evolution while preserving physical conservation invariants.</p>
-        </li>
-      </ul>
-    </section>
+          <div id="overview-pillars" class="pillars-grid"></div>
+        </section>
+      </section>
 
-    <!-- TAB 3: BACKGROUND -->
-    <section class="tab-panel" role="tabpanel" id="panel-background" aria-labelledby="tab-background" hidden>
-      <dl class="cv-list">
-        <div class="cv-row">
-          <dt>AI Safety</dt>
-          <dd>
-            <strong>ARENA &amp; BlueDot Impact</strong> (2026)
-            <span>Completed intensive technical alignment, mechanistic interpretability, and evaluations curricula.</span>
-          </dd>
+      <!-- TAB 2: RESEARCH & WRITING -->
+      <section class="tab-panel" role="tabpanel" id="panel-research" aria-labelledby="tab-research" hidden>
+        <div class="section-strip">
+          <span class="section-kicker">RESEARCH &amp; WRITING</span>
+          <span class="section-hint">Select an entry to expand abstract</span>
         </div>
+        <div id="research-filter-bar" class="filter-bar" role="group" aria-label="Filter research by tag"></div>
+        <ol id="research-list" class="research-list"></ol>
+      </section>
 
-        <div class="cv-row">
-          <dt>Quant Finance</dt>
-          <dd>
-            <strong>Optiver</strong> &middot; Quantitative Trading Intern, Amsterdam
-            <span>Applied game-theoretic decision modeling, market microstructure analysis, and fast empirical execution.</span>
-          </dd>
+      <!-- TAB 3: PROJECTS -->
+      <section class="tab-panel" role="tabpanel" id="panel-projects" aria-labelledby="tab-projects" hidden>
+        <div class="section-strip">
+          <span class="section-kicker">PROJECTS &amp; ENGINEERING</span>
+          <span class="section-hint">Selected systems &amp; implementations</span>
         </div>
+        <div id="projects-grid" class="projects-grid"></div>
+      </section>
 
-        <div class="cv-row">
-          <dt>Quantum</dt>
-          <dd>
-            <strong>Universal Quantum &amp; NQCC</strong> &middot; Research Internships
-            <span>Fault-tolerant quantum error correction simulation (Stim/PyMatching) and trapped-ion device modeling. Winner, 2026 UK Quantum Hackathon.</span>
-          </dd>
+      <!-- TAB 4: BACKGROUND -->
+      <section class="tab-panel" role="tabpanel" id="panel-background" aria-labelledby="tab-background" hidden>
+        <div class="section-strip">
+          <span class="section-kicker">BACKGROUND &amp; EXPERIENCE</span>
+          <span class="section-hint">Research, industry &amp; education</span>
         </div>
+        <dl id="background-list" class="background-list"></dl>
+      </section>
+    </main>
 
-        <div class="cv-row">
-          <dt>Education</dt>
-          <dd>
-            <strong>University of Oxford</strong> &middot; MPhys Physics (First Class, Distinction), Christ Church
-            <span>President, Oxford University Physics Society.</span>
-          </dd>
-        </div>
-      </dl>
-    </section>
-
-    <footer class="site-footer">
+    <footer class="site-footer stagger-in" style="--stagger: 6">
       <div class="contact-block">
-        <span class="contact-label">Contact</span>
+        <span class="contact-label">CONTACT</span>
         <div class="email-row">
-          <span class="email-plain" id="obfuscated-email">aadityak (dot) deshmukh (at) googlemail (dot) com</span>
-          <button type="button" class="copy-btn" id="copy-email-btn" aria-label="Copy email address to clipboard">Copy</button>
+          <span id="obfuscated-email" class="email-plain"></span>
+          <button type="button" id="copy-email-btn" class="copy-btn" aria-label="Copy email address to clipboard">
+            <svg class="copy-icon copy-icon--clip" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.35" />
+              <path d="M10.5 5.5V3.75A1.25 1.25 0 0 0 9.25 2.5H3.75A1.25 1.25 0 0 0 2.5 3.75v5.5A1.25 1.25 0 0 0 3.75 10.5H5.5" stroke="currentColor" stroke-width="1.35" />
+            </svg>
+            <svg class="copy-icon copy-icon--check" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="copy-btn-text">Copy</span>
+          </button>
         </div>
       </div>
 
-      <nav class="external-links" aria-label="External profiles">
-        <a href="https://github.com/aadi-deshmukh" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://www.linkedin.com/in/aadityadeshmukh" target="_blank" rel="noopener">LinkedIn</a>
-        <a href="https://www.lesswrong.com/" target="_blank" rel="noopener">LessWrong</a>
-      </nav>
+      <div class="footer-meta">
+        <nav id="footer-links" class="footer-links" aria-label="External profiles"></nav>
+        <p class="colophon">London &middot; Static HTML/CSS/JS</p>
+      </div>
     </footer>
-  </main>
+  </div>
 
-  <script>
-    // 1. Accessible Tab Switching + Hash Routing
-    const tabs = Array.from(document.querySelectorAll('.tab-btn'));
-    const panels = Array.from(document.querySelectorAll('.tab-panel'));
-
-    function activateTab(tabName, updateHash = true) {
-      const targetTab = tabs.find(t => t.dataset.tab === tabName) || tabs[0];
-      const name = targetTab.dataset.tab;
-
-      tabs.forEach(tab => {
-        const selected = tab.dataset.tab === name;
-        tab.setAttribute('aria-selected', selected ? 'true' : 'false');
-        tab.tabIndex = selected ? 0 : -1;
-      });
-
-      panels.forEach(panel => {
-        const match = panel.id === `panel-${name}`;
-        panel.hidden = !match;
-        panel.classList.toggle('is-active', match);
-      });
-
-      if (updateHash) {
-        history.replaceState(null, '', `#${name}`);
-      }
-    }
-
-    tabs.forEach((tab, idx) => {
-      tab.addEventListener('click', () => activateTab(tab.dataset.tab));
-      tab.addEventListener('keydown', e => {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-          const dir = e.key === 'ArrowRight' ? 1 : -1;
-          const next = tabs[(idx + dir + tabs.length) % tabs.length];
-          next.focus();
-          activateTab(next.dataset.tab);
-        }
-      });
-    });
-
-    document.querySelectorAll('[data-jump]').forEach(btn => {
-      btn.addEventListener('click', () => activateTab(btn.dataset.jump));
-    });
-
-    const initialHash = window.location.hash.replace('#', '');
-    if (initialHash) activateTab(initialHash, false);
-
-    // 2. Scraper-Free One-Click Email Copy
-    const copyBtn = document.getElementById('copy-email-btn');
-    copyBtn.addEventListener('click', async () => {
-      const addr = ['aadityak', '.', 'deshmukh', '@', 'googlemail', '.', 'com'].join('');
-      try {
-        await navigator.clipboard.writeText(addr);
-        copyBtn.textContent = 'Copied';
-        copyBtn.classList.add('is-copied');
-        setTimeout(() => {
-          copyBtn.textContent = 'Copy';
-          copyBtn.classList.remove('is-copied');
-        }, 2000);
-      } catch {
-        copyBtn.textContent = 'Select text';
-      }
-    });
-  </script>
+  <!-- COMMAND PALETTE (Cmd+K / Ctrl+K) -->
+  <div id="cmdk-backdrop" class="cmdk-backdrop" hidden>
+    <div class="cmdk-dialog" role="dialog" aria-modal="true" aria-labelledby="cmdk-title">
+      <h2 id="cmdk-title" class="sr-only">Quick Navigation</h2>
+      <div class="cmdk-input-wrap">
+        <svg class="cmdk-search-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.75" stroke="currentColor" stroke-width="1.4" />
+          <path d="M10.75 10.75L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+        <input type="text" id="cmdk-input" class="cmdk-input" placeholder="Jump to tab, filter research by tag, copy email, or open links…" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="cmdk-results" />
+        <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close quick navigation">Esc</button>
+      </div>
+      <ul id="cmdk-results" class="cmdk-results" role="listbox" aria-label="Navigation results"></ul>
+      <div class="cmdk-footer" aria-hidden="true">
+        <span><kbd>&uarr;&darr;</kbd> Navigate</span>
+        <span><kbd>&crarr;</kbd> Open</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
