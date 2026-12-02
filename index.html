@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aaditya Deshmukh — Technical AI Safety &amp; Physics</title>
+  <meta name="description" content="Aaditya Deshmukh — Oxford MPhys (First, Distinction) researching technical AI safety, interpretability, and multi-agent control in London." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="site-header">
+      <div>
+        <h1>Aaditya Deshmukh</h1>
+        <p class="subtitle">Technical AI Safety &middot; Dynamical Systems &amp; Multi-Agent Control &middot; London</p>
+      </div>
+      <button id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">Dark</button>
+    </header>
+
+    <section class="bio">
+      <p>
+        I am an independent researcher based in London focusing on empirical technical AI safety—specifically mechanistic interpretability through a dynamical-systems lens and game-theoretic multi-agent control.
+      </p>
+      <p>
+        Previously, I graduated with a First-Class MPhys (Distinction) from the University of Oxford (Christ Church), where my thesis developed Physics-Informed Neural Networks (PINNs) and Fourier Neural Operators (FNOs) for nonlinear PDEs. Before pivoting full-time into frontier AI safety via ARENA and BlueDot, I worked on quantitative trading at Optiver, quantum error correction at Universal Quantum, and trapped-ion modeling at the National Quantum Computing Centre (NQCC).
+      </p>
+    </section>
+
+    <hr class="divider" />
+
+    <section>
+      <h2>Research &amp; Writing</h2>
+      <ul class="entry-list">
+        <li>
+          <span class="entry-meta">Dec 2026 &middot; In Progress</span>
+          <div class="entry-body">
+            <strong>Empirical Note on Frontier AI Safety (Forthcoming)</strong>
+            <p>Initial empirical study investigating internal representation dynamics and adversarial control protocols. Code and LessWrong write-up releasing shortly.</p>
+          </div>
+        </li>
+        <li>
+          <span class="entry-meta">2026 &middot; Oxford MPhys</span>
+          <div class="entry-body">
+            <strong>Neural Operators &amp; Physics-Informed Surrogates for Nonlinear Micromagnetics</strong>
+            <p>MPhys Thesis (Distinction). Evaluated Fourier Neural Operators and PINNs for accelerating high-dimensional PDE evolution under physical conservation constraints.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <hr class="divider" />
+
+    <section>
+      <h2>Background</h2>
+      <ul class="compact-list">
+        <li><strong>AI Safety Training</strong> &mdash; ARENA &amp; BlueDot Impact Technical AI Safety Intensive (2026)</li>
+        <li><strong>Optiver</strong> &mdash; Quantitative Trading Intern, Amsterdam</li>
+        <li><strong>NQCC &amp; Universal Quantum</strong> &mdash; Quantum Computing &amp; QEC Simulation Internships</li>
+        <li><strong>University of Oxford</strong> &mdash; MPhys Physics (First Class, Distinction), Christ Church; President, Oxford University Physics Society</li>
+        <li><strong>Honours</strong> &mdash; Winner, 2026 UK Quantum Hackathon</li>
+      </ul>
+    </section>
+
+    <footer class="site-footer">
+      <nav class="links">
+        <a href="mailto:aadityak.deshmukh+website@googlemail.com">Email</a>
+        <a href="https://github.com/aadi-deshmukh" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/aadityadeshmukh/" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://www.lesswrong.com/" target="_blank" rel="noopener">LessWrong</a>
+      </nav>
+    </footer>
+  </main>
+
+  <script>
+    const btn = document.getElementById('theme-toggle');
+    const root = document.documentElement;
+    if (localStorage.getItem('theme') === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+      btn.textContent = 'Light';
+    }
+    btn.addEventListener('click', () => {
+      const isDark = root.getAttribute('data-theme') === 'dark';
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      localStorage.setItem('theme', isDark ? 'light' : 'dark');
+      btn.textContent = isDark ? 'Dark' : 'Light';
+    });
+  </script>
+</body>
+</html>
