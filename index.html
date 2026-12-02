@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aaditya Deshmukh — Technical AI Safety &amp; Physics</title>
-  <meta name="description" content="Aaditya Deshmukh — Oxford MPhys (First, Distinction) researching technical AI safety, interpretability, and multi-agent control in London." />
+  <title>Aaditya Deshmukh — Technical AI Safety &amp; Dynamical Systems</title>
+  <meta name="description" content="Aaditya Deshmukh — Oxford MPhys (First, Distinction) researching technical AI safety, mechanistic interpretability, and multi-agent control in London." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
@@ -13,79 +13,202 @@
 <body>
   <main class="container">
     <header class="site-header">
-      <div>
+      <div class="identity">
+        <div class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>London &middot; Empirical AI Safety</span>
+        </div>
         <h1>Aaditya Deshmukh</h1>
-        <p class="subtitle">Technical AI Safety &middot; Dynamical Systems &amp; Multi-Agent Control &middot; London</p>
+        <p class="subtitle">Dynamical Systems, Mechanistic Interpretability &amp; Multi-Agent Control</p>
       </div>
-      <button id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">Dark</button>
+
+      <!-- Subtle phase-space trajectory motif (0KB inline SVG) -->
+      <svg class="attractor-mark" width="68" height="68" viewBox="0 0 68 68" fill="none" aria-hidden="true">
+        <ellipse cx="34" cy="34" rx="28" ry="13" transform="rotate(-28 34 34)" stroke="currentColor" stroke-width="1" stroke-opacity="0.28"/>
+        <ellipse cx="34" cy="34" rx="22" ry="9.5" transform="rotate(-28 34 34)" stroke="currentColor" stroke-width="1" stroke-opacity="0.45"/>
+        <ellipse cx="34" cy="34" rx="14" ry="5.5" transform="rotate(-28 34 34)" stroke="currentColor" stroke-width="1" stroke-opacity="0.7"/>
+        <circle cx="43.5" cy="28.8" r="2.2" fill="currentColor"/>
+      </svg>
     </header>
 
-    <section class="bio">
-      <p>
-        I am an independent researcher based in London focusing on empirical technical AI safety—specifically mechanistic interpretability through a dynamical-systems lens and game-theoretic multi-agent control.
-      </p>
-      <p>
-        Previously, I graduated with a First-Class MPhys (Distinction) from the University of Oxford (Christ Church), where my thesis developed Physics-Informed Neural Networks (PINNs) and Fourier Neural Operators (FNOs) for nonlinear PDEs. Before pivoting full-time into frontier AI safety via ARENA and BlueDot, I worked on quantitative trading at Optiver, quantum error correction at Universal Quantum, and trapped-ion modeling at the National Quantum Computing Centre (NQCC).
-      </p>
+    <nav class="tab-bar" role="tablist" aria-label="Profile sections">
+      <button class="tab-btn" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
+        Overview
+      </button>
+      <button class="tab-btn" role="tab" id="tab-research" aria-selected="false" aria-controls="panel-research" data-tab="research" tabindex="-1">
+        Research &amp; Writing
+      </button>
+      <button class="tab-btn" role="tab" id="tab-background" aria-selected="false" aria-controls="panel-background" data-tab="background" tabindex="-1">
+        Background
+      </button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section class="tab-panel is-active" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+      <div class="prose">
+        <p class="lead">
+          I am an independent researcher in London working on empirical technical AI safety—applying dynamical-systems analysis and game-theoretic mechanism design to understand and control frontier AI systems.
+        </p>
+        <p>
+          I recently graduated with a First-Class MPhys (Distinction) from the University of Oxford (Christ Church), where my thesis developed Physics-Informed Neural Networks (PINNs) and Fourier Neural Operators (FNOs) for nonlinear PDEs. Before pivoting full-time into frontier AI safety via ARENA and BlueDot Impact, I worked on quantitative trading at Optiver, quantum error correction at Universal Quantum, and trapped-ion modeling at the National Quantum Computing Centre (NQCC).
+        </p>
+      </div>
+
+      <div class="focus-grid">
+        <div class="focus-card">
+          <span class="card-index">01</span>
+          <h3>Mechanistic &amp; Spectral Dynamics</h3>
+          <p>Analyzing layer-wise activation trajectories, representation drift, and phase transitions across fine-tuning and unlearning.</p>
+        </div>
+        <div class="focus-card">
+          <span class="card-index">02</span>
+          <h3>Multi-Agent Control &amp; Auditing</h3>
+          <p>Stress-testing covert collusion, spot-checking protocols, and non-compositional failure modes in interacting LLM agents.</p>
+        </div>
+      </div>
+
+      <div class="cta-bar">
+        <button type="button" class="text-cta" data-jump="research">Explore current research &rarr;</button>
+      </div>
     </section>
 
-    <hr class="divider" />
-
-    <section>
-      <h2>Research &amp; Writing</h2>
+    <!-- TAB 2: RESEARCH & WRITING -->
+    <section class="tab-panel" role="tabpanel" id="panel-research" aria-labelledby="tab-research" hidden>
       <ul class="entry-list">
-        <li>
-          <span class="entry-meta">Dec 2026 &middot; In Progress</span>
-          <div class="entry-body">
-            <strong>Empirical Note on Frontier AI Safety (Forthcoming)</strong>
-            <p>Initial empirical study investigating internal representation dynamics and adversarial control protocols. Code and LessWrong write-up releasing shortly.</p>
+        <li class="entry-item">
+          <div class="entry-header">
+            <span class="entry-meta">Dec 2026 &middot; Active Sprint</span>
+            <span class="entry-tag">Forthcoming</span>
           </div>
+          <h3>Empirical Note on Frontier AI Safety</h3>
+          <p>Investigating representation stability and adversarial control protocols on open-weight and frontier models. Reproducible code and LessWrong write-up releasing shortly.</p>
         </li>
-        <li>
-          <span class="entry-meta">2026 &middot; Oxford MPhys</span>
-          <div class="entry-body">
-            <strong>Neural Operators &amp; Physics-Informed Surrogates for Nonlinear Micromagnetics</strong>
-            <p>MPhys Thesis (Distinction). Evaluated Fourier Neural Operators and PINNs for accelerating high-dimensional PDE evolution under physical conservation constraints.</p>
+
+        <li class="entry-item">
+          <div class="entry-header">
+            <span class="entry-meta">2026 &middot; University of Oxford</span>
+            <span class="entry-tag">MPhys Thesis &middot; Distinction</span>
           </div>
+          <h3>Neural Operators &amp; Physics-Informed Surrogates for Nonlinear Micromagnetics</h3>
+          <p>Benchmarked Fourier Neural Operators (FNOs) and PINNs for accelerating high-dimensional nonlinear PDE evolution while preserving physical conservation invariants.</p>
         </li>
       </ul>
     </section>
 
-    <hr class="divider" />
+    <!-- TAB 3: BACKGROUND -->
+    <section class="tab-panel" role="tabpanel" id="panel-background" aria-labelledby="tab-background" hidden>
+      <dl class="cv-list">
+        <div class="cv-row">
+          <dt>AI Safety</dt>
+          <dd>
+            <strong>ARENA &amp; BlueDot Impact</strong> (2026)
+            <span>Completed intensive technical alignment, mechanistic interpretability, and evaluations curricula.</span>
+          </dd>
+        </div>
 
-    <section>
-      <h2>Background</h2>
-      <ul class="compact-list">
-        <li><strong>AI Safety Training</strong> &mdash; ARENA &amp; BlueDot Impact Technical AI Safety Intensive (2026)</li>
-        <li><strong>Optiver</strong> &mdash; Quantitative Trading Intern, Amsterdam</li>
-        <li><strong>NQCC &amp; Universal Quantum</strong> &mdash; Quantum Computing &amp; QEC Simulation Internships</li>
-        <li><strong>University of Oxford</strong> &mdash; MPhys Physics (First Class, Distinction), Christ Church; President, Oxford University Physics Society</li>
-        <li><strong>Honours</strong> &mdash; Winner, 2026 UK Quantum Hackathon</li>
-      </ul>
+        <div class="cv-row">
+          <dt>Quant Finance</dt>
+          <dd>
+            <strong>Optiver</strong> &middot; Quantitative Trading Intern, Amsterdam
+            <span>Applied game-theoretic decision modeling, market microstructure analysis, and fast empirical execution.</span>
+          </dd>
+        </div>
+
+        <div class="cv-row">
+          <dt>Quantum</dt>
+          <dd>
+            <strong>Universal Quantum &amp; NQCC</strong> &middot; Research Internships
+            <span>Fault-tolerant quantum error correction simulation (Stim/PyMatching) and trapped-ion device modeling. Winner, 2026 UK Quantum Hackathon.</span>
+          </dd>
+        </div>
+
+        <div class="cv-row">
+          <dt>Education</dt>
+          <dd>
+            <strong>University of Oxford</strong> &middot; MPhys Physics (First Class, Distinction), Christ Church
+            <span>President, Oxford University Physics Society.</span>
+          </dd>
+        </div>
+      </dl>
     </section>
 
     <footer class="site-footer">
-      <nav class="links">
-        <a href="mailto:aadityak.deshmukh+website@googlemail.com">Email</a>
+      <div class="contact-block">
+        <span class="contact-label">Contact</span>
+        <div class="email-row">
+          <span class="email-plain" id="obfuscated-email">aadityak (dot) deshmukh (at) googlemail (dot) com</span>
+          <button type="button" class="copy-btn" id="copy-email-btn" aria-label="Copy email address to clipboard">Copy</button>
+        </div>
+      </div>
+
+      <nav class="external-links" aria-label="External profiles">
         <a href="https://github.com/aadi-deshmukh" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://www.linkedin.com/in/aadityadeshmukh/" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://www.linkedin.com/in/aadityadeshmukh" target="_blank" rel="noopener">LinkedIn</a>
         <a href="https://www.lesswrong.com/" target="_blank" rel="noopener">LessWrong</a>
       </nav>
     </footer>
   </main>
 
   <script>
-    const btn = document.getElementById('theme-toggle');
-    const root = document.documentElement;
-    if (localStorage.getItem('theme') === 'dark') {
-      root.setAttribute('data-theme', 'dark');
-      btn.textContent = 'Light';
+    // 1. Accessible Tab Switching + Hash Routing
+    const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+    const panels = Array.from(document.querySelectorAll('.tab-panel'));
+
+    function activateTab(tabName, updateHash = true) {
+      const targetTab = tabs.find(t => t.dataset.tab === tabName) || tabs[0];
+      const name = targetTab.dataset.tab;
+
+      tabs.forEach(tab => {
+        const selected = tab.dataset.tab === name;
+        tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+        tab.tabIndex = selected ? 0 : -1;
+      });
+
+      panels.forEach(panel => {
+        const match = panel.id === `panel-${name}`;
+        panel.hidden = !match;
+        panel.classList.toggle('is-active', match);
+      });
+
+      if (updateHash) {
+        history.replaceState(null, '', `#${name}`);
+      }
     }
-    btn.addEventListener('click', () => {
-      const isDark = root.getAttribute('data-theme') === 'dark';
-      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
-      localStorage.setItem('theme', isDark ? 'light' : 'dark');
-      btn.textContent = isDark ? 'Dark' : 'Light';
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => activateTab(tab.dataset.tab));
+      tab.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          const next = tabs[(idx + dir + tabs.length) % tabs.length];
+          next.focus();
+          activateTab(next.dataset.tab);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-jump]').forEach(btn => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.jump));
+    });
+
+    const initialHash = window.location.hash.replace('#', '');
+    if (initialHash) activateTab(initialHash, false);
+
+    // 2. Scraper-Free One-Click Email Copy
+    const copyBtn = document.getElementById('copy-email-btn');
+    copyBtn.addEventListener('click', async () => {
+      const addr = ['aadityak', '.', 'deshmukh', '@', 'googlemail', '.', 'com'].join('');
+      try {
+        await navigator.clipboard.writeText(addr);
+        copyBtn.textContent = 'Copied';
+        copyBtn.classList.add('is-copied');
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+          copyBtn.classList.remove('is-copied');
+        }, 2000);
+      } catch {
+        copyBtn.textContent = 'Select text';
+      }
     });
   </script>
 </body>
