@@ -42,9 +42,13 @@
 
     let width = 0;
     let height = 0;
-    let dpr = 1;
+    let dpr2d = 1;
+    let dprWebGL = 1;
     let rafId = null;
     let time = 0;
+    let lastDrawMs = 0;
+    let lastActivityMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    let resizeTimer = null;
     let targetScroll = 0;
     let currentScroll = 0;
     let targetScrollY = 0;
@@ -53,8 +57,17 @@
     let scrollVel = 0;
     let heroHeight = 900;
     let maxScroll = 1;
+    let heroW = 1440;
+    let heroH = 900;
+    let fgBandH = 216;
     let heroVisible = true;
+    let heroNearView = true;
+    let heroBackDrawn = false;
+    let heroFgDrawn = false;
+    let last2dHeroAlpha = -1;
+    let last2dWasEthereal = false;
     let portraitBox = null;
+    const FG_BAND_FRAC = 0.24;
 
     const pointer = {
       tx: 0.68,
@@ -1470,9 +1483,12 @@
       if (!targetCanvas) return null;
       const glOpts = {
         alpha: true,
-        antialias: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
         premultipliedAlpha: true,
-        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false,
+        powerPreference: 'low-power',
       };
       let gl = targetCanvas.getContext('webgl2', glOpts);
       let rendererTag = 'webgl2';
@@ -1580,12 +1596,13 @@
 
       let cssW = 1440;
       let cssH = 900;
+      let suspended = false;
       let projMat = new Float32Array(16);
       let scene = null;
 
       function disposeScene() {
         if (!scene) return;
-        [scene.priMesh, scene.secMesh, scene.swellMesh].forEach((m) => {
+        [scene.priMesh, scene.secMesh].forEach((m) => {
           if (m) {
             gl.deleteBuffer(m.vbo);
             gl.deleteBuffer(m.ibo);
@@ -1703,29 +1720,6 @@
           twistModPhase: sessionProfile.secTwistModPhase,
           widthPhase: sessionProfile.secWidthPhase,
           sampleFn: (_u, theta) => evalMonumentalLoop(theta, secCfg, toWorldX, toWorldY),
-        });
-
-        // Ribbon 3: Sheer Sunlit Lower-Right Horizon Glass Floor Reflection
-        const swellMesh = buildVolumetricRibbonMesh(gl, {
-          uSteps: 80,
-          vSteps: 20,
-          closed: false,
-          openBoundless: true,
-          uStart: 0,
-          uEnd: 1,
-          halfWidth: isCompact ? 0.11 : 0.18,
-          halfThick: 0.0045,
-          camberRatio: 0.03,
-          twistTurns: 0.45,
-          twistPhase: sessionProfile.swellPhase,
-          twistMod: 0.28,
-          twistModPhase: sessionProfile.swellPhase,
-          widthPhase: sessionProfile.swellPhase,
-          sampleFn: (u) => {
-            const sx = lerp(isCompact ? 0.46 : 0.62, 1.18, u);
-            const sy = lerp(1.04, 0.80, Math.pow(u, 1.12)) - Math.sin(u * Math.PI) * 0.028;
-            return [toWorldX(sx), toWorldY(sy), -0.18 + u * 0.16];
-          },
         });
 
         // 3 Sweeping Elliptical Gold Orbital Trajectories (x > 46% desktop) + 3D Metallic Gold Spheres
@@ -1901,7 +1895,6 @@
           isCompact,
           priMesh,
           secMesh,
-          swellMesh,
           orbits,
           spheres,
           glints,
@@ -2050,7 +2043,7 @@
         gl.useProgram(partProg);
         gl.uniformMatrix4fv(partLoc.uProj, false, projMat);
         gl.uniform1f(partLoc.uTime, time);
-        gl.uniform1f(partLoc.uDpr, dpr);
+        gl.uniform1f(partLoc.uDpr, dprWebGL);
         gl.uniform2f(partLoc.uPointer, pointer.x, pointer.y);
         gl.uniform1f(partLoc.uAlpha, alpha);
         gl.uniform1f(partLoc.uSafeLeft, 1.0);
@@ -2089,14 +2082,43 @@
         targetCanvas.width = wPx;
         targetCanvas.height = hPx;
         gl.viewport(0, 0, wPx, hPx);
+        suspended = false;
         buildScene(viewW, viewH);
       }
 
-      function render(heroAlpha) {
-        if (!scene) return;
+      function suspend() {
+        if (suspended) return;
+        suspended = true;
+        clear();
+        targetCanvas.width = 1;
+        targetCanvas.height = 1;
+        gl.viewport(0, 0, 1, 1);
+      }
+
+      function resume(viewW, viewH, pixelRatio) {
+        if (!suspended) return;
+        suspended = false;
+        const wPx = Math.max(Math.round(viewW * pixelRatio), 1);
+        const hPx = Math.max(Math.round(viewH * pixelRatio), 1);
+        if (targetCanvas.width !== wPx || targetCanvas.height !== hPx) {
+          targetCanvas.width = wPx;
+          targetCanvas.height = hPx;
+        }
+        gl.viewport(0, 0, wPx, hPx);
+        if (!scene || Math.abs(cssW - viewW) > 1 || Math.abs(cssH - viewH) > 1) {
+          buildScene(viewW, viewH);
+        }
+      }
+
+      function clear() {
         gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        if (heroAlpha <= 0.01) return;
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+
+      function render(heroAlpha) {
+        if (!scene || suspended) return;
+        clear();
+        if (heroAlpha <= 0.005) return;
 
         gl.disable(gl.DEPTH_TEST);
         gl.disable(gl.CULL_FACE);
@@ -2151,113 +2173,71 @@
         drawGlints(scene.glints, heroAlpha);
       }
 
+      function dispose() {
+        disposeScene();
+        gl.deleteBuffer(skyQuadVbo);
+        gl.deleteProgram(skyProg);
+        gl.deleteProgram(glassProg);
+        gl.deleteProgram(filProg);
+        gl.deleteProgram(sphereProg);
+        gl.deleteProgram(partProg);
+      }
+
       return {
         resize,
         render,
+        clear,
+        suspend,
+        resume,
+        dispose,
       };
     }
 
     /* ----------------------------------------------------------------------
-       WebGL Foreground Low Soft-Focus Glass Wave (#hero-foreground-canvas)
+       Canvas 2D Foreground Low-Profile Glass Wave (#hero-foreground-canvas)
+       Replaces second WebGL2 context while matching WebGL optical profile
        ---------------------------------------------------------------------- */
-    function createWebGLForegroundEngine(targetCanvas) {
+    function create2DForegroundEngine(targetCanvas) {
       if (!targetCanvas) return null;
-      const glOpts = {
-        alpha: true,
-        antialias: true,
-        premultipliedAlpha: true,
-        powerPreference: 'high-performance',
-      };
-      let gl = targetCanvas.getContext('webgl2', glOpts);
-      let rendererTag = 'webgl2';
-      if (!gl) {
-        gl = targetCanvas.getContext('webgl', glOpts) || targetCanvas.getContext('experimental-webgl', glOpts);
-        rendererTag = 'webgl';
-      }
-      if (!gl) return null;
+      const fgCtx = targetCanvas.getContext('2d', { alpha: true });
+      if (!fgCtx) return null;
 
-      const glassProg = createProgram(gl, GLASS_VERT, GLASS_FRAG);
-      const partProg = createProgram(gl, PARTICLE_VERT, PARTICLE_FRAG);
-      if (!glassProg || !partProg) return null;
+      targetCanvas.dataset.renderer = '2d';
 
-      targetCanvas.dataset.renderer = rendererTag;
+      const waveCache = document.createElement('canvas');
+      const waveCtx = waveCache.getContext('2d', { alpha: true });
+      let viewW = 1440;
+      let bandH = 216;
+      let fullHeroH = 900;
+      let pixelRatio = 1.5;
+      let suspended = false;
+      let sparks = [];
+      let glints = [];
 
-      targetCanvas.addEventListener('webglcontextlost', (e) => {
-        e.preventDefault();
-      });
-
-      const glassLoc = {
-        aPos: gl.getAttribLocation(glassProg, 'aPos'),
-        aNorm: gl.getAttribLocation(glassProg, 'aNorm'),
-        aTang: gl.getAttribLocation(glassProg, 'aTang'),
-        aUv: gl.getAttribLocation(glassProg, 'aUv'),
-        aMask: gl.getAttribLocation(glassProg, 'aMask'),
-        uProj: gl.getUniformLocation(glassProg, 'uProj'),
-        uTime: gl.getUniformLocation(glassProg, 'uTime'),
-        uMode: gl.getUniformLocation(glassProg, 'uMode'),
-        uPointer: gl.getUniformLocation(glassProg, 'uPointer'),
-        uCamPos: gl.getUniformLocation(glassProg, 'uCamPos'),
-        uAlpha: gl.getUniformLocation(glassProg, 'uAlpha'),
-        uSeed: gl.getUniformLocation(glassProg, 'uSeed'),
-        uPassMode: gl.getUniformLocation(glassProg, 'uPassMode'),
-        uCompact: gl.getUniformLocation(glassProg, 'uCompact'),
-        uHueBalance: gl.getUniformLocation(glassProg, 'uHueBalance'),
-        uCloudSeed: gl.getUniformLocation(glassProg, 'uCloudSeed'),
-        uCloudDensity: gl.getUniformLocation(glassProg, 'uCloudDensity'),
-      };
-
-      const partLoc = {
-        aPos: gl.getAttribLocation(partProg, 'aPos'),
-        aColor: gl.getAttribLocation(partProg, 'aColor'),
-        aSize: gl.getAttribLocation(partProg, 'aSize'),
-        aAlpha: gl.getAttribLocation(partProg, 'aAlpha'),
-        aKind: gl.getAttribLocation(partProg, 'aKind'),
-        uProj: gl.getUniformLocation(partProg, 'uProj'),
-        uTime: gl.getUniformLocation(partProg, 'uTime'),
-        uDpr: gl.getUniformLocation(partProg, 'uDpr'),
-        uPointer: gl.getUniformLocation(partProg, 'uPointer'),
-        uAlpha: gl.getUniformLocation(partProg, 'uAlpha'),
-        uSafeLeft: gl.getUniformLocation(partProg, 'uSafeLeft'),
-        uCompact: gl.getUniformLocation(partProg, 'uCompact'),
-      };
-
-      const FOV = (34 * Math.PI) / 180;
-      const CAM_Z = 3.8;
-      const HALF_H = Math.tan(FOV * 0.5) * CAM_Z;
-
-      let projMat = new Float32Array(16);
-      let fgScene = null;
-
-      function disposeFg() {
-        if (!fgScene) return;
-        if (fgScene.waveMesh) {
-          gl.deleteBuffer(fgScene.waveMesh.vbo);
-          gl.deleteBuffer(fgScene.waveMesh.ibo);
-        }
-        if (fgScene.bokeh) gl.deleteBuffer(fgScene.bokeh.vbo);
-        fgScene = null;
+      function heroYToBandY(nyHero) {
+        const bandTopNorm = 1 - FG_BAND_FRAC;
+        return ((nyHero - bandTopNorm) / FG_BAND_FRAC) * bandH;
       }
 
-      function buildForegroundScene(viewW, viewH) {
-        disposeFg();
-        const safeW = Math.max(viewW, 1);
-        const safeH = Math.max(viewH, 1);
-        const aspect = safeW / safeH;
-        const halfW = HALF_H * aspect;
-        const isCompact = safeW < 900;
+      function buildForegroundAssets(w, bh, pr, fh) {
+        viewW = Math.max(w, 1);
+        bandH = Math.max(bh, 1);
+        fullHeroH = Math.max(fh || Math.round(bandH / FG_BAND_FRAC), 1);
+        pixelRatio = pr;
+        const isCompact = viewW < 900;
 
-        const toWorldX = (nx) => (nx * 2 - 1) * halfW;
-        const toWorldY = (ny) => (1 - ny * 2) * HALF_H;
+        const wPx = Math.max(Math.round(viewW * pixelRatio), 1);
+        const hPx = Math.max(Math.round(bandH * pixelRatio), 1);
+        targetCanvas.width = wPx;
+        targetCanvas.height = hPx;
+        fgCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-        const baseProj = buildPerspectiveMatrix(FOV, aspect, 0.2, 20);
-        projMat = translateMat4(baseProj, 0, 0, -CAM_Z);
+        waveCache.width = wPx;
+        waveCache.height = hPx;
+        waveCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        waveCtx.clearRect(0, 0, viewW, bandH);
 
-        // Crisp, low-angle foreground glass wave (y ~ 88% - 100% desktop, 91.5% - 100% mobile)
-        const uSteps = 140;
-        const vSteps = 22;
-        const ringStride = vSteps + 1;
-        const verts = new Float32Array((uSteps + 1) * ringStride * 12);
-
+        const uSteps = 120;
         const xStart = isCompact ? -0.02 : 0.03;
         const xEnd = isCompact ? 1.02 : 0.73;
         const peakU = (isCompact ? 0.45 : 0.49) + sessionProfile.fgCrestShift;
@@ -2265,7 +2245,7 @@
           ? 0.915
           : clamp(0.885 * sessionProfile.fgHeightScale, 0.870, 0.905);
 
-        const crestPoints = [];
+        const crestPts = new Array(uSteps + 1);
         for (let i = 0; i <= uSteps; i += 1) {
           const u = i / uSteps;
           const sx = lerp(xStart, xEnd, u);
@@ -2277,264 +2257,394 @@
             const s = (u - peakU) / Math.max(1 - peakU, 0.01);
             arch = Math.pow(Math.cos(s * Math.PI * 0.5), isCompact ? 1.30 : 1.35);
           }
-
           const ripple = Math.sin(u * Math.PI * 2.0 + sessionProfile.fgWavePhase) * 0.0028 * arch;
           const crestYNorm = lerp(1.015, peakYNorm, arch) + ripple;
-          const botYNorm = 1.045;
-          crestPoints.push({ sx, crestYNorm, botYNorm, arch });
-
-          const wx = toWorldX(sx);
-          const wyTop = toWorldY(crestYNorm - 0.003 * arch);
-          const wyBot = toWorldY(botYNorm);
-
-          for (let j = 0; j <= vSteps; j += 1) {
-            const vFrac = j / vSteps;
-            const vUv = vFrac * 2 - 1;
-            const wy = lerp(wyTop, wyBot, vFrac);
-            const wz = 0.04 + Math.sin(vFrac * Math.PI) * 0.06 * arch;
-
-            const [snx, sny, snz] = v3Norm(
-              (0.5 - u) * 0.14,
-              0.38 * (1 - vFrac),
-              0.92
-            );
-
-            const off = (i * ringStride + j) * 12;
-            verts[off] = wx;
-            verts[off + 1] = wy;
-            verts[off + 2] = wz;
-            verts[off + 3] = snx;
-            verts[off + 4] = sny;
-            verts[off + 5] = snz;
-            verts[off + 6] = 1;
-            verts[off + 7] = 0;
-            verts[off + 8] = 0;
-            verts[off + 9] = u;
-            verts[off + 10] = vUv;
-            verts[off + 11] = 1.0;
-          }
+          crestPts[i] = {
+            u,
+            sx,
+            x: sx * viewW,
+            y: heroYToBandY(crestYNorm),
+            crestYNorm,
+            arch,
+          };
         }
 
-        const indices = new Uint16Array(uSteps * vSteps * 6);
-        let ptr = 0;
-        for (let i = 0; i < uSteps; i += 1) {
-          for (let j = 0; j < vSteps; j += 1) {
-            const a = i * ringStride + j;
-            const b = (i + 1) * ringStride + j;
-            const c = a + 1;
-            const d = b + 1;
-            indices[ptr++] = a;
-            indices[ptr++] = b;
-            indices[ptr++] = c;
-            indices[ptr++] = c;
-            indices[ptr++] = b;
-            indices[ptr++] = d;
-          }
+        const x0 = xStart * viewW;
+        const x1 = xEnd * viewW;
+        const peakX = lerp(xStart, xEnd, peakU) * viewW;
+        const peakY = heroYToBandY(peakYNorm);
+        const spanW = x1 - x0;
+
+        // 1. Filled midnight-indigo -> Oxford-indigo glass body with vertical refraction gradient
+        waveCtx.save();
+        waveCtx.beginPath();
+        waveCtx.moveTo(crestPts[0].x, bandH + 12);
+        for (let i = 0; i <= uSteps; i += 1) {
+          waveCtx.lineTo(crestPts[i].x, crestPts[i].y);
         }
+        waveCtx.lineTo(crestPts[uSteps].x, bandH + 12);
+        waveCtx.closePath();
 
-        const vbo = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-        gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+        const bodyVert = waveCtx.createLinearGradient(0, peakY, 0, bandH);
+        bodyVert.addColorStop(0.0, 'rgba(15, 41, 102, 0.68)');   // #0F2966 Oxford indigo crest
+        bodyVert.addColorStop(0.28, 'rgba(10, 29, 78, 0.84)');
+        bodyVert.addColorStop(0.75, 'rgba(7, 21, 59, 0.92)');   // #07153B midnight indigo
+        bodyVert.addColorStop(1.0, 'rgba(7, 21, 59, 0.95)');
+        waveCtx.fillStyle = bodyVert;
+        waveCtx.fill();
 
-        const ibo = gl.createBuffer();
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+        // Clip interior optical glows & caustic threads to the wave silhouette
+        waveCtx.clip();
 
-        // Crisp pinpoint golden-white star sparks + tight diffraction glints along the foreground ridge
+        // Royal cobalt upper crest optical sheen
+        const cobaltSheen = waveCtx.createRadialGradient(
+          peakX - spanW * 0.14, peakY + bandH * 0.22, 4,
+          peakX - spanW * 0.10, peakY + bandH * 0.25, spanW * 0.42
+        );
+        cobaltSheen.addColorStop(0, 'rgba(35, 79, 163, 0.42)');
+        cobaltSheen.addColorStop(0.55, 'rgba(35, 79, 163, 0.18)');
+        cobaltSheen.addColorStop(1, 'rgba(35, 79, 163, 0)');
+        waveCtx.fillStyle = cobaltSheen;
+        waveCtx.fillRect(x0, 0, spanW, bandH + 12);
+
+        // Subtle twilight violet tint on the descending right wing
+        const violetSheen = waveCtx.createRadialGradient(
+          x0 + spanW * 0.72, peakY + bandH * 0.40, 4,
+          x0 + spanW * 0.72, peakY + bandH * 0.40, spanW * 0.34
+        );
+        violetSheen.addColorStop(0, 'rgba(61, 52, 139, 0.34)');
+        violetSheen.addColorStop(1, 'rgba(61, 52, 139, 0)');
+        waveCtx.fillStyle = violetSheen;
+        waveCtx.fillRect(x0, 0, spanW, bandH + 12);
+
+        // Warm burnished-amber radiant core beneath the crest peak
+        const amberCore = waveCtx.createRadialGradient(
+          peakX, peakY + (bandH - peakY) * 0.26, 2,
+          peakX, peakY + (bandH - peakY) * 0.30, spanW * 0.32
+        );
+        amberCore.addColorStop(0, 'rgba(217, 148, 54, 0.80)');   // #D99436
+        amberCore.addColorStop(0.45, 'rgba(217, 148, 54, 0.38)');
+        amberCore.addColorStop(1, 'rgba(217, 148, 54, 0)');
+        waveCtx.fillStyle = amberCore;
+        waveCtx.fillRect(x0, 0, spanW, bandH + 12);
+
+        // 2 fine curved internal longitudinal caustic threads (streakFg1, streakFg2)
+        const drawInternalStreak = (depthFrac, amp, freq, phaseMul, color1, color2, lineW) => {
+          waveCtx.beginPath();
+          for (let i = 0; i <= uSteps; i += 1) {
+            const cp = crestPts[i];
+            const spanDown = Math.max(bandH - cp.y, 12);
+            const waveOff = Math.sin(cp.u * freq + sessionProfile.causticSeed * phaseMul) * amp;
+            const sy = cp.y + spanDown * (depthFrac + waveOff);
+            if (i === 0) waveCtx.moveTo(cp.x, sy);
+            else waveCtx.lineTo(cp.x, sy);
+          }
+          const sg = waveCtx.createLinearGradient(x0, peakY, x1, bandH);
+          sg.addColorStop(0.0, 'rgba(255, 249, 230, 0)');
+          sg.addColorStop(0.22, color1);
+          sg.addColorStop(0.50, color2);
+          sg.addColorStop(0.78, color1);
+          sg.addColorStop(1.0, 'rgba(255, 249, 230, 0)');
+          waveCtx.strokeStyle = sg;
+          waveCtx.lineWidth = lineW;
+          waveCtx.stroke();
+        };
+
+        drawInternalStreak(
+          0.26, 0.045, 7.5, 1.0,
+          'rgba(217, 148, 54, 0.62)', 'rgba(255, 249, 230, 0.82)', 1.5
+        );
+        drawInternalStreak(
+          0.46, 0.038, 5.8, -1.0,
+          'rgba(173, 104, 27, 0.38)', 'rgba(217, 148, 54, 0.54)', 1.3
+        );
+        waveCtx.restore();
+
+        // 2. Crisp warm amber-gold sub-rim + razor-sharp #FFF9E6 white-gold upper rim
+        waveCtx.save();
+        waveCtx.beginPath();
+        for (let i = 0; i <= uSteps; i += 1) {
+          const cp = crestPts[i];
+          if (i === 0) waveCtx.moveTo(cp.x, cp.y + 1.5);
+          else waveCtx.lineTo(cp.x, cp.y + 1.5);
+        }
+        const subRimGrad = waveCtx.createLinearGradient(x0, 0, x1, 0);
+        subRimGrad.addColorStop(0.0, 'rgba(217, 148, 54, 0)');
+        subRimGrad.addColorStop(0.20, 'rgba(217, 148, 54, 0.45)');
+        subRimGrad.addColorStop(0.50, 'rgba(223, 159, 62, 0.78)');
+        subRimGrad.addColorStop(0.80, 'rgba(217, 148, 54, 0.42)');
+        subRimGrad.addColorStop(1.0, 'rgba(217, 148, 54, 0)');
+        waveCtx.strokeStyle = subRimGrad;
+        waveCtx.lineWidth = 4.2;
+        waveCtx.stroke();
+
+        waveCtx.beginPath();
+        for (let i = 0; i <= uSteps; i += 1) {
+          const cp = crestPts[i];
+          if (i === 0) waveCtx.moveTo(cp.x, cp.y + 0.6);
+          else waveCtx.lineTo(cp.x, cp.y + 0.6);
+        }
+        const rimGrad = waveCtx.createLinearGradient(x0, 0, x1, 0);
+        rimGrad.addColorStop(0.0, 'rgba(158, 197, 248, 0)');
+        rimGrad.addColorStop(0.14, 'rgba(205, 224, 250, 0.85)');
+        rimGrad.addColorStop(0.42, 'rgba(255, 249, 230, 0.98)'); // #FFF9E6
+        rimGrad.addColorStop(0.60, 'rgba(255, 249, 230, 0.96)');
+        rimGrad.addColorStop(0.86, 'rgba(205, 224, 250, 0.80)');
+        rimGrad.addColorStop(1.0, 'rgba(158, 197, 248, 0)');
+        waveCtx.strokeStyle = rimGrad;
+        waveCtx.lineWidth = 1.9;
+        waveCtx.stroke();
+
+        // 3. Smooth horizontal end-fade mask (replicates GLSL horizMask = smoothstep(0..0.11) * (1-smoothstep(0.86..1.0)))
+        waveCtx.globalCompositeOperation = 'destination-in';
+        const hMask = waveCtx.createLinearGradient(x0, 0, x1, 0);
+        hMask.addColorStop(0.0, 'rgba(0,0,0,0)');
+        hMask.addColorStop(0.11, 'rgba(0,0,0,1)');
+        hMask.addColorStop(0.86, 'rgba(0,0,0,1)');
+        hMask.addColorStop(1.0, 'rgba(0,0,0,0)');
+        waveCtx.fillStyle = hMask;
+        waveCtx.fillRect(0, 0, viewW, bandH);
+        waveCtx.restore();
+
+        // 4. Crisp pinpoint golden-white star sparks + tight 4-point diffraction glints
         const fgRng = mulberry32(sessionSeed ^ 0xc2b2ae35);
         const fRand = (min, max) => min + (max - min) * fgRng();
-        const bokehList = [];
+        sparks = [];
+        glints = [];
+
         const sparkCount = isCompact ? 10 : 14;
         for (let i = 0; i < sparkCount; i += 1) {
           const u = fRand(0.16, 0.86);
-          const idx = Math.min(crestPoints.length - 1, Math.floor(u * (crestPoints.length - 1)));
-          const cp = crestPoints[idx];
+          const idx = Math.min(crestPts.length - 1, Math.floor(u * (crestPts.length - 1)));
+          const cp = crestPts[idx];
           const v = fRand(0.03, 0.45);
           const sy = lerp(cp.crestYNorm, 0.985, v);
-          const isWarmGold = fgRng() > 0.42;
-          bokehList.push({
-            pos: [toWorldX(cp.sx), toWorldY(sy), 0.14],
-            color: isWarmGold ? [1.0, 0.86, 0.48] : [1.0, 0.976, 0.902],
-            size: fRand(3.5, 7.5),
-            alpha: fRand(0.84, 0.98),
-            kind: 2,
+          sparks.push({
+            x: cp.x,
+            y: heroYToBandY(sy),
+            r: fRand(1.4, 2.8),
+            alpha: fRand(0.76, 0.96),
+            warm: fgRng() > 0.42,
+            phase: cp.sx * 13.7 + sy * 9.3,
           });
         }
         const fgGlintCount = isCompact ? 3 : 4;
         for (let i = 0; i < fgGlintCount; i += 1) {
           const u = fRand(0.24, 0.78);
-          const idx = Math.min(crestPoints.length - 1, Math.floor(u * (crestPoints.length - 1)));
-          const cp = crestPoints[idx];
-          bokehList.push({
-            pos: [toWorldX(cp.sx), toWorldY(cp.crestYNorm + 0.003), 0.15],
-            color: [1.0, 0.976, 0.902],
-            size: fRand(10, 15),
-            alpha: fRand(0.88, 1.0),
-            kind: 1,
+          const idx = Math.min(crestPts.length - 1, Math.floor(u * (crestPts.length - 1)));
+          const cp = crestPts[idx];
+          glints.push({
+            x: cp.x,
+            y: heroYToBandY(cp.crestYNorm + 0.003),
+            size: fRand(5.0, 7.5),
+            alpha: fRand(0.86, 1.0),
+            phase: cp.sx * 13.7 + cp.crestYNorm * 9.3,
           });
         }
-        const bokeh = buildParticleBuffer(gl, bokehList);
-
-        fgScene = {
-          isCompact,
-          waveMesh: { vbo, ibo, indexCount: indices.length },
-          bokeh,
-        };
       }
 
-      function resize(viewW, viewH, pixelRatio) {
-        targetCanvas.width = Math.max(Math.round(viewW * pixelRatio), 1);
-        targetCanvas.height = Math.max(Math.round(viewH * pixelRatio), 1);
-        gl.viewport(0, 0, targetCanvas.width, targetCanvas.height);
-        buildForegroundScene(viewW, viewH);
+      function resize(w, bh, pr, fh) {
+        suspended = false;
+        buildForegroundAssets(w, bh, pr, fh);
+      }
+
+      function clear() {
+        fgCtx.clearRect(0, 0, viewW, bandH);
+      }
+
+      function suspend() {
+        if (suspended) return;
+        suspended = true;
+        clear();
+        targetCanvas.width = 1;
+        targetCanvas.height = 1;
+        waveCache.width = 1;
+        waveCache.height = 1;
+      }
+
+      function resume(w, bh, pr, fh) {
+        if (!suspended) return;
+        suspended = false;
+        buildForegroundAssets(w, bh, pr, fh);
       }
 
       function render(heroAlpha) {
-        if (!fgScene) return;
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        if (heroAlpha <= 0.02 || !heroVisible) return;
+        if (suspended || heroAlpha <= 0.01 || !heroVisible) return;
+        fgCtx.clearRect(0, 0, viewW, bandH);
+        fgCtx.save();
+        fgCtx.globalAlpha = heroAlpha;
+        fgCtx.drawImage(waveCache, 0, 0, viewW, bandH);
 
-        gl.disable(gl.DEPTH_TEST);
-        gl.disable(gl.CULL_FACE);
-        gl.depthMask(false);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        // Pinpoint sparks & 4-point diffraction star glints
+        fgCtx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < sparks.length; i += 1) {
+          const sp = sparks[i];
+          const tw = 0.80 + 0.20 * Math.sin(time * 1.25 + sp.phase);
+          fgCtx.globalAlpha = heroAlpha * sp.alpha * tw;
+          fgCtx.fillStyle = sp.warm ? 'rgba(255, 224, 136, 0.85)' : 'rgba(255, 249, 230, 0.92)';
+          fgCtx.beginPath();
+          fgCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          fgCtx.fill();
+        }
 
-        gl.useProgram(glassProg);
-        gl.uniformMatrix4fv(glassLoc.uProj, false, projMat);
-        gl.uniform1f(glassLoc.uTime, time);
-        gl.uniform2f(glassLoc.uPointer, pointer.x, pointer.y);
-        gl.uniform3f(glassLoc.uCamPos, 0, 0, CAM_Z);
-        gl.uniform1f(glassLoc.uSeed, sessionProfile.causticSeed);
-        gl.uniform1f(glassLoc.uCompact, fgScene.isCompact ? 1 : 0);
-        gl.uniform1f(glassLoc.uMode, 4.0);
-        gl.uniform1f(glassLoc.uPassMode, 1.0);
-        gl.uniform1f(glassLoc.uAlpha, heroAlpha);
-        gl.uniform3f(
-          glassLoc.uHueBalance,
-          sessionProfile.hueCyanWeight,
-          sessionProfile.hueVioletWeight,
-          sessionProfile.hueAmberWeight
-        );
-        gl.uniform3f(
-          glassLoc.uCloudSeed,
-          sessionProfile.cloudOffsetX,
-          sessionProfile.cloudOffsetY,
-          sessionProfile.cloudAngle
-        );
-        gl.uniform1f(glassLoc.uCloudDensity, sessionProfile.cloudDensity);
+        for (let i = 0; i < glints.length; i += 1) {
+          const gln = glints[i];
+          const tw = 0.82 + 0.18 * Math.sin(time * 1.25 + gln.phase);
+          const s = gln.size;
+          fgCtx.globalAlpha = heroAlpha * gln.alpha * tw;
+          fgCtx.fillStyle = '#FFF9E6';
+          fgCtx.beginPath();
+          fgCtx.arc(gln.x, gln.y, 1.6, 0, Math.PI * 2);
+          fgCtx.fill();
 
-        const wm = fgScene.waveMesh;
-        gl.bindBuffer(gl.ARRAY_BUFFER, wm.vbo);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wm.ibo);
-        const stride = 12 * 4;
-        for (let i = 0; i < 6; i += 1) gl.disableVertexAttribArray(i);
-        if (glassLoc.aPos >= 0) {
-          gl.enableVertexAttribArray(glassLoc.aPos);
-          gl.vertexAttribPointer(glassLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+          fgCtx.strokeStyle = 'rgba(255, 249, 230, 0.82)';
+          fgCtx.lineWidth = 1.0;
+          fgCtx.beginPath();
+          fgCtx.moveTo(gln.x - s, gln.y);
+          fgCtx.lineTo(gln.x + s, gln.y);
+          fgCtx.moveTo(gln.x, gln.y - s);
+          fgCtx.lineTo(gln.x, gln.y + s);
+          fgCtx.stroke();
         }
-        if (glassLoc.aNorm >= 0) {
-          gl.enableVertexAttribArray(glassLoc.aNorm);
-          gl.vertexAttribPointer(glassLoc.aNorm, 3, gl.FLOAT, false, stride, 12);
-        }
-        if (glassLoc.aTang >= 0) {
-          gl.enableVertexAttribArray(glassLoc.aTang);
-          gl.vertexAttribPointer(glassLoc.aTang, 3, gl.FLOAT, false, stride, 24);
-        }
-        if (glassLoc.aUv >= 0) {
-          gl.enableVertexAttribArray(glassLoc.aUv);
-          gl.vertexAttribPointer(glassLoc.aUv, 2, gl.FLOAT, false, stride, 36);
-        }
-        if (glassLoc.aMask >= 0) {
-          gl.enableVertexAttribArray(glassLoc.aMask);
-          gl.vertexAttribPointer(glassLoc.aMask, 1, gl.FLOAT, false, stride, 44);
-        }
-        gl.drawElements(gl.TRIANGLES, wm.indexCount, gl.UNSIGNED_SHORT, 0);
+        fgCtx.restore();
+      }
 
-        // Foreground out-of-focus bokeh orbs
-        gl.useProgram(partProg);
-        gl.uniformMatrix4fv(partLoc.uProj, false, projMat);
-        gl.uniform1f(partLoc.uTime, time);
-        gl.uniform1f(partLoc.uDpr, dpr);
-        gl.uniform2f(partLoc.uPointer, pointer.x, pointer.y);
-        gl.uniform1f(partLoc.uAlpha, heroAlpha);
-        gl.uniform1f(partLoc.uSafeLeft, 0.0);
-        gl.uniform1f(partLoc.uCompact, fgScene.isCompact ? 1 : 0);
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, fgScene.bokeh.vbo);
-        const pStride = 9 * 4;
-        for (let i = 0; i < 6; i += 1) gl.disableVertexAttribArray(i);
-        if (partLoc.aPos >= 0) {
-          gl.enableVertexAttribArray(partLoc.aPos);
-          gl.vertexAttribPointer(partLoc.aPos, 3, gl.FLOAT, false, pStride, 0);
-        }
-        if (partLoc.aColor >= 0) {
-          gl.enableVertexAttribArray(partLoc.aColor);
-          gl.vertexAttribPointer(partLoc.aColor, 3, gl.FLOAT, false, pStride, 12);
-        }
-        if (partLoc.aSize >= 0) {
-          gl.enableVertexAttribArray(partLoc.aSize);
-          gl.vertexAttribPointer(partLoc.aSize, 1, gl.FLOAT, false, pStride, 24);
-        }
-        if (partLoc.aAlpha >= 0) {
-          gl.enableVertexAttribArray(partLoc.aAlpha);
-          gl.vertexAttribPointer(partLoc.aAlpha, 1, gl.FLOAT, false, pStride, 28);
-        }
-        if (partLoc.aKind >= 0) {
-          gl.enableVertexAttribArray(partLoc.aKind);
-          gl.vertexAttribPointer(partLoc.aKind, 1, gl.FLOAT, false, pStride, 32);
-        }
-        gl.drawArrays(gl.POINTS, 0, fgScene.bokeh.count);
+      function dispose() {
+        clear();
+        targetCanvas.width = 1;
+        targetCanvas.height = 1;
+        waveCache.width = 1;
+        waveCache.height = 1;
+        sparks = [];
+        glints = [];
       }
 
       return {
         resize,
         render,
+        clear,
+        suspend,
+        resume,
+        dispose,
       };
     }
 
     const webglBack = createWebGLBackEngine(webglBackCanvas);
-    const webglFg = createWebGLForegroundEngine(foregroundCanvas);
-    const fgFallbackCtx = !webglFg && foregroundCanvas
-      ? foregroundCanvas.getContext('2d', { alpha: true })
-      : null;
+    const fgEngine = create2DForegroundEngine(foregroundCanvas);
 
     if (!webglBack && webglBackCanvas) {
       webglBackCanvas.dataset.renderer = '2d';
     }
-    if (!webglFg && foregroundCanvas) {
-      foregroundCanvas.dataset.renderer = '2d';
-    }
 
     /* ----------------------------------------------------------------------
        Canvas 2D Atmosphere, Graceful Fallback & Scroll-Morphing Continuum
+       (Zero per-frame allocations & cached gradients)
        ---------------------------------------------------------------------- */
-    function drawHeroAtmosphere(heroAlpha) {
-      if (heroAlpha <= 0.01) return;
+    const MAX_ETHEREAL_SAMPLES = 85;
+    const spineX = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const spineY = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const ptX = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const ptY = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const ptNx = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const ptNy = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const ptHw = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const ptForeshorten = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const ptKernel = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const ptWave = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const primaryMidX = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    const primaryMidY = new Float32Array(MAX_ETHEREAL_SAMPLES);
+    let primaryMidCount = 0;
+
+    const spineOut = { x: 0, y: 0 };
+    const physOut = { x: 0, y: 0, kernel: 0, wave: 0 };
+
+    const etherealSpecs = [
+      {
+        phase: sessionProfile.priTwistPhase,
+        widthPhase: sessionProfile.priWidthPhase,
+        ampScale: 1.0,
+        twistFreq: 2.1,
+        bodyColor: [116, 198, 246],   // airy ice-cyan
+        goldColor: [246, 215, 139],   // pastel champagne-gold
+        violetColor: [155, 132, 240], // whisper amethyst
+        opacityScale: 1.0,
+      },
+      {
+        phase: sessionProfile.secTwistPhase,
+        widthPhase: sessionProfile.secWidthPhase,
+        ampScale: 0.84,
+        twistFreq: 2.6,
+        bodyColor: [246, 215, 139],
+        goldColor: [255, 248, 224],
+        violetColor: [121, 182, 222],
+        opacityScale: 0.86,
+      },
+      {
+        phase: sessionProfile.swellPhase,
+        widthPhase: sessionProfile.causticFlowOffset,
+        ampScale: 0.68,
+        twistFreq: 1.75,
+        bodyColor: [155, 132, 240],
+        goldColor: [246, 215, 139],
+        violetColor: [116, 198, 246],
+        opacityScale: 0.72,
+      },
+    ];
+
+    let cachedHeroSkyGrad = null;
+    let cachedHeroGoldGrad = null;
+    let cachedAuraGrad = null;
+    let cachedAuraR = 1;
+    let cachedNodeGoldGrad = null;
+    let cachedNodeBlueGrad = null;
+
+    function rebuildCachedGradients() {
       const isCompact = width < 820;
 
-      // Painterly upper-right slate-cobalt atmospheric wash
       const skyX = isCompact ? width * 0.72 : width * 0.86;
       const skyY = height * 0.20;
       const skyR = Math.max(width, height) * 0.50;
-      const skyGrad = ctx.createRadialGradient(skyX, skyY, 0, skyX, skyY, skyR);
-      skyGrad.addColorStop(0, `rgba(148, 174, 212, ${(0.20 * heroAlpha).toFixed(3)})`);
-      skyGrad.addColorStop(0.45, `rgba(182, 202, 228, ${(0.11 * heroAlpha).toFixed(3)})`);
-      skyGrad.addColorStop(1, 'rgba(250, 248, 243, 0)');
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, width, height);
+      cachedHeroSkyGrad = ctx.createRadialGradient(skyX, skyY, 0, skyX, skyY, skyR);
+      cachedHeroSkyGrad.addColorStop(0, 'rgba(148, 174, 212, 0.20)');
+      cachedHeroSkyGrad.addColorStop(0.45, 'rgba(182, 202, 228, 0.11)');
+      cachedHeroSkyGrad.addColorStop(1, 'rgba(250, 248, 243, 0)');
 
-      // Warm burnished champagne-amber mist behind portrait shoulders
       const goldX = isCompact ? width * 0.50 : width * 0.62;
       const goldY = isCompact ? height * 0.54 : height * 0.55;
       const goldR = Math.max(width, height) * 0.34;
-      const goldGrad = ctx.createRadialGradient(goldX, goldY, 0, goldX, goldY, goldR);
-      goldGrad.addColorStop(0, `rgba(232, 184, 108, ${(0.30 * heroAlpha).toFixed(3)})`);
-      goldGrad.addColorStop(0.5, `rgba(216, 162, 82, ${(0.12 * heroAlpha).toFixed(3)})`);
-      goldGrad.addColorStop(1, 'rgba(250, 248, 243, 0)');
-      ctx.fillStyle = goldGrad;
+      cachedHeroGoldGrad = ctx.createRadialGradient(goldX, goldY, 0, goldX, goldY, goldR);
+      cachedHeroGoldGrad.addColorStop(0, 'rgba(232, 184, 108, 0.30)');
+      cachedHeroGoldGrad.addColorStop(0.5, 'rgba(216, 162, 82, 0.12)');
+      cachedHeroGoldGrad.addColorStop(1, 'rgba(250, 248, 243, 0)');
+
+      cachedAuraR = Math.max(width, height) * 0.46;
+      cachedAuraGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, cachedAuraR);
+      cachedAuraGrad.addColorStop(0, 'rgba(246, 215, 139, 0.095)');
+      cachedAuraGrad.addColorStop(0.48, 'rgba(116, 198, 246, 0.065)');
+      cachedAuraGrad.addColorStop(1, 'rgba(250, 248, 243, 0)');
+
+      if (!cachedNodeGoldGrad) {
+        cachedNodeGoldGrad = ctx.createRadialGradient(-0.3, -0.3, 0.1, 0, 0, 1);
+        cachedNodeGoldGrad.addColorStop(0, 'rgba(255, 250, 236, 0.56)');
+        cachedNodeGoldGrad.addColorStop(0.5, 'rgba(218, 166, 72, 0.48)');
+        cachedNodeGoldGrad.addColorStop(1, 'rgba(110, 74, 22, 0.32)');
+
+        cachedNodeBlueGrad = ctx.createRadialGradient(-0.3, -0.3, 0.1, 0, 0, 1);
+        cachedNodeBlueGrad.addColorStop(0, 'rgba(242, 250, 255, 0.52)');
+        cachedNodeBlueGrad.addColorStop(0.55, 'rgba(116, 198, 246, 0.44)');
+        cachedNodeBlueGrad.addColorStop(1, 'rgba(20, 56, 118, 0.30)');
+      }
+    }
+
+    function drawHeroAtmosphere(heroAlpha) {
+      if (heroAlpha <= 0.01 || !cachedHeroSkyGrad || !cachedHeroGoldGrad) return;
+      ctx.save();
+      ctx.globalAlpha = heroAlpha;
+      ctx.fillStyle = cachedHeroSkyGrad;
       ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = cachedHeroGoldGrad;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
     }
 
     function draw2DFallbackHero(heroAlpha) {
@@ -2594,40 +2704,6 @@
       ctx.restore();
     }
 
-    function draw2DFallbackForeground(heroAlpha) {
-      if (!fgFallbackCtx || !foregroundCanvas) return;
-      const fw = foregroundCanvas.clientWidth || width;
-      const fh = foregroundCanvas.clientHeight || height;
-      fgFallbackCtx.clearRect(0, 0, fw, fh);
-      if (heroAlpha <= 0.02 || !heroVisible) return;
-
-      const x0 = fw * 0.04;
-      const x1 = fw * 0.74;
-      const peakX = fw * (0.39 + sessionProfile.fgCrestShift);
-      const peakY = fh * 0.87;
-
-      fgFallbackCtx.save();
-      fgFallbackCtx.beginPath();
-      fgFallbackCtx.moveTo(x0, fh + 10);
-      fgFallbackCtx.quadraticCurveTo(peakX, peakY - 12, x1, fh + 10);
-      fgFallbackCtx.closePath();
-
-      const grad = fgFallbackCtx.createLinearGradient(x0, peakY, x1, fh);
-      grad.addColorStop(0, `rgba(15, 41, 102, ${(0.76 * heroAlpha).toFixed(3)})`);
-      grad.addColorStop(0.5, `rgba(8, 23, 61, ${(0.90 * heroAlpha).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(217, 148, 54, ${(0.72 * heroAlpha).toFixed(3)})`);
-      fgFallbackCtx.fillStyle = grad;
-      fgFallbackCtx.fill();
-
-      fgFallbackCtx.beginPath();
-      fgFallbackCtx.moveTo(x0, fh + 2);
-      fgFallbackCtx.quadraticCurveTo(peakX, peakY, x1, fh + 2);
-      fgFallbackCtx.strokeStyle = `rgba(255, 248, 226, ${(0.95 * heroAlpha).toFixed(3)})`;
-      fgFallbackCtx.lineWidth = 2.8;
-      fgFallbackCtx.stroke();
-      fgFallbackCtx.restore();
-    }
-
     function sampleEtherealSpine(u, rIdx, p, t, phaseShift, ampScale) {
       const isCompact = width < 820;
       const diagSlope = lerp(-0.24, 0.14, smoothstep(0.18, 0.72, p));
@@ -2662,14 +2738,17 @@
       const ringX = lemCx + lx * cosR - ly * sinR;
       const ringY = lemCy + lx * sinR + ly * cosR;
 
-      const x = lerp(openX, ringX, lemWeight * 0.78);
-      const y = lerp(openY, ringY, lemWeight * 0.78);
-      return [x, y];
+      spineOut.x = lerp(openX, ringX, lemWeight * 0.78);
+      spineOut.y = lerp(openY, ringY, lemWeight * 0.78);
     }
 
     function applyPointerPhysics(x, y, tx, ty, rIdx, t) {
       if (pointer.energy <= 0.002) {
-        return { x, y, kernel: 0, wave: 0 };
+        physOut.x = x;
+        physOut.y = y;
+        physOut.kernel = 0;
+        physOut.wave = 0;
+        return;
       }
       const px = pointer.x * width;
       const py = pointer.y * height;
@@ -2679,7 +2758,11 @@
       const radius = Math.max(width, height) * 0.24;
       const kernel = Math.exp(-distSq / (2 * radius * radius)) * pointer.energy;
       if (kernel <= 0.003) {
-        return { x, y, kernel: 0, wave: 0 };
+        physOut.x = x;
+        physOut.y = y;
+        physOut.kernel = 0;
+        physOut.wave = 0;
+        return;
       }
 
       const dist = Math.sqrt(distSq) || 1;
@@ -2693,87 +2776,57 @@
       const wave = Math.sin(ripplePhase);
       const rippleDisp = wave * kernel * (9 + 11 * pointer.speed);
 
-      return {
-        x: x + pullX + nx * rippleDisp,
-        y: y + pullY + ny * rippleDisp,
-        kernel,
-        wave,
-      };
+      physOut.x = x + pullX + nx * rippleDisp;
+      physOut.y = y + pullY + ny * rippleDisp;
+      physOut.kernel = kernel;
+      physOut.wave = wave;
     }
 
     function drawEtherealGlassContinuum(p, etherealAlpha) {
       if (etherealAlpha <= 0.01) return;
       const isCompact = width < 820;
 
-      // Subtle atmospheric champagne-gold & ice-blue radial aura behind lower sections
-      const auraX = lerp(width * 0.54, width * 0.50, smoothstep(0.18, 0.92, p));
-      const auraY = lerp(height * 0.46, height * 0.54, p);
-      const auraR = Math.max(width, height) * 0.46;
-      const aura = ctx.createRadialGradient(auraX, auraY, 0, auraX, auraY, auraR);
-      aura.addColorStop(0, `rgba(246, 215, 139, ${(0.095 * etherealAlpha).toFixed(3)})`);
-      aura.addColorStop(0.48, `rgba(116, 198, 246, ${(0.065 * etherealAlpha).toFixed(3)})`);
-      aura.addColorStop(1, 'rgba(250, 248, 243, 0)');
-      ctx.fillStyle = aura;
-      ctx.fillRect(0, 0, width, height);
+      // Subtle atmospheric champagne-gold & ice-blue radial aura behind lower sections (cached gradient)
+      if (cachedAuraGrad) {
+        const auraX = lerp(width * 0.54, width * 0.50, smoothstep(0.18, 0.92, p));
+        const auraY = lerp(height * 0.46, height * 0.54, p);
+        ctx.save();
+        ctx.globalAlpha = etherealAlpha;
+        ctx.translate(auraX, auraY);
+        ctx.fillStyle = cachedAuraGrad;
+        ctx.fillRect(-auraX, -auraY, width, height);
+        ctx.restore();
+      }
 
-      const ribbonSpecs = [
-        {
-          baseWidth: isCompact ? 54 : 98,
-          phase: sessionProfile.priTwistPhase,
-          widthPhase: sessionProfile.priWidthPhase,
-          ampScale: 1.0,
-          twistFreq: 2.1,
-          bodyColor: [116, 198, 246],   // airy ice-cyan
-          goldColor: [246, 215, 139],   // pastel champagne-gold
-          violetColor: [155, 132, 240], // whisper amethyst
-          opacityScale: 1.0,
-        },
-        {
-          baseWidth: isCompact ? 42 : 74,
-          phase: sessionProfile.secTwistPhase,
-          widthPhase: sessionProfile.secWidthPhase,
-          ampScale: 0.84,
-          twistFreq: 2.6,
-          bodyColor: [246, 215, 139],
-          goldColor: [255, 248, 224],
-          violetColor: [121, 182, 222],
-          opacityScale: 0.86,
-        },
-        {
-          baseWidth: isCompact ? 28 : 48,
-          phase: sessionProfile.swellPhase,
-          widthPhase: sessionProfile.causticFlowOffset,
-          ampScale: 0.68,
-          twistFreq: 1.75,
-          bodyColor: [155, 132, 240],
-          goldColor: [246, 215, 139],
-          violetColor: [116, 198, 246],
-          opacityScale: 0.72,
-        },
-      ];
+      const samples = isCompact ? 40 : 56;
+      primaryMidCount = 0;
 
-      const samples = isCompact ? 56 : 84;
-      const primaryMidPts = [];
+      for (let rIdx = 0; rIdx < etherealSpecs.length; rIdx += 1) {
+        const spec = etherealSpecs[rIdx];
+        const baseWidth = rIdx === 0
+          ? (isCompact ? 54 : 98)
+          : rIdx === 1
+            ? (isCompact ? 42 : 74)
+            : (isCompact ? 28 : 48);
 
-      ribbonSpecs.forEach((spec, rIdx) => {
-        const spine = new Array(samples + 1);
         for (let i = 0; i <= samples; i += 1) {
           const u = i / samples;
-          spine[i] = sampleEtherealSpine(u, rIdx, p, time, spec.phase, spec.ampScale);
+          sampleEtherealSpine(u, rIdx, p, time, spec.phase, spec.ampScale);
+          spineX[i] = spineOut.x;
+          spineY[i] = spineOut.y;
         }
 
-        const pts = new Array(samples + 1);
         for (let i = 0; i <= samples; i += 1) {
           const u = i / samples;
-          const prev = spine[Math.max(0, i - 1)];
-          const next = spine[Math.min(samples, i + 1)];
-          let tx = next[0] - prev[0];
-          let ty = next[1] - prev[1];
+          const prevIdx = i > 0 ? i - 1 : 0;
+          const nextIdx = i < samples ? i + 1 : samples;
+          let tx = spineX[nextIdx] - spineX[prevIdx];
+          let ty = spineY[nextIdx] - spineY[prevIdx];
           const len = Math.hypot(tx, ty) || 1;
           tx /= len;
           ty /= len;
 
-          const phys = applyPointerPhysics(spine[i][0], spine[i][1], tx, ty, rIdx, time);
+          applyPointerPhysics(spineX[i], spineY[i], tx, ty, rIdx, time);
           const nx = -ty;
           const ny = tx;
 
@@ -2782,29 +2835,28 @@
           const twistForeshorten = 0.18 + 0.82 * Math.abs(Math.cos(twist));
           const billow = 0.68 + 0.36 * (0.5 + 0.5 * Math.sin(u * Math.PI * 2.4 + spec.widthPhase));
           const endTaper = 0.45 + 0.55 * Math.sin(u * Math.PI);
-          const hw = spec.baseWidth * 0.5 * twistForeshorten * billow * endTaper;
+          const hw = baseWidth * 0.5 * twistForeshorten * billow * endTaper;
 
-          pts[i] = {
-            x: phys.x,
-            y: phys.y,
-            nx,
-            ny,
-            hw,
-            foreshorten: twistForeshorten,
-            kernel: phys.kernel,
-            wave: phys.wave,
-            u,
-          };
-          if (rIdx === 0) primaryMidPts.push(pts[i]);
+          ptX[i] = physOut.x;
+          ptY[i] = physOut.y;
+          ptNx[i] = nx;
+          ptNy[i] = ny;
+          ptHw[i] = hw;
+          ptForeshorten[i] = twistForeshorten;
+          ptKernel[i] = physOut.kernel;
+          ptWave[i] = physOut.wave;
+          if (rIdx === 0) {
+            primaryMidX[i] = physOut.x;
+            primaryMidY[i] = physOut.y;
+            primaryMidCount = i + 1;
+          }
         }
 
         // Translucent crystal-glass body segments (kept ~18-30% subtle behind editorial text)
         for (let i = 0; i < samples; i += 1) {
-          const a = pts[i];
-          const b = pts[i + 1];
-          const uMid = (a.u + b.u) * 0.5;
-          const foreshortenAvg = (a.foreshorten + b.foreshorten) * 0.5;
-          const kernelAvg = (a.kernel + b.kernel) * 0.5;
+          const uMid = (i + 0.5) / samples;
+          const foreshortenAvg = (ptForeshorten[i] + ptForeshorten[i + 1]) * 0.5;
+          const kernelAvg = (ptKernel[i] + ptKernel[i + 1]) * 0.5;
 
           const bodyAlpha =
             (0.085 + 0.075 * (1 - foreshortenAvg) + 0.045 * kernelAvg) *
@@ -2823,62 +2875,71 @@
             lerp(lerp(spec.bodyColor[2], spec.goldColor[2], mixGold * 0.55), spec.violetColor[2], mixViol * 0.30)
           );
 
+          const ax = ptX[i];
+          const ay = ptY[i];
+          const anx = ptNx[i] * ptHw[i];
+          const any = ptNy[i] * ptHw[i];
+          const bx = ptX[i + 1];
+          const by = ptY[i + 1];
+          const bnx = ptNx[i + 1] * ptHw[i + 1];
+          const bny = ptNy[i + 1] * ptHw[i + 1];
+
           ctx.beginPath();
-          ctx.moveTo(a.x + a.nx * a.hw, a.y + a.ny * a.hw);
-          ctx.lineTo(b.x + b.nx * b.hw, b.y + b.ny * b.hw);
-          ctx.lineTo(b.x - b.nx * b.hw, b.y - b.ny * b.hw);
-          ctx.lineTo(a.x - a.nx * a.hw, a.y - a.ny * a.hw);
+          ctx.moveTo(ax + anx, ay + any);
+          ctx.lineTo(bx + bnx, by + bny);
+          ctx.lineTo(bx - bnx, by - bny);
+          ctx.lineTo(ax - anx, ay - any);
           ctx.closePath();
-          ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${bodyAlpha.toFixed(3)})`;
+          ctx.fillStyle = `rgba(${rCol},${gCol},${bCol},${bodyAlpha.toFixed(3)})`;
           ctx.fill();
         }
 
         // Dual Fresnel edge rims (soft chromatic outer halo + crisp specular thread)
-        [-1, 1].forEach((side) => {
+        for (let side = -1; side <= 1; side += 2) {
           ctx.beginPath();
           for (let i = 0; i <= samples; i += 1) {
-            const pt = pts[i];
-            const ex = pt.x + pt.nx * pt.hw * side;
-            const ey = pt.y + pt.ny * pt.hw * side;
+            const ex = ptX[i] + ptNx[i] * ptHw[i] * side;
+            const ey = ptY[i] + ptNy[i] * ptHw[i] * side;
             if (i === 0) ctx.moveTo(ex, ey);
             else ctx.lineTo(ex, ey);
           }
 
           const haloAlpha = (side > 0 ? 0.13 : 0.11) * spec.opacityScale * etherealAlpha;
           ctx.strokeStyle = side > 0
-            ? `rgba(246, 215, 139, ${haloAlpha.toFixed(3)})`
-            : `rgba(116, 198, 246, ${haloAlpha.toFixed(3)})`;
+            ? `rgba(246,215,139,${haloAlpha.toFixed(3)})`
+            : `rgba(116,198,246,${haloAlpha.toFixed(3)})`;
           ctx.lineWidth = 4.2;
           ctx.stroke();
 
           const rimAlpha = (0.25 + 0.08 * pointer.energy) * spec.opacityScale * etherealAlpha;
           ctx.strokeStyle = side > 0
-            ? `rgba(255, 248, 224, ${rimAlpha.toFixed(3)})`
-            : `rgba(194, 234, 255, ${rimAlpha.toFixed(3)})`;
+            ? `rgba(255,248,224,${rimAlpha.toFixed(3)})`
+            : `rgba(194,234,255,${rimAlpha.toFixed(3)})`;
           ctx.lineWidth = 1.15;
           ctx.stroke();
-        });
+        }
 
         // 2 delicate internal longitudinal caustic filaments per ribbon
-        [0.42, -0.36].forEach((sBase, cIdx) => {
+        for (let cIdx = 0; cIdx < 2; cIdx += 1) {
+          const sBase = cIdx === 0 ? 0.42 : -0.36;
           ctx.beginPath();
           for (let i = 0; i <= samples; i += 1) {
-            const pt = pts[i];
-            const flow = Math.sin(pt.u * 7.5 + spec.phase - time * 0.35 + scrollVel * 0.4 + cIdx * 1.4);
-            const sOff = (sBase + 0.16 * flow + 0.08 * pt.wave * pt.kernel) * pt.hw;
-            const cxPt = pt.x + pt.nx * sOff;
-            const cyPt = pt.y + pt.ny * sOff;
+            const u = i / samples;
+            const flow = Math.sin(u * 7.5 + spec.phase - time * 0.35 + scrollVel * 0.4 + cIdx * 1.4);
+            const sOff = (sBase + 0.16 * flow + 0.08 * ptWave[i] * ptKernel[i]) * ptHw[i];
+            const cxPt = ptX[i] + ptNx[i] * sOff;
+            const cyPt = ptY[i] + ptNy[i] * sOff;
             if (i === 0) ctx.moveTo(cxPt, cyPt);
             else ctx.lineTo(cxPt, cyPt);
           }
           const cAlpha = (cIdx === 0 ? 0.24 : 0.20) * spec.opacityScale * etherealAlpha;
           ctx.strokeStyle = cIdx === 0
-            ? `rgba(246, 215, 139, ${cAlpha.toFixed(3)})`
-            : `rgba(121, 182, 222, ${cAlpha.toFixed(3)})`;
+            ? `rgba(246,215,139,${cAlpha.toFixed(3)})`
+            : `rgba(121,182,222,${cAlpha.toFixed(3)})`;
           ctx.lineWidth = 0.95;
           ctx.stroke();
-        });
-      });
+        }
+      }
 
       // Whisper-fine gold orbital lemniscate hairline + 4 subtle 3D-shaded orbital nodes
       const orbCx = width * 0.50;
@@ -2898,46 +2959,41 @@
         const ly = Math.sin(th) * orbRy;
         const baseX = orbCx + lx * cosO - ly * sinO;
         const baseY = orbCy + lx * sinO + ly * cosO;
-        const phys = applyPointerPhysics(baseX, baseY, -Math.sin(th), Math.cos(th), 3, time);
-        if (i === 0) ctx.moveTo(phys.x, phys.y);
-        else ctx.lineTo(phys.x, phys.y);
+        applyPointerPhysics(baseX, baseY, -Math.sin(th), Math.cos(th), 3, time);
+        if (i === 0) ctx.moveTo(physOut.x, physOut.y);
+        else ctx.lineTo(physOut.x, physOut.y);
       }
-      ctx.strokeStyle = `rgba(197, 148, 62, ${(0.16 * etherealAlpha).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(197,148,62,${(0.16 * etherealAlpha).toFixed(3)})`;
       ctx.lineWidth = 1.0;
       ctx.stroke();
 
-      // 4 subtle orbital nodes drifting calmly along the primary ribbon & orbital ellipse
+      // 4 subtle orbital nodes drifting calmly along the primary ribbon & orbital ellipse (cached unit gradients)
       for (let k = 0; k < 4; k += 1) {
         let nx;
         let ny;
-        if (k < 2 && primaryMidPts.length > 0) {
+        if (k < 2 && primaryMidCount > 0) {
           const uNode = (0.24 + k * 0.52 + time * 0.012 + sessionProfile.orbitNodeOffsets[k] * 0.25) % 1;
-          const idx = Math.min(primaryMidPts.length - 1, Math.floor(clamp01(uNode) * (primaryMidPts.length - 1)));
-          nx = primaryMidPts[idx].x;
-          ny = primaryMidPts[idx].y;
+          const idx = Math.min(primaryMidCount - 1, Math.floor(clamp01(uNode) * (primaryMidCount - 1)));
+          nx = primaryMidX[idx];
+          ny = primaryMidY[idx];
         } else {
           const th = k * 1.9 + time * 0.08 + sessionProfile.orbitNodeOffsets[k];
           const lx = Math.cos(th) * orbRx;
           const ly = Math.sin(th) * orbRy;
-          const phys = applyPointerPhysics(orbCx + lx * cosO - ly * sinO, orbCy + lx * sinO + ly * cosO, 0, 1, k, time);
-          nx = phys.x;
-          ny = phys.y;
+          applyPointerPhysics(orbCx + lx * cosO - ly * sinO, orbCy + lx * sinO + ly * cosO, 0, 1, k, time);
+          nx = physOut.x;
+          ny = physOut.y;
         }
         const nr = isCompact ? 3.5 : (k % 2 === 0 ? 5.0 : 4.0);
-        const ng = ctx.createRadialGradient(nx - nr * 0.3, ny - nr * 0.3, 0.5, nx, ny, nr);
-        if (k % 2 === 0) {
-          ng.addColorStop(0, `rgba(255, 250, 236, ${(0.56 * etherealAlpha).toFixed(3)})`);
-          ng.addColorStop(0.5, `rgba(218, 166, 72, ${(0.48 * etherealAlpha).toFixed(3)})`);
-          ng.addColorStop(1, `rgba(110, 74, 22, ${(0.32 * etherealAlpha).toFixed(3)})`);
-        } else {
-          ng.addColorStop(0, `rgba(242, 250, 255, ${(0.52 * etherealAlpha).toFixed(3)})`);
-          ng.addColorStop(0.55, `rgba(116, 198, 246, ${(0.44 * etherealAlpha).toFixed(3)})`);
-          ng.addColorStop(1, `rgba(20, 56, 118, ${(0.30 * etherealAlpha).toFixed(3)})`);
-        }
-        ctx.fillStyle = ng;
+        ctx.save();
+        ctx.globalAlpha = etherealAlpha;
+        ctx.translate(nx, ny);
+        ctx.scale(nr, nr);
+        ctx.fillStyle = k % 2 === 0 ? cachedNodeGoldGrad : cachedNodeBlueGrad;
         ctx.beginPath();
-        ctx.arc(nx, ny, nr, 0, Math.PI * 2);
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -2975,25 +3031,27 @@
     function resize() {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, width < 768 ? 1.75 : 2);
+      const rawDpr = window.devicePixelRatio || 1;
+      dpr2d = Math.min(rawDpr, 1.25);
+      dprWebGL = Math.min(rawDpr, 1.5);
 
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = Math.round(width * dpr2d);
+      canvas.height = Math.round(height * dpr2d);
+      ctx.setTransform(dpr2d, 0, 0, dpr2d, 0, 0);
+      rebuildCachedGradients();
+      last2dHeroAlpha = -1;
+      last2dWasEthereal = false;
 
       const heroRect = heroSection ? heroSection.getBoundingClientRect() : { width, height };
-      const heroW = Math.max(Math.round(heroRect.width), width);
-      const heroH = Math.max(Math.round(heroRect.height), height);
+      heroW = Math.max(Math.round(heroRect.width), width);
+      heroH = Math.max(Math.round(heroRect.height), height);
+      fgBandH = Math.max(Math.round(heroH * FG_BAND_FRAC), 1);
 
       if (webglBack) {
-        webglBack.resize(heroW, heroH, dpr);
+        webglBack.resize(heroW, heroH, dprWebGL);
       }
-      if (webglFg) {
-        webglFg.resize(heroW, heroH, dpr);
-      } else if (fgFallbackCtx && foregroundCanvas) {
-        foregroundCanvas.width = Math.round(heroW * dpr);
-        foregroundCanvas.height = Math.round(heroH * dpr);
-        fgFallbackCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (fgEngine) {
+        fgEngine.resize(heroW, fgBandH, dprWebGL, heroH);
       }
 
       measurePortraitBox();
@@ -3005,50 +3063,102 @@
 
     function drawAll() {
       if (!width || !height) return;
-      ctx.clearRect(0, 0, width, height);
 
       const p = currentScroll;
       const heroScrollFrac = clamp01(currentScrollY / Math.max(heroHeight, 1));
-      const heroAlpha = 1 - smoothstep(0.65, 1.25, heroScrollFrac);
+      const heroAlpha = heroScrollFrac >= 1.0 ? 0 : 1 - smoothstep(0.58, 0.98, heroScrollFrac);
       const etherealAlpha = smoothstep(0.26, 0.88, heroScrollFrac);
+      const renderHero = heroVisible && heroScrollFrac < 1.0 && heroAlpha > 0.005;
+      const keepHeroBuffers = heroNearView || heroScrollFrac < 1.0;
 
-      if (heroAlpha > 0.01) {
-        drawHeroAtmosphere(heroAlpha);
-        if (!webglBack) {
-          draw2DFallbackHero(heroAlpha);
+      const hasHero2d = heroAlpha > 0.005;
+      const hasEthereal2d = etherealAlpha > 0.01;
+      if (hasEthereal2d) {
+        ctx.clearRect(0, 0, width, height);
+        if (hasHero2d) {
+          drawHeroAtmosphere(heroAlpha);
+          if (!webglBack) draw2DFallbackHero(heroAlpha);
         }
-      }
-      if (etherealAlpha > 0.01) {
         drawEtherealGlassContinuum(p, etherealAlpha);
+        last2dHeroAlpha = heroAlpha;
+        last2dWasEthereal = true;
+      } else if (hasHero2d) {
+        // On static hero: only repaint 2D backdrop when heroAlpha changes (skip redundant idle repaints)
+        if (last2dWasEthereal || Math.abs(heroAlpha - last2dHeroAlpha) > 0.002) {
+          ctx.clearRect(0, 0, width, height);
+          drawHeroAtmosphere(heroAlpha);
+          if (!webglBack) draw2DFallbackHero(heroAlpha);
+          last2dHeroAlpha = heroAlpha;
+          last2dWasEthereal = false;
+        }
+      } else if (last2dHeroAlpha > 0 || last2dWasEthereal) {
+        ctx.clearRect(0, 0, width, height);
+        last2dHeroAlpha = -1;
+        last2dWasEthereal = false;
       }
 
-      if (heroVisible) {
-        if (webglBack) webglBack.render(heroAlpha);
-        if (webglFg) webglFg.render(heroAlpha);
-        else draw2DFallbackForeground(heroAlpha);
+      if (keepHeroBuffers) {
+        if (webglBack) webglBack.resume(heroW, heroH, dprWebGL);
+        if (fgEngine) fgEngine.resume(heroW, fgBandH, dprWebGL, heroH);
+      }
+
+      if (renderHero) {
+        if (webglBack) {
+          webglBack.render(heroAlpha);
+          heroBackDrawn = true;
+        }
+        if (fgEngine) {
+          fgEngine.render(heroAlpha);
+          heroFgDrawn = true;
+        }
+      } else {
+        if (heroBackDrawn && webglBack) {
+          webglBack.clear();
+          heroBackDrawn = false;
+        }
+        if (heroFgDrawn && fgEngine) {
+          fgEngine.clear();
+          heroFgDrawn = false;
+        }
+        if (!keepHeroBuffers) {
+          if (webglBack) webglBack.suspend();
+          if (fgEngine) fgEngine.suspend();
+        }
       }
     }
 
-    function tick() {
+    function tick(now) {
       if (document.hidden || isReduced()) {
         rafId = null;
         return;
       }
-      time += 0.01;
-      currentScroll += (targetScroll - currentScroll) * 0.095;
-      currentScrollY += (targetScrollY - currentScrollY) * 0.14;
-      scrollVel *= 0.88;
+      const frameNow = now || Date.now();
+      const isActive =
+        (frameNow - lastActivityMs < 1500) ||
+        Math.abs(targetScrollY - currentScrollY) > 0.5 ||
+        pointer.energy > 0.04;
+      const minInterval = isActive ? 30 : 66; // ~33fps interactive, ~15fps idle ambient shimmer
 
-      const ax = (pointer.tx - pointer.x) * 0.045;
-      const ay = (pointer.ty - pointer.y) * 0.045;
-      pointer.vx = (pointer.vx + ax) * 0.78;
-      pointer.vy = (pointer.vy + ay) * 0.78;
-      pointer.x += pointer.vx;
-      pointer.y += pointer.vy;
-      pointer.speed = Math.min(1, Math.hypot(pointer.vx, pointer.vy) * 42);
-      pointer.energy += ((pointer.active ? 1 : 0) - pointer.energy) * (pointer.active ? 0.12 : 0.04);
+      if (lastDrawMs === 0 || frameNow - lastDrawMs >= minInterval) {
+        const dtScale = lastDrawMs === 0 ? 1 : clamp((frameNow - lastDrawMs) / 16.667, 0.5, 4.0);
+        lastDrawMs = frameNow;
+        time += 0.01 * dtScale;
 
-      drawAll();
+        currentScroll += (targetScroll - currentScroll) * Math.min(0.35, 0.095 * dtScale);
+        currentScrollY += (targetScrollY - currentScrollY) * Math.min(0.45, 0.14 * dtScale);
+        scrollVel *= Math.pow(0.88, dtScale);
+
+        const ax = (pointer.tx - pointer.x) * 0.045;
+        const ay = (pointer.ty - pointer.y) * 0.045;
+        pointer.vx = (pointer.vx + ax) * 0.78;
+        pointer.vy = (pointer.vy + ay) * 0.78;
+        pointer.x += pointer.vx;
+        pointer.y += pointer.vy;
+        pointer.speed = Math.min(1, Math.hypot(pointer.vx, pointer.vy) * 42);
+        pointer.energy += ((pointer.active ? 1 : 0) - pointer.energy) * (pointer.active ? 0.12 : 0.04);
+
+        drawAll();
+      }
       rafId = requestAnimationFrame(tick);
     }
 
@@ -3070,6 +3180,7 @@
         return;
       }
       if (!document.hidden && rafId === null) {
+        lastDrawMs = 0;
         rafId = requestAnimationFrame(tick);
       } else if (document.hidden && rafId !== null) {
         cancelAnimationFrame(rafId);
@@ -3081,11 +3192,20 @@
       const heroObserver = new IntersectionObserver(
         (entries) => {
           heroVisible = Boolean(entries[0] && entries[0].isIntersecting);
-          if (heroVisible) drawAll();
+          drawAll();
         },
         { threshold: 0 }
       );
       heroObserver.observe(heroSection);
+
+      const nearObserver = new IntersectionObserver(
+        (entries) => {
+          heroNearView = Boolean(entries[0] && entries[0].isIntersecting);
+          drawAll();
+        },
+        { rootMargin: '250px 0px', threshold: 0 }
+      );
+      nearObserver.observe(heroSection);
     }
 
     if (portraitImg) {
@@ -3098,6 +3218,7 @@
     window.addEventListener(
       'scroll',
       () => {
+        lastActivityMs = performance.now();
         measureScrollBounds();
         if (isReduced()) {
           currentScroll = targetScroll;
@@ -3112,6 +3233,7 @@
     window.addEventListener(
       'pointermove',
       (e) => {
+        lastActivityMs = performance.now();
         pointer.tx = clamp01(e.clientX / Math.max(width, 1));
         pointer.ty = clamp01(e.clientY / Math.max(height, 1));
         pointer.active = !isReduced();
@@ -3127,8 +3249,31 @@
       { passive: true }
     );
 
-    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener(
+      'resize',
+      () => {
+        lastActivityMs = performance.now();
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          resizeTimer = null;
+          resize();
+        }, 120);
+      },
+      { passive: true }
+    );
     document.addEventListener('visibilitychange', syncLoop);
+    window.addEventListener(
+      'pagehide',
+      () => {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (webglBack) webglBack.dispose();
+        if (fgEngine) fgEngine.dispose();
+      },
+      { once: true }
+    );
 
     if (prefersReducedMotion && typeof prefersReducedMotion.addEventListener === 'function') {
       prefersReducedMotion.addEventListener('change', syncLoop);
