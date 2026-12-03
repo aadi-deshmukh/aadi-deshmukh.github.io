@@ -1,60 +1,66 @@
 'use strict';
 
 (() => {
-  const TAB_ORDER = ['overview', 'research', 'projects', 'background'];
-  const TAB_ALIASES = {
-    'projects-and-engineering': 'projects',
+  const SECTION_IDS = ['home', 'research', 'projects', 'writing', 'about'];
+  const HASH_ALIASES = {
+    overview: 'home',
+    landscape: 'home',
     'research-and-writing': 'research',
+    'projects-and-engineering': 'projects',
+    background: 'about',
   };
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const state = {
     data: null,
-    activeTab: 'overview',
+    activeNav: 'home',
     activeResearchTag: null,
     emailParts: null,
-    phaseController: null,
-    cmdkItems: [],
-    cmdkFiltered: [],
-    cmdkSelectedIndex: 0,
-    lastFocusedElement: null,
+    continuumController: null,
   };
 
   const els = {
     srAnnouncer: document.getElementById('sr-announcer'),
+    siteHeader: document.getElementById('site-header'),
     loadError: document.getElementById('load-error'),
+    continuumCanvas: document.getElementById('continuum-canvas'),
+    heroWebglCanvas: document.getElementById('hero-webgl-canvas'),
+    heroForegroundCanvas: document.getElementById('hero-foreground-canvas'),
+    heroSection: document.getElementById('home'),
+    primaryNav: document.getElementById('primary-nav'),
+    navLinks: Array.from(document.querySelectorAll('.primary-nav .nav-link')),
+    navIndicator: document.getElementById('nav-indicator'),
+    mobileMenuBtn: document.getElementById('mobile-menu-btn'),
+    mobileDrawer: document.getElementById('mobile-drawer'),
+    mobileNavLinks: Array.from(document.querySelectorAll('.mobile-nav-link')),
+    heroEyebrow: document.getElementById('hero-eyebrow'),
+    heroHeadlineMain: document.getElementById('hero-headline-main'),
+    heroHeadlineAccent: document.getElementById('hero-headline-accent'),
+    heroLead: document.getElementById('hero-lead'),
+    heroCtaLabel: document.getElementById('hero-cta-label'),
+    heroScrollCue: document.getElementById('hero-scroll-cue'),
+    heroPortraitImg: document.getElementById('hero-portrait-img'),
+    portraitCaptionText: document.getElementById('portrait-caption-text'),
     profileStatus: document.getElementById('profile-status'),
     profileLocation: document.getElementById('profile-location'),
-    profileName: document.getElementById('profile-name'),
-    profileTagline: document.getElementById('profile-tagline'),
-    headerLinks: document.getElementById('header-links'),
-    footerLinks: document.getElementById('footer-links'),
-    tabBar: document.querySelector('.tab-bar'),
-    tabIndicator: document.getElementById('tab-indicator'),
-    tabs: Array.from(document.querySelectorAll('.tab-btn')),
-    panels: Array.from(document.querySelectorAll('.tab-panel')),
-    countResearch: document.getElementById('count-research'),
-    countProjects: document.getElementById('count-projects'),
-    overviewHeadline: document.getElementById('overview-headline'),
+    thesisHeadline: document.getElementById('thesis-headline'),
     overviewParagraphs: document.getElementById('overview-paragraphs'),
+    landscapeGrid: document.getElementById('landscape-grid'),
     overviewPillars: document.getElementById('overview-pillars'),
     researchFilterBar: document.getElementById('research-filter-bar'),
     researchList: document.getElementById('research-list'),
-    projectsGrid: document.getElementById('projects-grid'),
+    projectsDossier: document.getElementById('projects-dossier'),
+    writingShelf: document.getElementById('writing-shelf'),
+    aboutKicker: document.getElementById('about-kicker'),
+    aboutHeading: document.getElementById('about-heading'),
+    aboutOrientations: document.getElementById('about-orientations'),
+    aboutCoordinates: document.getElementById('about-coordinates'),
     backgroundList: document.getElementById('background-list'),
     obfuscatedEmail: document.getElementById('obfuscated-email'),
     copyEmailBtn: document.getElementById('copy-email-btn'),
     copyBtnText: document.querySelector('#copy-email-btn .copy-btn-text'),
-    phaseCanvas: document.getElementById('phase-canvas'),
-    phaseReadout: document.getElementById('phase-readout'),
-    phaseToggle: document.getElementById('phase-toggle'),
-    regimeButtons: Array.from(document.querySelectorAll('.pill-btn[data-regime]')),
-    cmdkTrigger: document.getElementById('cmdk-trigger'),
-    cmdkBackdrop: document.getElementById('cmdk-backdrop'),
-    cmdkInput: document.getElementById('cmdk-input'),
-    cmdkResults: document.getElementById('cmdk-results'),
-    cmdkClose: document.getElementById('cmdk-close'),
+    footerLinks: document.getElementById('footer-links'),
   };
 
   /* ------------------------------------------------------------------------
@@ -73,13 +79,6 @@
     requestAnimationFrame(() => {
       els.srAnnouncer.textContent = message;
     });
-  }
-
-  function resolveTabName(raw) {
-    if (!raw) return 'overview';
-    const cleaned = raw.replace(/^#/, '').trim().toLowerCase();
-    const mapped = TAB_ALIASES[cleaned] || cleaned;
-    return TAB_ORDER.includes(mapped) ? mapped : 'overview';
   }
 
   function createExternalAnchor(link, className) {
@@ -102,45 +101,102 @@
     return row;
   }
 
+  function resolveSectionFromHash(rawHash) {
+    const cleaned = (rawHash || '').replace(/^#/, '').trim().toLowerCase();
+    if (!cleaned) return null;
+    if (SECTION_IDS.includes(cleaned)) return cleaned;
+    return HASH_ALIASES[cleaned] || null;
+  }
+
   /* ------------------------------------------------------------------------
      Content Rendering (Single Source of Truth: content.json)
      ------------------------------------------------------------------------ */
-  function renderProfile(profile) {
-    if (!profile) return;
-    document.title = `${profile.name} — ${profile.tagline}`;
-    els.profileName.textContent = profile.name || '';
-    els.profileTagline.textContent = profile.tagline || '';
-    els.profileStatus.textContent = profile.status || '';
-    els.profileLocation.textContent = profile.location || '';
+  function renderProfileAndHero(data) {
+    const profile = data.profile || {};
+    const hero = data.hero || {};
+
+    if (profile.name && profile.tagline) {
+      document.title = `${profile.name} — ${profile.tagline}`;
+    }
+    if (els.profileStatus) els.profileStatus.textContent = profile.status || '';
+    if (els.profileLocation) els.profileLocation.textContent = profile.location || '';
+
+    if (els.heroEyebrow && hero.eyebrow) els.heroEyebrow.textContent = hero.eyebrow;
+    if (els.heroHeadlineMain && hero.headlineMain) els.heroHeadlineMain.textContent = hero.headlineMain;
+    if (els.heroHeadlineAccent && hero.headlineAccent) els.heroHeadlineAccent.textContent = hero.headlineAccent;
+    if (els.heroLead && hero.lead) els.heroLead.textContent = hero.lead;
+    if (els.heroCtaLabel && hero.ctaLabel) els.heroCtaLabel.textContent = hero.ctaLabel;
+    if (els.heroScrollCue && hero.scrollCue) els.heroScrollCue.textContent = hero.scrollCue;
+    if (els.heroPortraitImg && hero.portraitAlt) els.heroPortraitImg.alt = hero.portraitAlt;
+    if (els.portraitCaptionText && hero.portraitCaption) els.portraitCaptionText.textContent = hero.portraitCaption;
 
     const links = Array.isArray(profile.links) ? profile.links : [];
-    els.headerLinks.replaceChildren(...links.map(link => createExternalAnchor(link)));
-    els.footerLinks.replaceChildren(...links.map(link => createExternalAnchor(link)));
+    if (els.footerLinks) {
+      els.footerLinks.replaceChildren(...links.map(link => createExternalAnchor(link)));
+    }
 
     if (Array.isArray(profile.emailParts) && profile.emailParts.length === 4) {
       state.emailParts = profile.emailParts;
       const [user, last, domain, tld] = profile.emailParts;
-      els.obfuscatedEmail.textContent = `${user} (dot) ${last} (at) ${domain} (dot) ${tld}`;
+      if (els.obfuscatedEmail) {
+        els.obfuscatedEmail.textContent = `${user} (dot) ${last} (at) ${domain} (dot) ${tld}`;
+      }
     }
   }
 
   function renderOverview(overview) {
     if (!overview) return;
-    els.overviewHeadline.textContent = overview.headline || '';
+    if (els.thesisHeadline) els.thesisHeadline.textContent = overview.headline || '';
 
-    const paragraphs = (overview.paragraphs || []).map(text => createEl('p', '', text));
-    els.overviewParagraphs.replaceChildren(...paragraphs);
+    if (els.overviewParagraphs) {
+      const paragraphs = (overview.paragraphs || []).map(text => createEl('p', '', text));
+      els.overviewParagraphs.replaceChildren(...paragraphs);
+    }
 
-    const pillars = (overview.pillars || []).map(pillar => {
-      const card = createEl('article', 'pillar-card');
-      card.append(
-        createEl('span', 'pillar-index', pillar.number || ''),
-        createEl('h3', '', pillar.title || ''),
-        createEl('p', '', pillar.summary || '')
+    if (els.overviewPillars) {
+      const pillars = (overview.pillars || []).map(pillar => {
+        const plate = createEl('article', 'pillar-plate');
+        plate.append(
+          createEl('span', 'pillar-index', `PILLAR ${pillar.number || ''}`),
+          createEl('h3', '', pillar.title || ''),
+          createEl('p', '', pillar.summary || '')
+        );
+        return plate;
+      });
+      els.overviewPillars.replaceChildren(...pillars);
+    }
+  }
+
+  function renderLandscape(items) {
+    if (!els.landscapeGrid) return;
+    const list = Array.isArray(items) ? items : [];
+    const plates = list.map((dest, idx) => {
+      const link = createEl('a', `landscape-plate landscape-plate--${idx}`);
+      link.href = dest.target || `#${dest.id}`;
+      link.setAttribute('data-reveal', '');
+
+      const top = createEl('div', 'plate-top');
+      top.append(
+        createEl('span', 'plate-roman', dest.index || ''),
+        createEl('span', 'plate-kicker', dest.kicker || '')
       );
-      return card;
+
+      const mid = createEl('div');
+      mid.append(
+        createEl('h3', 'plate-title', dest.title || ''),
+        createEl('p', 'plate-summary', dest.summary || '')
+      );
+
+      const foot = createEl('div', 'plate-foot');
+      foot.append(
+        createEl('span', '', dest.cta || 'Explore'),
+        createEl('span', 'plate-arrow', '→')
+      );
+
+      link.append(top, mid, foot);
+      return link;
     });
-    els.overviewPillars.replaceChildren(...pillars);
+    els.landscapeGrid.replaceChildren(...plates);
   }
 
   function toggleResearchDrawer(item, trigger, forceState) {
@@ -185,6 +241,7 @@
 
     const entries = (state.data && state.data.research) || [];
     renderResearch(entries);
+    if (state.continuumController) state.continuumController.refreshBounds();
     announce(
       nextTag
         ? `Filtered research by ${nextTag}`
@@ -220,13 +277,12 @@
   }
 
   function renderResearch(entries) {
+    if (!els.researchList) return;
     const fullList = Array.isArray(entries) ? entries : [];
     const activeTag = state.activeResearchTag;
     const indexedList = fullList
       .map((entry, originalIndex) => ({ entry, originalIndex }))
       .filter(({ entry }) => !activeTag || (entry.tags || []).includes(activeTag));
-
-    els.countResearch.textContent = fullList.length ? String(fullList.length) : '';
 
     if (indexedList.length === 0) {
       const empty = createEl('li', 'research-empty', 'No research entries match this tag.');
@@ -306,200 +362,287 @@
   }
 
   function renderProjects(projects) {
+    if (!els.projectsDossier) return;
     const list = Array.isArray(projects) ? projects : [];
-    els.countProjects.textContent = list.length ? String(list.length) : '';
 
-    const nodes = list.map(project => {
-      const card = createEl('article', 'project-card');
-      const top = createEl('div');
+    const nodes = list.map((project, idx) => {
+      const row = createEl('article', idx % 2 === 1 ? 'dossier-row dossier-row--offset' : 'dossier-row');
+      row.setAttribute('data-reveal', '');
 
-      const meta = createEl('div', 'project-meta');
+      const meta = createEl('div', 'dossier-meta');
       meta.append(
-        createEl('span', 'project-year', project.year || ''),
-        createEl('span', 'project-category', project.category || '')
+        createEl('span', 'dossier-year', project.year || ''),
+        createEl('span', 'dossier-category', project.category || '')
       );
 
-      top.append(
-        meta,
-        createEl('h3', 'project-title', project.title || ''),
-        createEl('p', 'project-summary', project.summary || '')
+      const body = createEl('div', 'dossier-body');
+      body.append(
+        createEl('h3', 'dossier-title', project.title || ''),
+        createEl('p', 'dossier-summary', project.summary || ''),
+        renderTags(project.tags)
       );
-
-      const footer = createEl('div', 'project-footer');
-      footer.append(renderTags(project.tags));
 
       if (Array.isArray(project.links) && project.links.length > 0) {
-        const linkRow = createEl('div', 'project-links');
+        const linkRow = createEl('div', 'drawer-links');
         project.links.forEach(link => {
           linkRow.append(createExternalAnchor(link, 'drawer-link-pill'));
         });
-        footer.append(linkRow);
+        body.append(linkRow);
       }
 
-      card.append(top, footer);
-      return card;
-    });
-
-    els.projectsGrid.replaceChildren(...nodes);
-  }
-
-  function renderBackground(items) {
-    const list = Array.isArray(items) ? items : [];
-    const nodes = list.map(item => {
-      const row = createEl('div', 'background-row');
-      const dt = createEl('dt', 'background-domain', item.domain || '');
-      const dd = createEl('dd', 'background-body');
-      dd.append(
-        createEl('div', 'background-role', item.role || ''),
-        createEl('div', 'background-detail', item.detail || ''),
-        createEl('p', 'background-notes', item.notes || '')
-      );
-      row.append(dt, dd);
+      row.append(meta, body);
       return row;
     });
 
-    els.backgroundList.replaceChildren(...nodes);
+    els.projectsDossier.replaceChildren(...nodes);
   }
 
-  /* ------------------------------------------------------------------------
-     Tabbed Navigation + Animated Sliding Indicator + Hash Routing
-     ------------------------------------------------------------------------ */
-  function updateTabIndicator(targetTab, instant = false) {
-    if (!targetTab || !els.tabIndicator) return;
-    if (instant) {
-      els.tabIndicator.classList.add('is-instant');
-    }
-    const left = targetTab.offsetLeft;
-    const width = targetTab.offsetWidth;
-    els.tabIndicator.style.transform = `translateX(${left}px)`;
-    els.tabIndicator.style.width = `${width}px`;
-    if (instant) {
-      // Force layout before removing instant class so future transitions animate smoothly.
-      void els.tabIndicator.offsetWidth;
-      els.tabIndicator.classList.remove('is-instant');
-    }
+  function renderWriting(writingList) {
+    if (!els.writingShelf) return;
+    const entries = Array.isArray(writingList) ? writingList : [];
+
+    const nodes = entries.map(entry => {
+      const isReadable = Boolean(entry.readable && entry.slug);
+      const item = createEl('article', isReadable ? 'folio-item folio-item--readable' : 'folio-item');
+
+      const spineTone = entry.spineTone === 'gold'
+        ? 'folio-spine folio-spine--gold'
+        : entry.spineTone === 'iris'
+          ? 'folio-spine folio-spine--iris'
+          : 'folio-spine';
+      item.append(createEl('div', spineTone));
+
+      const body = createEl('div', 'folio-body');
+
+      const meta = createEl('div', 'folio-meta');
+      meta.append(
+        createEl('span', 'folio-type', entry.type || 'Note'),
+        createEl('span', 'folio-status', `${entry.date || ''} · ${entry.readTime || entry.status || ''}`)
+      );
+
+      body.append(
+        meta,
+        createEl('h3', 'folio-title', entry.title || ''),
+        createEl('p', 'folio-subtitle', entry.subtitle || entry.excerpt || ''),
+        renderTags(entry.tags)
+      );
+
+      const actions = createEl('div', 'folio-actions');
+      if (isReadable) {
+        const readLink = createEl('a', 'folio-read-link');
+        readLink.href = `./article.html?slug=${encodeURIComponent(entry.slug)}`;
+        readLink.append(
+          document.createTextNode('Read working note '),
+          createEl('span', '', '→')
+        );
+        actions.append(readLink, createEl('span', 'status-badge', entry.status || 'Preview'));
+      } else {
+        actions.append(createEl('span', 'drawer-note', entry.status || 'In Progress'));
+      }
+      body.append(actions);
+
+      item.append(body);
+      return item;
+    });
+
+    els.writingShelf.replaceChildren(...nodes);
   }
 
-  function activateTab(tabName, options = {}) {
-    const {
-      updateHash = true,
-      pushHistory = false,
-      focusTab = false,
-      instantIndicator = false,
-    } = options;
+  function renderAboutAndBackground(about, background) {
+    if (about) {
+      if (els.aboutKicker && about.kicker) els.aboutKicker.textContent = about.kicker;
+      if (els.aboutHeading && about.headline) els.aboutHeading.textContent = about.headline;
 
-    const resolved = resolveTabName(tabName);
-    const targetTab = els.tabs.find(t => t.dataset.tab === resolved) || els.tabs[0];
-    state.activeTab = resolved;
+      if (els.aboutOrientations && Array.isArray(about.orientations)) {
+        const items = about.orientations.map(item => {
+          const box = createEl('div', 'orientation-item');
+          box.append(
+            createEl('div', 'orientation-label', item.label || ''),
+            createEl('p', 'orientation-detail', item.detail || '')
+          );
+          return box;
+        });
+        els.aboutOrientations.replaceChildren(...items);
+      }
 
-    els.tabs.forEach(tab => {
-      const selected = tab.dataset.tab === resolved;
-      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
-      tab.tabIndex = selected ? 0 : -1;
-    });
-
-    els.panels.forEach(panel => {
-      const match = panel.id === `panel-${resolved}`;
-      panel.hidden = !match;
-      panel.classList.toggle('is-active', match);
-    });
-
-    updateTabIndicator(targetTab, instantIndicator);
-
-    if (els.tabBar && els.tabBar.scrollWidth > els.tabBar.clientWidth) {
-      targetTab.scrollIntoView({
-        inline: 'nearest',
-        block: 'nearest',
-        behavior: prefersReducedMotion.matches ? 'auto' : 'smooth',
-      });
-    }
-
-    if (focusTab) {
-      targetTab.focus();
-    }
-
-    if (updateHash) {
-      const nextHash = `#${resolved}`;
-      if (window.location.hash !== nextHash) {
-        if (pushHistory) {
-          history.pushState(null, '', nextHash);
-        } else {
-          history.replaceState(null, '', nextHash);
-        }
+      if (els.aboutCoordinates && Array.isArray(about.coordinates)) {
+        const frag = document.createDocumentFragment();
+        about.coordinates.forEach((city, idx) => {
+          frag.append(createEl('span', '', city));
+          if (idx < about.coordinates.length - 1) {
+            frag.append(createEl('span', 'coord-sep', '·'));
+          }
+        });
+        els.aboutCoordinates.replaceChildren(frag);
       }
     }
 
-    if (state.phaseController) {
-      state.phaseController.setTabVisibility(resolved === 'overview');
+    if (els.backgroundList) {
+      const list = Array.isArray(background) ? background : [];
+      const rows = list.map(item => {
+        const row = createEl('div', 'background-row');
+        const dt = createEl('dt', 'background-domain', item.domain || '');
+        const dd = createEl('dd', 'background-body');
+        dd.append(
+          createEl('div', 'background-role', item.role || ''),
+          createEl('div', 'background-detail', item.detail || ''),
+          createEl('p', 'background-notes', item.notes || '')
+        );
+        row.append(dt, dd);
+        return row;
+      });
+      els.backgroundList.replaceChildren(...rows);
     }
   }
 
-  function setupTabs() {
-    els.tabs.forEach((tab, idx) => {
-      tab.addEventListener('click', () => {
-        activateTab(tab.dataset.tab, { updateHash: true, pushHistory: true });
-      });
+  /* ------------------------------------------------------------------------
+     Navigation, Sliding Underline, Scrollspy & Mobile Drawer
+     ------------------------------------------------------------------------ */
+  function updateNavIndicator(targetLink, instant = false) {
+    if (!targetLink || !els.navIndicator) return;
+    if (instant) els.navIndicator.classList.add('is-instant');
+    els.navIndicator.style.transform = `translateX(${targetLink.offsetLeft}px)`;
+    els.navIndicator.style.width = `${targetLink.offsetWidth}px`;
+    if (instant) {
+      void els.navIndicator.offsetWidth;
+      els.navIndicator.classList.remove('is-instant');
+    }
+  }
 
-      tab.addEventListener('keydown', e => {
-        let nextIndex = null;
-        if (e.key === 'ArrowRight') {
-          nextIndex = (idx + 1) % els.tabs.length;
-        } else if (e.key === 'ArrowLeft') {
-          nextIndex = (idx - 1 + els.tabs.length) % els.tabs.length;
-        } else if (e.key === 'Home') {
-          nextIndex = 0;
-        } else if (e.key === 'End') {
-          nextIndex = els.tabs.length - 1;
-        }
+  function setActiveNav(sectionId, instant = false) {
+    if (!SECTION_IDS.includes(sectionId)) return;
+    state.activeNav = sectionId;
 
-        if (nextIndex !== null) {
-          e.preventDefault();
-          const nextTab = els.tabs[nextIndex];
-          activateTab(nextTab.dataset.tab, {
-            updateHash: true,
-            pushHistory: true,
-            focusTab: true,
-          });
-        }
-      });
+    els.navLinks.forEach(link => {
+      const isMatch = link.dataset.nav === sectionId;
+      link.classList.toggle('is-active', isMatch);
+      if (isMatch) {
+        link.setAttribute('aria-current', 'location');
+        updateNavIndicator(link, instant);
+      } else {
+        link.removeAttribute('aria-current');
+      }
     });
 
-    document.querySelectorAll('[data-jump]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activateTab(btn.dataset.jump, { updateHash: true, pushHistory: true });
-        window.scrollTo({ top: 0, behavior: prefersReducedMotion.matches ? 'auto' : 'smooth' });
-      });
+    els.mobileNavLinks.forEach(link => {
+      const isMatch = link.dataset.nav === sectionId;
+      link.classList.toggle('is-active', isMatch);
     });
+  }
 
-    window.addEventListener('hashchange', () => {
-      activateTab(window.location.hash, { updateHash: false });
-    });
+  function closeMobileDrawer() {
+    if (!els.mobileDrawer || els.mobileDrawer.hidden) return;
+    els.mobileDrawer.hidden = true;
+    if (els.mobileMenuBtn) els.mobileMenuBtn.setAttribute('aria-expanded', 'false');
+  }
 
-    if ('ResizeObserver' in window && els.tabBar) {
-      const ro = new ResizeObserver(() => {
-        const active = els.tabs.find(t => t.dataset.tab === state.activeTab);
-        updateTabIndicator(active, true);
+  function setupNavigation() {
+    if (els.mobileMenuBtn && els.mobileDrawer) {
+      els.mobileMenuBtn.addEventListener('click', () => {
+        const isOpen = !els.mobileDrawer.hidden;
+        els.mobileDrawer.hidden = isOpen;
+        els.mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
       });
-      ro.observe(els.tabBar);
     }
 
+    els.mobileNavLinks.forEach(link => {
+      link.addEventListener('click', () => closeMobileDrawer());
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeMobileDrawer();
+    });
+
+    // Scroll header elevation
+    const onScrollHeader = () => {
+      if (els.siteHeader) {
+        els.siteHeader.classList.toggle('is-scrolled', window.scrollY > 18);
+      }
+    };
+    window.addEventListener('scroll', onScrollHeader, { passive: true });
+    onScrollHeader();
+
+    // Scrollspy via IntersectionObserver
+    if ('IntersectionObserver' in window) {
+      const sections = SECTION_IDS.map(id => document.getElementById(id)).filter(Boolean);
+      const visibleRatios = new Map();
+
+      const spy = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          visibleRatios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        });
+
+        let bestId = state.activeNav;
+        let bestScore = -1;
+        sections.forEach(sec => {
+          const score = visibleRatios.get(sec.id) || 0;
+          if (score > bestScore && score > 0) {
+            bestScore = score;
+            bestId = sec.id;
+          }
+        });
+
+        if (bestScore > 0 && bestId !== state.activeNav) {
+          setActiveNav(bestId, false);
+        }
+      }, {
+        rootMargin: '-20% 0px -55% 0px',
+        threshold: [0, 0.15, 0.35, 0.6],
+      });
+
+      sections.forEach(sec => spy.observe(sec));
+    }
+
+    // Handle initial or updated hash aliases (#overview -> #home, #background -> #about)
+    function syncHashTarget(instant) {
+      const resolved = resolveSectionFromHash(window.location.hash);
+      if (!resolved) return;
+      setActiveNav(resolved, instant);
+      const targetEl = document.getElementById(resolved);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: prefersReducedMotion.matches || instant ? 'auto' : 'smooth' });
+      }
+    }
+
+    window.addEventListener('hashchange', () => syncHashTarget(false));
     window.addEventListener('resize', () => {
-      const active = els.tabs.find(t => t.dataset.tab === state.activeTab);
-      updateTabIndicator(active, true);
+      const active = els.navLinks.find(l => l.dataset.nav === state.activeNav);
+      updateNavIndicator(active, true);
     });
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
-        const active = els.tabs.find(t => t.dataset.tab === state.activeTab);
-        updateTabIndicator(active, true);
+        const active = els.navLinks.find(l => l.dataset.nav === state.activeNav);
+        updateNavIndicator(active, true);
       });
     }
 
-    const initialTab = window.location.hash ? resolveTabName(window.location.hash) : 'overview';
-    activateTab(initialTab, {
-      updateHash: Boolean(window.location.hash),
-      pushHistory: false,
-      instantIndicator: true,
+    setActiveNav('home', true);
+    if (window.location.hash) {
+      requestAnimationFrame(() => syncHashTarget(true));
+    }
+  }
+
+  function setupScrollReveals() {
+    if (prefersReducedMotion.matches || !('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('js-reveal-ready');
+
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+    document.querySelectorAll('[data-reveal]').forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.92) {
+        el.classList.add('is-visible');
+      } else {
+        revealObserver.observe(el);
+      }
     });
   }
 
@@ -539,7 +682,7 @@
       document.body.removeChild(tmp);
     }
 
-    if (copied) {
+    if (copied && els.copyEmailBtn && els.copyBtnText) {
       els.copyEmailBtn.classList.add('is-copied');
       els.copyBtnText.textContent = 'Copied';
       announce('Email address copied to clipboard');
@@ -555,277 +698,34 @@
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      els.copyBtnText.textContent = 'Select text';
-      clearTimeout(copyResetTimer);
-      copyResetTimer = setTimeout(() => {
-        els.copyBtnText.textContent = 'Copy';
-      }, 2200);
-    }
-  }
-
-  /* ------------------------------------------------------------------------
-     Command Palette (Cmd+K / Ctrl+K)
-     ------------------------------------------------------------------------ */
-  function buildCommandItems(data) {
-    const items = [
-      { id: 'tab-overview', group: 'Sections', title: 'Overview', kind: 'Tab', run: () => activateTab('overview', { pushHistory: true }) },
-      { id: 'tab-research', group: 'Sections', title: 'Research & Writing', kind: 'Tab', run: () => activateTab('research', { pushHistory: true }) },
-      { id: 'tab-projects', group: 'Sections', title: 'Projects & Engineering', kind: 'Tab', run: () => activateTab('projects', { pushHistory: true }) },
-      { id: 'tab-background', group: 'Sections', title: 'Background & Experience', kind: 'Tab', run: () => activateTab('background', { pushHistory: true }) },
-    ];
-
-    getUniqueResearchTags(data.research).forEach((tag, idx) => {
-      items.push({
-        id: `tag-${idx}`,
-        group: 'Filter Research by Tag',
-        title: `Filter: ${tag}`,
-        kind: 'Tag',
-        keywords: `filter tag research ${tag}`,
-        run: () => {
-          activateTab('research', { pushHistory: true });
-          state.activeResearchTag = null;
-          setResearchTagFilter(tag);
-        },
-      });
-    });
-
-    (data.research || []).forEach((entry, idx) => {
-      items.push({
-        id: `res-${idx}`,
-        group: 'Research & Projects',
-        title: entry.title,
-        kind: 'Research',
-        keywords: `${entry.venue} ${(entry.tags || []).join(' ')}`,
-        run: () => {
-          activateTab('research', { pushHistory: true });
-          if (state.activeResearchTag !== null) {
-            setResearchTagFilter(null);
-          }
-          const targetItem = document.getElementById(`research-entry-${idx}`);
-          if (targetItem) {
-            const trigger = targetItem.querySelector('.research-trigger');
-            if (trigger) toggleResearchDrawer(targetItem, trigger, true);
-            targetItem.scrollIntoView({ behavior: prefersReducedMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
-          }
-        },
-      });
-    });
-
-    (data.projects || []).forEach((proj, idx) => {
-      items.push({
-        id: `proj-${idx}`,
-        group: 'Research & Projects',
-        title: proj.title,
-        kind: 'Project',
-        keywords: `${proj.category} ${(proj.tags || []).join(' ')}`,
-        run: () => {
-          activateTab('projects', { pushHistory: true });
-        },
-      });
-    });
-
-    items.push({
-      id: 'action-copy-email',
-      group: 'Actions & Links',
-      title: 'Copy email address',
-      kind: 'Action',
-      keywords: 'contact mail email clipboard',
-      run: () => {
-        copyEmailToClipboard();
-      },
-    });
-
-    ((data.profile && data.profile.links) || []).forEach((link, idx) => {
-      items.push({
-        id: `link-${idx}`,
-        group: 'Actions & Links',
-        title: `Open ${link.label}`,
-        kind: 'External',
-        keywords: `link profile ${link.label}`,
-        run: () => {
-          window.open(link.url, '_blank', 'noopener,noreferrer');
-        },
-      });
-    });
-
-    state.cmdkItems = items;
-  }
-
-  function renderCmdkResults() {
-    const query = (els.cmdkInput.value || '').trim().toLowerCase();
-    state.cmdkFiltered = state.cmdkItems.filter(item => {
-      if (!query) return true;
-      const haystack = `${item.title} ${item.kind} ${item.group || ''} ${item.keywords || ''}`.toLowerCase();
-      return haystack.includes(query);
-    });
-
-    if (state.cmdkSelectedIndex >= state.cmdkFiltered.length) {
-      state.cmdkSelectedIndex = Math.max(0, state.cmdkFiltered.length - 1);
-    }
-
-    if (state.cmdkFiltered.length === 0) {
-      els.cmdkResults.replaceChildren(
-        createEl('li', 'cmdk-empty', 'No matching sections, tags, papers, or actions.')
-      );
-      return;
-    }
-
-    const fragment = document.createDocumentFragment();
-    let lastGroup = null;
-    let selectedEl = null;
-
-    state.cmdkFiltered.forEach((item, idx) => {
-      if (item.group && item.group !== lastGroup) {
-        lastGroup = item.group;
-        const header = createEl('li', 'cmdk-group-label', item.group);
-        header.setAttribute('role', 'presentation');
-        fragment.append(header);
+      if (els.copyBtnText) {
+        els.copyBtnText.textContent = 'Select text';
+        clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(() => {
+          els.copyBtnText.textContent = 'Copy';
+        }, 2200);
       }
-
-      const li = createEl('li', 'cmdk-option');
-      li.setAttribute('role', 'option');
-      const isSelected = idx === state.cmdkSelectedIndex;
-      li.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-      li.append(
-        createEl('span', 'cmdk-option-title', item.title),
-        createEl('span', 'cmdk-option-kind', item.kind)
-      );
-      li.addEventListener('mouseenter', () => {
-        if (state.cmdkSelectedIndex !== idx) {
-          state.cmdkSelectedIndex = idx;
-          els.cmdkResults.querySelectorAll('.cmdk-option').forEach((opt, optIdx) => {
-            opt.setAttribute('aria-selected', optIdx === idx ? 'true' : 'false');
-          });
-        }
-      });
-      li.addEventListener('click', () => {
-        closeCommandPalette();
-        item.run();
-      });
-
-      if (isSelected) selectedEl = li;
-      fragment.append(li);
-    });
-
-    els.cmdkResults.replaceChildren(fragment);
-    if (selectedEl && typeof selectedEl.scrollIntoView === 'function') {
-      selectedEl.scrollIntoView({ block: 'nearest' });
     }
-  }
-
-  function openCommandPalette() {
-    state.lastFocusedElement = document.activeElement;
-    els.cmdkBackdrop.hidden = false;
-    els.cmdkInput.value = '';
-    state.cmdkSelectedIndex = 0;
-    renderCmdkResults();
-    requestAnimationFrame(() => {
-      els.cmdkInput.focus();
-    });
-  }
-
-  function closeCommandPalette() {
-    if (els.cmdkBackdrop.hidden) return;
-    els.cmdkBackdrop.hidden = true;
-    if (state.lastFocusedElement && typeof state.lastFocusedElement.focus === 'function') {
-      state.lastFocusedElement.focus();
-    }
-  }
-
-  function setupCommandPalette() {
-    if (els.cmdkTrigger) {
-      els.cmdkTrigger.addEventListener('click', openCommandPalette);
-    }
-    if (els.cmdkClose) {
-      els.cmdkClose.addEventListener('click', closeCommandPalette);
-    }
-    if (els.cmdkBackdrop) {
-      els.cmdkBackdrop.addEventListener('click', e => {
-        if (e.target === els.cmdkBackdrop) closeCommandPalette();
-      });
-    }
-    if (els.cmdkInput) {
-      els.cmdkInput.addEventListener('input', () => {
-        state.cmdkSelectedIndex = 0;
-        renderCmdkResults();
-      });
-
-      els.cmdkInput.addEventListener('keydown', e => {
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          if (state.cmdkFiltered.length > 0) {
-            state.cmdkSelectedIndex = (state.cmdkSelectedIndex + 1) % state.cmdkFiltered.length;
-            renderCmdkResults();
-          }
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (state.cmdkFiltered.length > 0) {
-            state.cmdkSelectedIndex =
-              (state.cmdkSelectedIndex - 1 + state.cmdkFiltered.length) % state.cmdkFiltered.length;
-            renderCmdkResults();
-          }
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          const chosen = state.cmdkFiltered[state.cmdkSelectedIndex];
-          if (chosen) {
-            closeCommandPalette();
-            chosen.run();
-          }
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          closeCommandPalette();
-        }
-      });
-    }
-
-    document.addEventListener('keydown', e => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        if (els.cmdkBackdrop.hidden) {
-          openCommandPalette();
-        } else {
-          closeCommandPalette();
-        }
-      } else if (e.key === 'Escape' && !els.cmdkBackdrop.hidden) {
-        closeCommandPalette();
-      } else if (e.key === 'Tab' && !els.cmdkBackdrop.hidden) {
-        // Keep focus cycling cleanly inside modal controls
-        const focusables = [els.cmdkInput, els.cmdkClose].filter(Boolean);
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    });
   }
 
   /* ------------------------------------------------------------------------
      Bootstrap
      ------------------------------------------------------------------------ */
   async function init() {
-    setupTabs();
-    setupCommandPalette();
+    setupNavigation();
 
     if (els.copyEmailBtn) {
       els.copyEmailBtn.addEventListener('click', copyEmailToClipboard);
     }
 
-    if (typeof window.createAttractorCanvas === 'function') {
-      state.phaseController = window.createAttractorCanvas({
-        canvas: els.phaseCanvas,
-        readoutEl: els.phaseReadout,
-        regimeButtons: els.regimeButtons,
-        toggleBtn: els.phaseToggle,
+    if (typeof window.createContinuumCanvas === 'function' && els.continuumCanvas) {
+      state.continuumController = window.createContinuumCanvas({
+        canvas: els.continuumCanvas,
+        webglBackCanvas: els.heroWebglCanvas,
+        foregroundCanvas: els.heroForegroundCanvas,
+        heroSection: els.heroSection,
         prefersReducedMotion,
       });
-      if (state.phaseController) {
-        state.phaseController.setTabVisibility(state.activeTab === 'overview');
-      }
     }
 
     try {
@@ -836,21 +736,26 @@
       const data = await response.json();
       state.data = data;
 
-      renderProfile(data.profile);
+      renderProfileAndHero(data);
       renderOverview(data.overview);
+      renderLandscape(data.landscape);
       renderResearchFilters(data.research);
       renderResearch(data.research);
       renderProjects(data.projects);
-      renderBackground(data.background);
-      buildCommandItems(data);
+      renderWriting(data.writing);
+      renderAboutAndBackground(data.about, data.background);
 
-      const activeTabEl = els.tabs.find(t => t.dataset.tab === state.activeTab);
-      updateTabIndicator(activeTabEl, true);
+      setupScrollReveals();
+      if (state.continuumController) {
+        requestAnimationFrame(() => state.continuumController.refreshBounds());
+      }
     } catch (err) {
-      els.loadError.hidden = false;
-      els.loadError.textContent =
-        'Unable to load content.json. Please serve this site over HTTP (for example, python3 -m http.server) or reload the page.';
-      els.profileStatus.textContent = 'Content unavailable';
+      if (els.loadError) {
+        els.loadError.hidden = false;
+        els.loadError.textContent =
+          'Unable to load content.json. Please serve this site over HTTP (for example, python3 -m http.server) or reload the page.';
+      }
+      if (els.profileStatus) els.profileStatus.textContent = 'Content unavailable';
       console.error('Failed to load content.json:', err);
     }
   }

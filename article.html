@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Writing — Aaditya Deshmukh</title>
+  <meta name="description" content="Essays, working notes, and technical monographs by Aaditya Deshmukh." />
+  <link rel="icon" type="image/png" href="./assets/favicon-star.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/main.css" />
+  <link rel="stylesheet" href="./styles/article.css" />
+  <script src="./js/article.js" defer></script>
+</head>
+<body class="article-body">
+  <a class="skip-link" href="#article-main">Skip to article</a>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Reading progress bar -->
+  <div class="reading-progress-track" aria-hidden="true">
+    <div id="reading-progress-bar" class="reading-progress-bar"></div>
+  </div>
+
+  <header class="article-header">
+    <div class="article-header-inner">
+      <a href="./index.html#home" class="brand-mark" aria-label="Aaditya Deshmukh — Home">
+        <picture>
+          <source srcset="./assets/star-mark.webp" type="image/webp" />
+          <img src="./assets/star-mark.png" alt="Aaditya Deshmukh AD monogram star" width="38" height="38" decoding="async" />
+        </picture>
+      </a>
+
+      <a href="./index.html#writing" class="back-link">
+        <span aria-hidden="true">&larr;</span>
+        <span>Back to Writing</span>
+      </a>
+    </div>
+    <div class="header-hairline" aria-hidden="true"></div>
+  </header>
+
+  <main id="article-main" class="article-main" tabindex="-1">
+    <noscript>
+      <div class="article-container">
+        <div class="noscript-banner" role="status">
+          <strong>JavaScript is required to load this article from <code>content.json</code>.</strong>
+          Contact: <code>aadityak (dot) deshmukh (at) googlemail (dot) com</code>.
+        </div>
+      </div>
+    </noscript>
+
+    <div class="article-container">
+      <div id="article-error" class="load-error" role="alert" hidden></div>
+
+      <article id="article-root" class="editorial-article">
+        <header class="article-hero">
+          <div class="article-meta-row">
+            <span id="article-type" class="article-type">Working Note</span>
+            <span class="meta-sep" aria-hidden="true">&middot;</span>
+            <span id="article-date" class="article-meta-item">Dec 2026</span>
+            <span class="meta-sep" aria-hidden="true">&middot;</span>
+            <span id="article-readtime" class="article-meta-item"></span>
+          </div>
+
+          <h1 id="article-title" class="article-title"></h1>
+          <p id="article-subtitle" class="article-subtitle"></p>
+          <div id="article-tags" class="tag-row"></div>
+        </header>
+
+        <div class="article-rule" aria-hidden="true"></div>
+
+        <div id="article-content" class="article-prose"></div>
+
+        <footer class="article-end-nav">
+          <a href="./index.html#writing" class="explore-cta">
+            <span aria-hidden="true">&larr;</span>
+            <span>Return to Publication Shelf</span>
+          </a>
+          <a href="./index.html#research" class="article-secondary-link">Explore Research &amp; Working Papers &rarr;</a>
+        </footer>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="contact-block">
+        <span class="contact-label">DIRECT CORRESPONDENCE</span>
+        <div class="email-row">
+          <span id="obfuscated-email" class="email-plain">aadityak (dot) deshmukh (at) googlemail (dot) com</span>
+          <button type="button" id="copy-email-btn" class="copy-btn" aria-label="Copy email address to clipboard">
+            <svg class="copy-icon copy-icon--clip" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.35" />
+              <path d="M10.5 5.5V3.75A1.25 1.25 0 0 0 9.25 2.5H3.75A1.25 1.25 0 0 0 2.5 3.75v5.5A1.25 1.25 0 0 0 3.75 10.5H5.5" stroke="currentColor" stroke-width="1.35" />
+            </svg>
+            <svg class="copy-icon copy-icon--check" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="copy-btn-text">Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="footer-meta">
+        <nav id="footer-links" class="footer-links" aria-label="External profiles"></nav>
+        <p class="colophon">
+          <picture class="colophon-star" aria-hidden="true">
+            <source srcset="./assets/star-mark.webp" type="image/webp" />
+            <img src="./assets/star-mark.png" alt="" width="16" height="16" loading="lazy" decoding="async" />
+          </picture>
+          <span id="profile-location">London, UK</span>
+          <span>&middot;</span>
+          <span>Authored Static Edition</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

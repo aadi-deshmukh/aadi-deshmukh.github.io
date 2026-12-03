@@ -1,5 +1,18 @@
 # Aaditya Deshmukh — Personal Site (`aadi-deshmukh.github.io`)
-1. **Edit profile, overview, projects, or background:** Update `profile`, `overview`, `projects`, or `background` in `content.json`—no HTML, CSS, or JS changes required.
-2. **Add a new paper or writing entry:** Append an object to `research` in `content.json` with `date`, `venue`, `status`, `title`, `summary`, `abstract`, `tags`, and optional `links` (`[{ "label": "PDF", "url": "https://..." }]`).
-3. **Automatic site sync:** Editing `content.json` automatically refreshes the Research drawers, tag filter chips, section counters, and `Cmd+K` / `Ctrl+K` Quick Jump palette.
-4. **Preview & deploy:** Serve locally with `python3 -m http.server 8000` (`http://localhost:8000`), then commit and push `content.json` to `main` to publish on GitHub Pages.
+
+A zero-backend, static GitHub Pages personal intellectual website built with vanilla HTML, CSS, and JavaScript.
+
+## Structure
+- **`content.json`** — Single source of truth for profile metadata, hero copy, research entries, projects, writing notes, and background ledger.
+- **`index.html`** — Main homepage experience (`Home`, `Intellectual Landscape`, `Research & Dynamical Systems`, `Projects`, `Writing Shelf`, `About & Identity`, and scraper-safe footer).
+- **`article.html`** — Dedicated long-form reading view (`article.html?slug=<slug>`) with reading progress, display math blocks, and figures.
+- **`styles/tokens.css` & `styles/main.css` & `styles/article.css`** — Design token system and editorial layout styling.
+- **`js/continuum.js` & `js/attractor.js` & `js/app.js` & `js/article.js`** — Dual-layer sculptural continuum canvas, interactive state-space/wave-field figure, and dynamic content rendering.
+- **`assets/`** — Web-optimized transparent CAD star mark and responsive portrait assets.
+- **`docs/`** — Design direction, experience architecture, and implementation plan.
+
+## Preview Locally
+```bash
+python3 -m http.server 8000
+```
+Open `http://localhost:8000/` in a browser.

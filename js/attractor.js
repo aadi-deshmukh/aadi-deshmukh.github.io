@@ -5,8 +5,8 @@
    * Interactive dynamical-systems canvas supporting two regimes:
    *  - "attractor": Coupled nonlinear oscillator phase-space trajectories + quiver field
    *  - "wave": Fourier neural operator multi-mode wave-packet field
-   * Both regimes respond organically to cursor proximity and default to paused under
-   * prefers-reduced-motion: reduce.
+   * Refined to match the warm ivory, Oxford navy, champagne gold, and sky-cyan palette,
+   * automatically pausing when scrolled offscreen or under prefers-reduced-motion.
    */
   window.createAttractorCanvas = function createAttractorCanvas(options) {
     const {
@@ -35,12 +35,12 @@
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let isPlaying = !(prefersReducedMotion && prefersReducedMotion.matches);
     let isTabVisible = true;
+    let isInViewport = true;
     let rafId = null;
     let time = 0;
     let isPointerDown = false;
     let lastSeedTime = 0;
 
-    // Smoothed cursor state in phase coordinates + canvas space
     const pointer = {
       active: false,
       targetQ: 0,
@@ -53,21 +53,20 @@
     };
 
     function toCanvas(q, p) {
-      const plotHeight = Math.max(height - 32, 1);
+      const plotHeight = Math.max(height - 36, 1);
       const x = ((q - DOMAIN.qMin) / (DOMAIN.qMax - DOMAIN.qMin)) * width;
       const y = plotHeight - ((p - DOMAIN.pMin) / (DOMAIN.pMax - DOMAIN.pMin)) * plotHeight;
       return [x, y];
     }
 
     function toPhase(x, y) {
-      const plotHeight = Math.max(height - 32, 1);
+      const plotHeight = Math.max(height - 36, 1);
       const q = DOMAIN.qMin + (x / Math.max(width, 1)) * (DOMAIN.qMax - DOMAIN.qMin);
       const p = DOMAIN.pMax - (y / plotHeight) * (DOMAIN.pMax - DOMAIN.pMin);
       return [q, p];
     }
 
     function oscillatorDeriv(q, p, withCursor = true) {
-      // Coupled nonlinear oscillator: damped Duffing-pendulum hybrid
       let dq = p + 0.14 * Math.sin(0.9 * p) * Math.cos(0.7 * q);
       let dp = -1.18 * Math.sin(q) - 0.24 * p + 0.22 * Math.sin(1.4 * q);
 
@@ -76,7 +75,6 @@
         const dy = p - pointer.p;
         const distSq = dx * dx + dy * dy;
         const kernel = Math.exp(-distSq / 0.85) * pointer.influence;
-        // Organic tangential swirl + gentle repulsion around pointer
         dq += (-dy * 1.45 + dx * 0.45) * kernel;
         dp += (dx * 1.45 + dy * 0.45) * kernel;
       }
@@ -95,7 +93,7 @@
       ];
     }
 
-    function makeTrajectory(q, p, accent, prewarmSteps) {
+    function makeTrajectory(q, p, tone, prewarmSteps) {
       const pts = [[q, p]];
       let cq = q;
       let cp = p;
@@ -106,14 +104,17 @@
       return {
         points: pts,
         maxLen: 88,
-        accent,
+        tone,
       };
     }
 
     function resetScene() {
       const reduced = prefersReducedMotion && prefersReducedMotion.matches;
       const prewarm = reduced ? 72 : 34;
-      trajectories = SEEDS.map(([q, p], idx) => makeTrajectory(q, p, idx % 3 === 0, prewarm));
+      trajectories = SEEDS.map(([q, p], idx) => {
+        const tone = idx % 3 === 0 ? 'gold' : idx % 4 === 1 ? 'sky' : 'navy';
+        return makeTrajectory(q, p, tone, prewarm);
+      });
       updateReadout(0, 0);
       draw();
     }
@@ -142,7 +143,7 @@
 
     function drawAxes() {
       const [ox, oy] = toCanvas(0, 0);
-      ctx.strokeStyle = 'rgba(18, 18, 17, 0.08)';
+      ctx.strokeStyle = 'rgba(11, 31, 58, 0.08)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, oy);
@@ -155,7 +156,6 @@
     function drawAttractorRegime() {
       drawAxes();
 
-      // Normalized quiver vector field with cursor-proximity bronze tinting
       const cols = 15;
       const rows = 11;
       ctx.lineWidth = 1;
@@ -179,8 +179,8 @@
           const len = 6.5 + proximity * 3.5;
           const alpha = 0.13 + proximity * 0.34;
           ctx.strokeStyle = proximity > 0.15
-            ? `rgba(154, 107, 47, ${alpha.toFixed(3)})`
-            : `rgba(18, 18, 17, ${alpha.toFixed(3)})`;
+            ? `rgba(179, 131, 54, ${alpha.toFixed(3)})`
+            : `rgba(11, 31, 58, ${alpha.toFixed(3)})`;
 
           ctx.beginPath();
           ctx.moveTo(cx - u * 2.2, cy - v * 2.2);
@@ -189,7 +189,6 @@
         }
       }
 
-      // Phase trajectories in Oxford Navy and Muted Bronze
       trajectories.forEach(traj => {
         const pts = traj.points;
         if (pts.length < 2) return;
@@ -201,26 +200,31 @@
           else ctx.lineTo(x, y);
         }
 
-        ctx.strokeStyle = traj.accent
-          ? 'rgba(154, 107, 47, 0.82)'
-          : 'rgba(0, 33, 71, 0.72)';
-        ctx.lineWidth = traj.accent ? 1.55 : 1.25;
+        if (traj.tone === 'gold') {
+          ctx.strokeStyle = 'rgba(179, 131, 54, 0.84)';
+          ctx.lineWidth = 1.55;
+        } else if (traj.tone === 'sky') {
+          ctx.strokeStyle = 'rgba(78, 146, 196, 0.72)';
+          ctx.lineWidth = 1.3;
+        } else {
+          ctx.strokeStyle = 'rgba(11, 31, 58, 0.72)';
+          ctx.lineWidth = 1.25;
+        }
         ctx.stroke();
 
         const last = pts[pts.length - 1];
         const [lx, ly] = toCanvas(last[0], last[1]);
         ctx.beginPath();
-        ctx.arc(lx, ly, traj.accent ? 2.5 : 2.1, 0, Math.PI * 2);
-        ctx.fillStyle = traj.accent ? '#9A6B2F' : '#002147';
+        ctx.arc(lx, ly, traj.tone === 'gold' ? 2.5 : 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = traj.tone === 'gold' ? '#B38336' : traj.tone === 'sky' ? '#4E92C4' : '#0B1F3A';
         ctx.fill();
       });
 
-      // Subtle cursor halo in phase space
       if (pointer.influence > 0.02) {
         const [px, py] = toCanvas(pointer.q, pointer.p);
         ctx.beginPath();
         ctx.arc(px, py, 14 * pointer.influence, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(154, 107, 47, ${(0.25 * pointer.influence).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(179, 131, 54, ${(0.28 * pointer.influence).toFixed(3)})`;
         ctx.lineWidth = 1;
         ctx.stroke();
       }
@@ -235,7 +239,8 @@
       for (let r = 0; r < ribbons; r += 1) {
         const normR = r / (ribbons - 1);
         const baseP = DOMAIN.pMin * 0.72 + normR * (DOMAIN.pMax - DOMAIN.pMin) * 0.72;
-        const isBronze = r % 3 === 1;
+        const isGold = r % 3 === 1;
+        const isSky = r % 4 === 2;
         const phaseShift = r * 0.55;
 
         ctx.beginPath();
@@ -243,14 +248,12 @@
           const u = s / samples;
           const q = DOMAIN.qMin + u * (DOMAIN.qMax - DOMAIN.qMin);
 
-          // Multi-mode Fourier spectral wave packet
           const envelope = Math.exp(-0.14 * q * q);
           const mode1 = Math.sin(1.85 * q - time * 1.45 + phaseShift);
           const mode2 = 0.52 * Math.cos(3.3 * q + time * 1.1 - phaseShift * 0.7);
           const mode3 = 0.25 * Math.sin(5.1 * q - time * 2.0 + phaseShift * 1.2);
           let disp = (0.19 * mode1 + 0.11 * mode2 + 0.06 * mode3) * (0.45 + 0.65 * envelope);
 
-          // Organic cursor proximity dispersion
           if (pointer.influence > 0.005 || pointer.pulse > 0.005) {
             const dq = q - pointer.q;
             const dp = baseP - pointer.p;
@@ -265,14 +268,15 @@
           else ctx.lineTo(x, y);
         }
 
-        const alpha = isBronze ? 0.72 : 0.68 - Math.abs(normR - 0.5) * 0.25;
-        ctx.strokeStyle = isBronze
-          ? `rgba(154, 107, 47, ${alpha.toFixed(3)})`
-          : `rgba(0, 33, 71, ${alpha.toFixed(3)})`;
-        ctx.lineWidth = isBronze ? 1.45 : 1.2;
+        const alpha = isGold ? 0.74 : isSky ? 0.68 : 0.68 - Math.abs(normR - 0.5) * 0.25;
+        ctx.strokeStyle = isGold
+          ? `rgba(179, 131, 54, ${alpha.toFixed(3)})`
+          : isSky
+            ? `rgba(78, 146, 196, ${alpha.toFixed(3)})`
+            : `rgba(11, 31, 58, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = isGold ? 1.45 : 1.2;
         ctx.stroke();
 
-        // Traveling spectral node dot on select ribbons
         if (r % 2 === 0) {
           const qNode = DOMAIN.qMin + (((time * 0.24 + normR * 0.85) % 1) * (DOMAIN.qMax - DOMAIN.qMin));
           const envNode = Math.exp(-0.14 * qNode * qNode);
@@ -283,7 +287,7 @@
           const [nx, ny] = toCanvas(qNode, baseP + dispNode);
           ctx.beginPath();
           ctx.arc(nx, ny, 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = isBronze ? '#9A6B2F' : '#002147';
+          ctx.fillStyle = isGold ? '#B38336' : isSky ? '#4E92C4' : '#0B1F3A';
           ctx.fill();
         }
       }
@@ -303,7 +307,6 @@
     function stepSimulation() {
       time += 0.022;
 
-      // Smooth cursor interpolation
       pointer.q += (pointer.targetQ - pointer.q) * 0.16;
       pointer.p += (pointer.targetP - pointer.p) * 0.16;
       pointer.influence += (pointer.targetInfluence - pointer.influence) * 0.12;
@@ -332,7 +335,7 @@
     }
 
     function tick() {
-      if (!isPlaying || !isTabVisible || document.hidden) {
+      if (!isPlaying || !isTabVisible || !isInViewport || document.hidden) {
         rafId = null;
         return;
       }
@@ -348,9 +351,10 @@
         toggleBtn.setAttribute('aria-label', isPlaying ? 'Pause motion' : 'Play motion');
       }
 
-      if (isPlaying && isTabVisible && !document.hidden && rafId === null) {
+      const shouldRun = isPlaying && isTabVisible && isInViewport && !document.hidden;
+      if (shouldRun && rafId === null) {
         rafId = requestAnimationFrame(tick);
-      } else if ((!isPlaying || !isTabVisible || document.hidden) && rafId !== null) {
+      } else if (!shouldRun && rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
@@ -370,7 +374,7 @@
 
       if (regime === 'attractor') {
         const prewarm = isPlaying ? 10 : 62;
-        trajectories.push(makeTrajectory(q, p, true, prewarm));
+        trajectories.push(makeTrajectory(q, p, 'gold', prewarm));
         if (trajectories.length > 16) {
           trajectories.shift();
         }
@@ -446,7 +450,21 @@
       });
     }
 
-    document.addEventListener('visibilitychange', syncPlayback);
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          isInViewport = entry.isIntersecting;
+          syncPlayback();
+        });
+      }, { threshold: 0.05 });
+      io.observe(canvas);
+    }
+
+    document.addEventListener('visibilitychange', syncLoopFallback);
+
+    function syncLoopFallback() {
+      syncPlayback();
+    }
 
     if ('ResizeObserver' in window) {
       const ro = new ResizeObserver(resizeCanvas);

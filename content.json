@@ -11,6 +11,16 @@
       { "label": "LessWrong", "url": "https://www.lesswrong.com/" }
     ]
   },
+  "hero": {
+    "eyebrow": "Aaditya Deshmukh",
+    "headlineMain": "Exploring the frontiers of science,",
+    "headlineAccent": "and what comes next.",
+    "lead": "Physics, AI, Quantum, and beyond — a journey through ideas, research, and the pursuit of deeper understanding.",
+    "ctaLabel": "Explore",
+    "scrollCue": "Scroll to explore",
+    "portraitAlt": "Portrait of Aaditya Deshmukh in a navy collared jacket over an off-white quarter-zip at Christ Church, Oxford",
+    "portraitCaption": "London · Oxford MPhys"
+  },
   "overview": {
     "headline": "Applying computational physics and game theory to understand and control frontier AI systems.",
     "paragraphs": [
@@ -30,6 +40,44 @@
       }
     ]
   },
+  "landscape": [
+    {
+      "index": "I",
+      "id": "research",
+      "kicker": "Empirical Inquiry",
+      "title": "Research",
+      "summary": "Investigating internal representation stability, spectral neural operators, and control protocols for frontier models.",
+      "cta": "Enter Research",
+      "target": "#research"
+    },
+    {
+      "index": "II",
+      "id": "projects",
+      "kicker": "Engineering & Systems",
+      "title": "Projects",
+      "summary": "Fault-tolerant quantum error correction pipelines, trapped-ion simulation, and hackathon-winning architectures.",
+      "cta": "View Systems",
+      "target": "#projects"
+    },
+    {
+      "index": "III",
+      "id": "writing",
+      "kicker": "Essays & Technical Notes",
+      "title": "Ideas & Writing",
+      "summary": "Working notes on dynamical interpretability, multi-agent control, and lessons from physics and markets.",
+      "cta": "Read Publication Shelf",
+      "target": "#writing"
+    },
+    {
+      "index": "IV",
+      "id": "about",
+      "kicker": "Trajectory & Ethos",
+      "title": "Background",
+      "summary": "From Christ Church physics and quantum hardware to Optiver trading floors and technical AI safety in London.",
+      "cta": "Read Background",
+      "target": "#about"
+    }
+  ],
   "research": [
     {
       "date": "Dec 2026",
@@ -70,6 +118,108 @@
       "links": []
     }
   ],
+  "writing": [
+    {
+      "slug": "dynamical-ai-safety",
+      "type": "Working Note",
+      "status": "Readable Preview",
+      "date": "Dec 2026",
+      "readTime": "5 min read",
+      "spineTone": "navy",
+      "title": "Why Dynamical Systems for Frontier AI Safety?",
+      "subtitle": "From static circuit snapshots to residual-stream trajectories, Jacobian spectra, and structural stability.",
+      "excerpt": "Most mechanistic interpretability inspects individual layers or static features in isolation. Viewing forward passes and fine-tuning updates as trajectories in state space reveals stability properties that single-layer probes miss.",
+      "tags": ["AI Safety", "Dynamical Systems", "Interpretability"],
+      "readable": true,
+      "body": [
+        {
+          "type": "paragraph",
+          "text": "When physicists study a complex system—whether a turbulent boundary layer, a nonlinear micromagnetic lattice, or a coupled oscillator—they rarely begin by cataloging every instantaneous configuration in isolation. Instead, they ask how states evolve under repeated transformation: which directions contract, which directions amplify small perturbations, and where phase transitions reorganize the geometry of trajectories."
+        },
+        {
+          "type": "paragraph",
+          "text": "Transformer residual streams invite the same perspective. Rather than treating layer l as a disconnected feature dictionary, we can treat the sequence of hidden states across depth as a discrete-time dynamical flow shaped by attention and MLP vector fields."
+        },
+        {
+          "type": "heading",
+          "text": "State-Space Stability Across Fine-Tuning and Unlearning"
+        },
+        {
+          "type": "math",
+          "label": "Eq. 1",
+          "expression": "h_{l+1} = h_l + F_l(h_l; θ)   ⇒   J_l = I + ∂F_l / ∂h_l",
+          "caption": "Layer-wise residual evolution and its local Jacobian, governing perturbation growth and spectral drift."
+        },
+        {
+          "type": "paragraph",
+          "text": "When a model undergoes safety fine-tuning, RLHF, or unlearning, surface evaluations often report sharp capability shifts while underlying circuits remain structurally intact. Tracking the singular spectrum of local Jacobians and representation drift across depth helps distinguish genuine basin reorganization from fragile surface suppression."
+        },
+        {
+          "type": "figure",
+          "label": "Fig. 01 · Conceptual Note",
+          "caption": "An interactive phase-space and Fourier wave-field apparatus on the homepage (Research section) illustrates how coupled nonlinear vector fields respond to local perturbations—analogous to probing sensitivity manifolds in state space."
+        },
+        {
+          "type": "heading",
+          "text": "Connecting Interpretability with Multi-Agent Control"
+        },
+        {
+          "type": "paragraph",
+          "text": "The same structural lens extends naturally to interacting AI agents. In quantitative trading, small structural asymmetries in how agents respond to shared signals can produce emergent correlation or non-compositional instabilities. Multi-agent control protocols—such as randomized auditing and adversarial stress-testing—benefit from modeling agent policies as coupled dynamical systems rather than independent black boxes."
+        },
+        {
+          "type": "callout",
+          "label": "Status",
+          "text": "This working note serves as the architectural foundation for upcoming empirical write-ups and reproducible notebooks releasing on LessWrong and GitHub."
+        }
+      ]
+    },
+    {
+      "slug": "spectral-residual-trajectories",
+      "type": "Research Perspective",
+      "status": "In Progress",
+      "date": "Forthcoming",
+      "readTime": "Working Draft",
+      "spineTone": "gold",
+      "title": "Jacobian Spectra & Representation Drift Under Unlearning",
+      "subtitle": "Measuring whether safety interventions reshape attractors or merely mask trajectories.",
+      "excerpt": "Empirical experiments testing spectral stability invariants across open-weight transformer checkpoints before and after targeted unlearning.",
+      "tags": ["Interpretability", "Empirical", "Spectra"],
+      "readable": false
+    },
+    {
+      "slug": "multi-agent-control-auditing",
+      "type": "Technical Note",
+      "status": "In Progress",
+      "date": "Forthcoming",
+      "readTime": "Working Draft",
+      "spineTone": "iris",
+      "title": "Randomized Auditing for Covert Collusion in LLM Teams",
+      "subtitle": "Game-theoretic spot-checking under asymmetric information and budget constraints.",
+      "excerpt": "Translating market microstructure surveillance and equilibrium auditing into practical evaluation harnesses for interacting language-model agents.",
+      "tags": ["Control", "Game Theory", "Multi-Agent"],
+      "readable": false
+    }
+  ],
+  "about": {
+    "kicker": "Personal Identity & Orientation",
+    "headline": "Precision from physics, urgency from AI safety, and curiosity across disciplines.",
+    "coordinates": ["Oxford", "Amsterdam", "London"],
+    "orientations": [
+      {
+        "label": "First-Principles Rigour",
+        "detail": "Grounded in Oxford theoretical & computational physics—seeking invariant structure beneath surface complexity."
+      },
+      {
+        "label": "Empirical Calibration",
+        "detail": "Honed on Optiver's quantitative trading floor—testing hypotheses quickly against noisy, adversarial reality."
+      },
+      {
+        "label": "Constructive Safety",
+        "detail": "Dedicated to building measurable, reproducible mechanisms for understanding and steering frontier AI systems."
+      }
+    ]
+  },
   "background": [
     {
       "domain": "AI Safety",
