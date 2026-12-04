@@ -244,6 +244,37 @@ def fig_id_to_slug(fig_num: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", fig_num.lower())
 
 
+def normalize_year_only(raw_val: Any, fallback: str = "2026") -> str:
+    years = re.findall(r"\b((?:19|20)\d{2})\b", str(raw_val or ""))
+    unique_years: list[str] = []
+    for yr in years:
+        if yr not in unique_years:
+            unique_years.append(yr)
+    if not unique_years:
+        return fallback
+    if len(unique_years) == 1:
+        return unique_years[0]
+    return f"{unique_years[0]} – {unique_years[-1]}"
+
+
+def _normalize_external_links(raw: Any) -> list[dict[str, str]]:
+    if not isinstance(raw, list):
+        return []
+    out: list[dict[str, str]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        label = str(item.get("label") or "").strip()
+        short_label = str(item.get("shortLabel") or "").strip()
+        url = str(item.get("url") or "").strip()
+        if label and url:
+            entry: dict[str, str] = {"label": label, "url": url}
+            if short_label:
+                entry["shortLabel"] = short_label
+            out.append(entry)
+    return out
+
+
 def clean_inline_artifacts(text: str) -> str:
     text = text.replace("£", "≤")
     text = text.replace("Vansteenkisteet al.", "Vansteenkiste et al.")
@@ -1137,8 +1168,28 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
         title = meta_override.get("title", title)
         authors = meta_override.get("authors", authors)
         venue = meta_override.get("venue", venue or "University of Oxford")
-        date_str = str(meta_override.get("date") or year)
+        year = normalize_year_only(meta_override.get("year") or year, "2026")
+        date_str = normalize_year_only(meta_override.get("date") or year, year)
         abstract_text = meta_override.get("abstract", abstract_text)
+
+        category_str = meta_override.get(
+            "category",
+            "Scientific Machine Learning" if "thesis" in slug else "Technical Monograph",
+        )
+        sublabel_str = meta_override.get(
+            "sublabel",
+            "Micromagnetics" if "thesis" in slug else "Technical Note",
+        )
+        placard_label_str = meta_override.get(
+            "placardLabel",
+            "Scientific ML · Micromagnetics" if "thesis" in slug else "",
+        )
+        tags = meta_override.get("tags", [
+            "Neural Operators",
+            "Non-Linear PDEs",
+            "Scientific ML",
+            "Micromagnetics",
+        ])
 
         toc: list[dict[str, Any]] = [{"id": "section-abstract", "number": "", "title": "Abstract", "level": 2}]
         for sec in sections:
@@ -1153,6 +1204,9 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
         if references:
             toc.append({"id": "section-references", "number": "7", "title": "References", "level": 2})
 
+        external_links = _normalize_external_links(meta_override.get("externalLinks"))
+        external_links_label = str(meta_override.get("externalLinksLabel") or "").strip()
+
         article_doc = {
             "slug": slug,
             "title": title,
@@ -1161,16 +1215,11 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
             "year": year,
             "venue": venue,
             "supervisors": supervisors,
-            "category": meta_override.get("category", "Research"),
-            "sublabel": meta_override.get("sublabel", "MPhys Thesis" if "thesis" in slug else "Paper"),
+            "category": category_str,
+            "sublabel": sublabel_str,
             "readingTime": f"{reading_mins} min read",
             "wordCount": total_words,
-            "tags": meta_override.get("tags", [
-                "Neural Operators",
-                "Micromagnetics",
-                "Scientific ML",
-                "Oxford MPhys",
-            ]),
+            "tags": tags,
             "abstract": abstract_text,
             "toc": toc,
             "sections": sections,
@@ -1178,6 +1227,12 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
             "references": references,
             "figures": list(figures_by_id.values()),
         }
+        if placard_label_str:
+            article_doc["placardLabel"] = placard_label_str
+        if external_links:
+            article_doc["externalLinks"] = external_links
+            if external_links_label:
+                article_doc["externalLinksLabel"] = external_links_label
 
         summary_snippet = meta_override.get("summary") or (
             abstract_text.split(". ")[0] + "." if ". " in abstract_text else abstract_text[:220]
@@ -1187,16 +1242,25 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
             "slug": slug,
             "title": title,
             "authors": authors,
+            "category": category_str,
+            "sublabel": sublabel_str,
             "date": date_str,
             "year": year,
             "venue": venue,
             "supervisors": supervisors,
             "readingTime": f"{reading_mins} min read",
+            "tags": tags,
             "abstract": abstract_text,
             "summary": summary_snippet,
             "articleDataUrl": f"./data/works/{slug}.json",
             "documentUrl": "",
         }
+        if placard_label_str:
+            content_entry_patch["placardLabel"] = placard_label_str
+        if external_links:
+            content_entry_patch["externalLinks"] = external_links
+            if external_links_label:
+                content_entry_patch["externalLinksLabel"] = external_links_label
 
         return article_doc, content_entry_patch
 
@@ -1932,8 +1996,8 @@ def parse_dossier_work(
     )
 
     title = meta_override.get("title", default_title)
-    year = str(meta_override.get("year") or "2026")
-    date_str = str(meta_override.get("date") or year)
+    year = normalize_year_only(meta_override.get("year") or "2026", "2026")
+    date_str = normalize_year_only(meta_override.get("date") or year, year)
     venue = meta_override.get(
         "venue",
         "UK NQCC Quantum Hackathon 2026 · Tech Mahindra & Azure Pasqal" if is_ukq else (front_meta.get("event") or "Technical Dossier"),
@@ -1954,8 +2018,12 @@ def parse_dossier_work(
     )
     award_str = meta_override.get("award", "1st Place Winner · 2026 UK Quantum Hackathon (Team 9)" if is_ukq else "")
     status_str = meta_override.get("status", "1st Place · 2026 UK Quantum Hackathon" if is_ukq else "")
-    sublabel_str = meta_override.get("sublabel", "1st Place" if is_ukq else "Dossier")
-    category_str = meta_override.get("category", "Projects")
+    sublabel_str = meta_override.get("sublabel", "1st Place" if is_ukq else "Technical Dossier")
+    category_str = meta_override.get("category", "Quantum Optimisation" if is_ukq else "Technical Systems")
+    placard_label_str = meta_override.get(
+        "placardLabel",
+        "Quantum Optimisation · 1st Place" if is_ukq else "",
+    )
     tags = meta_override.get(
         "tags",
         ["Quantum Optimisation", "Neutral Atoms (Pasqal)", "Rydberg MIS", "IBM Heron", "1st Place"]
@@ -1964,7 +2032,7 @@ def parse_dossier_work(
     metrics = meta_override.get(
         "metrics",
         [
-            {"label": "Placement", "value": "1st Place", "detail": "2026 UK Quantum Hackathon (Team 9)"},
+            {"label": "Result", "value": "1st Place", "detail": "2026 UK Quantum Hackathon (Team 9)"},
             {"label": "Energy Impact", "value": "~40% Reduction", "detail": "Simulated RAN electricity burn"},
             {"label": "QPU Targets", "value": "Pasqal + IBM", "detail": "Fresnel Rydberg & 156q Heron"},
             {"label": "Client Partner", "value": "Tech Mahindra", "detail": "Low-Carbon RAN Topology"},
@@ -2009,6 +2077,9 @@ def parse_dossier_work(
     if acknowledgements:
         toc.append({"id": "section-acknowledgements", "number": "", "title": "Acknowledgements", "level": 2})
 
+    external_links = _normalize_external_links(meta_override.get("externalLinks"))
+    external_links_label = str(meta_override.get("externalLinksLabel") or "").strip()
+
     article_doc = {
         "slug": slug,
         "format": "dossier",
@@ -2034,6 +2105,12 @@ def parse_dossier_work(
         "references": [],
         "figures": pres_parsed["allFigures"],
     }
+    if placard_label_str:
+        article_doc["placardLabel"] = placard_label_str
+    if external_links:
+        article_doc["externalLinks"] = external_links
+        if external_links_label:
+            article_doc["externalLinksLabel"] = external_links_label
 
     content_entry_patch = {
         "slug": slug,
@@ -2056,6 +2133,12 @@ def parse_dossier_work(
         "articleDataUrl": f"./data/works/{slug}.json",
         "documentUrl": "",
     }
+    if placard_label_str:
+        content_entry_patch["placardLabel"] = placard_label_str
+    if external_links:
+        content_entry_patch["externalLinks"] = external_links
+        if external_links_label:
+            content_entry_patch["externalLinksLabel"] = external_links_label
 
     return article_doc, content_entry_patch
 
@@ -2120,13 +2203,13 @@ def sync_all_works() -> None:
         if matched_idx is not None:
             entry = works_list[matched_idx]
             for key in (
-                "slug", "format", "title", "authors", "date", "year", "venue",
-                "supervisors", "readingTime", "abstract", "articleDataUrl",
+                "slug", "format", "title", "authors", "category", "sublabel", "placardLabel",
+                "date", "year", "venue", "supervisors", "readingTime", "abstract", "articleDataUrl",
             ):
                 if key in patch and patch[key] is not None:
                     entry[key] = patch[key]
             if is_dossier:
-                for key in ("category", "sublabel", "status", "award", "credits", "abstractLabel", "summary", "tags"):
+                for key in ("status", "award", "credits", "abstractLabel", "summary", "tags"):
                     if key in patch and patch[key] is not None:
                         entry[key] = patch[key]
             else:
@@ -2134,9 +2217,15 @@ def sync_all_works() -> None:
                     entry["summary"] = meta_override["summary"]
                 if meta_override.get("tags"):
                     entry["tags"] = meta_override["tags"]
+                elif patch.get("tags"):
+                    entry["tags"] = patch["tags"]
+            if patch.get("externalLinks"):
+                entry["externalLinks"] = patch["externalLinks"]
+                if patch.get("externalLinksLabel"):
+                    entry["externalLinksLabel"] = patch["externalLinksLabel"]
             entry["documentUrl"] = ""
         else:
-            works_list.append({
+            new_entry = {
                 "id": slug_to_id(slug),
                 "slug": patch["slug"],
                 "format": patch.get("format", "article"),
@@ -2161,8 +2250,20 @@ def sync_all_works() -> None:
                 "documentUrl": "",
                 "body": [],
                 "links": meta_override.get("links", []),
-            })
+            }
+            if patch.get("placardLabel"):
+                new_entry["placardLabel"] = patch["placardLabel"]
+            if patch.get("externalLinks"):
+                new_entry["externalLinks"] = patch["externalLinks"]
+                if patch.get("externalLinksLabel"):
+                    new_entry["externalLinksLabel"] = patch["externalLinksLabel"]
+            works_list.append(new_entry)
         synced_count += 1
+
+    for entry in works_list:
+        norm_year = normalize_year_only(entry.get("year") or entry.get("date"), "2026")
+        entry["year"] = norm_year
+        entry["date"] = normalize_year_only(entry.get("date") or norm_year, norm_year)
 
     content_data["works"] = works_list
     CONTENT_JSON_PATH.write_text(json.dumps(content_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

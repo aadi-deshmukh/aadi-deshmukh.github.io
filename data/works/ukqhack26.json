@@ -11,7 +11,7 @@
   "credits": "Team 9: Aaditya Deshmukh, Mohamed Saleh, Maksym Matviievskyi, Oluwanifemi Akinloose, Petru Craciun, Salizhan Kylychbekov · Mentor: Tushar Srivastava (Tech Mahindra) · Hardware: Azure Pasqal",
   "award": "1st Place Winner · 2026 UK Quantum Hackathon (Team 9)",
   "status": "1st Place · 2026 UK Quantum Hackathon",
-  "category": "Projects",
+  "category": "Quantum Optimisation",
   "sublabel": "1st Place",
   "abstractLabel": "DOSSIER SUMMARY",
   "readingTime": "7 min read",
@@ -25,7 +25,7 @@
   ],
   "metrics": [
     {
-      "label": "Placement",
+      "label": "Result",
       "value": "1st Place",
       "detail": "2026 UK Quantum Hackathon (Team 9)"
     },
@@ -1063,5 +1063,19 @@
       "height": 839,
       "page": 15
     }
-  ]
+  ],
+  "placardLabel": "Quantum Optimisation · 1st Place",
+  "externalLinks": [
+    {
+      "label": "NQCC Event & Winning Team Feature ↗",
+      "url": "https://www.nqcc.ac.uk/uk-quantum-hackathon-2026/",
+      "shortLabel": "NQCC Feature"
+    },
+    {
+      "label": "Watch Event Highlight Film ↗",
+      "url": "https://vimeo.com/1221747429",
+      "shortLabel": "Highlight Film"
+    }
+  ],
+  "externalLinksLabel": "Official Event Coverage & Film"
 }

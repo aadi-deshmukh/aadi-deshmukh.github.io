@@ -25,6 +25,21 @@
     return threePromise;
   }
 
+  function formatYearOnly(rawDate, fallbackYear = '') {
+    const raw = String(rawDate || fallbackYear || '').trim();
+    if (!raw) return '';
+    const matches = raw.match(/\b(?:19|20)\d{2}\b/g);
+    if (!matches || matches.length === 0) {
+      const fbMatches = String(fallbackYear || '').match(/\b(?:19|20)\d{2}\b/g);
+      return fbMatches && fbMatches.length > 0 ? fbMatches[0] : raw;
+    }
+    const unique = [];
+    matches.forEach((yr) => {
+      if (!unique.includes(yr)) unique.push(yr);
+    });
+    return unique.length === 1 ? unique[0] : `${unique[0]} – ${unique[unique.length - 1]}`;
+  }
+
   window.createExhibitionGallery = function createExhibitionGallery(options) {
     const {
       section,
@@ -111,6 +126,23 @@
     let worksWingGroup = null;
     let backdropUniforms = null;
     let backdropLoaded = false;
+    let backdropReadyResolve = null;
+    const backdropReadyPromise = new Promise((resolve) => {
+      backdropReadyResolve = resolve;
+    });
+    function resolveBackdropReady(ok) {
+      if (backdropReadyResolve) {
+        backdropReadyResolve(Boolean(ok));
+        backdropReadyResolve = null;
+      }
+    }
+    function whenBackdropReady(timeoutMs = 1500) {
+      if (backdropLoaded || webglFailed || disposed) return Promise.resolve(backdropLoaded);
+      return Promise.race([
+        backdropReadyPromise,
+        new Promise((resolve) => setTimeout(() => resolve(backdropLoaded), timeoutMs)),
+      ]);
+    }
     let starGroup = null;
     let starMeshRef = null;
     let starShadowMesh = null;
@@ -666,10 +698,12 @@
           if (initialized && active && !suspended) {
             renderOneFrame();
           }
+          resolveBackdropReady(true);
         },
         undefined,
         (err) => {
           console.error('Failed to load intellectual-space-backdrop.png:', err);
+          resolveBackdropReady(false);
         }
       );
 
@@ -2532,18 +2566,27 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           const isAwardWork = Boolean(w.award || (w.sublabel && /1st\s*place|winner/i.test(w.sublabel)));
+          const isPreviewOnly = Boolean(
+            w.previewOnly === true ||
+            w.hasFullArticle === false ||
+            ((!w.articleDataUrl || !String(w.articleDataUrl).trim()) && (!Array.isArray(w.body) || w.body.length === 0))
+          );
           btn.className = isAwardWork ? 'work-spatial-placard work-spatial-placard--award' : 'work-spatial-placard';
           btn.dataset.workId = w.id;
-          btn.setAttribute('aria-label', `Open editorial folio for ${w.title}`);
+          btn.setAttribute(
+            'aria-label',
+            isPreviewOnly ? `Open preview for ${w.title}` : `Open editorial folio for ${w.title}`
+          );
 
           const meta = document.createElement('div');
           meta.className = 'placard-meta';
           const cat = document.createElement('span');
           cat.className = 'placard-cat';
-          cat.textContent = w.sublabel ? `${w.category} · ${w.sublabel}` : (w.category || 'Work');
+          cat.textContent = (w.placardLabel && String(w.placardLabel).trim())
+            || (w.sublabel ? `${w.category} · ${w.sublabel}` : (w.category || 'Technical Work'));
           const yr = document.createElement('span');
           yr.className = 'placard-year';
-          yr.textContent = w.year || '';
+          yr.textContent = formatYearOnly(w.year, w.date);
           meta.append(cat, yr);
 
           const title = document.createElement('h3');
@@ -2685,6 +2728,7 @@
           console.error('3D Sanctuary WebGL initialization error:', err);
           if (fallbackEl) fallbackEl.hidden = false;
           if (typeof onWebGLFallback === 'function') onWebGLFallback();
+          resolveBackdropReady(false);
           return false;
         }
       })();
@@ -2786,11 +2830,34 @@
       ws.root.scale.setScalar(ws.baseScale || 1.0);
     }
 
+    function findWorkIndex(workIdOrSlug) {
+      if (!workIdOrSlug) return -1;
+      if (workStations.length > 0) {
+        return workStations.findIndex(
+          (w) => w.work && (w.work.id === workIdOrSlug || w.work.slug === workIdOrSlug)
+        );
+      }
+      return worksData.findIndex((w) => w && (w.id === workIdOrSlug || w.slug === workIdOrSlug));
+    }
+
+    function focusWorkById(workIdOrSlug) {
+      const idx = findWorkIndex(workIdOrSlug);
+      if (idx >= 0) {
+        mobileWorkIndex = idx;
+        updateMobileStepperUI();
+      }
+      return idx;
+    }
+
     function applyWorkPreviewTransform(eased) {
       if (!THREE || !camera || workStations.length === 0) return;
       const e = clamp01(eased);
       const activeWs = workPreviewState.activeWorkId
-        ? workStations.find((w) => w.work.id === workPreviewState.activeWorkId)
+        ? workStations.find(
+            (w) =>
+              w.work.id === workPreviewState.activeWorkId ||
+              w.work.slug === workPreviewState.activeWorkId
+          )
         : null;
 
       if (!activeWs || e <= 0.001) {
@@ -2866,13 +2933,38 @@
 
     function openWorkPreview(workId, instant = false) {
       if (!workId) return;
-      if (workPreviewState.activeWorkId && workPreviewState.activeWorkId !== workId) {
-        const prevWs = workStations.find((w) => w.work.id === workPreviewState.activeWorkId);
+      const matchedIdx = findWorkIndex(workId);
+      const matchedWs = matchedIdx >= 0 ? workStations[matchedIdx] : null;
+      const canonicalId = matchedWs ? matchedWs.work.id : workId;
+      if (matchedIdx >= 0) {
+        mobileWorkIndex = matchedIdx;
+        updateMobileStepperUI();
+      }
+      if (workPreviewState.activeWorkId && workPreviewState.activeWorkId !== canonicalId) {
+        const prevWs = workStations.find(
+          (w) =>
+            w.work.id === workPreviewState.activeWorkId ||
+            w.work.slug === workPreviewState.activeWorkId
+        );
         resetWorkStationRest(prevWs);
       }
-      workPreviewState.activeWorkId = workId;
+      workPreviewState.activeWorkId = canonicalId;
       workPreviewState.targetOpen = true;
-      if (instant || isReduced()) {
+      if (instant || isReduced() || !initialized || !active || suspended) {
+        if (isMobile() && initialized && currentStation === 'works' && camState.pos && camState.target) {
+          const preset = getCameraPreset('works');
+          camState.pos.copy(preset.pos);
+          camState.target.copy(preset.target);
+          camState.fromPos.copy(preset.pos);
+          camState.fromTarget.copy(preset.target);
+          camState.toPos.copy(preset.pos);
+          camState.toTarget.copy(preset.target);
+          camState.useKnightMove = false;
+          camState.flightT = 1;
+          camera.position.copy(preset.pos);
+          camera.lookAt(preset.target);
+          camera.updateMatrixWorld();
+        }
         workPreviewState.progress = 1;
         workPreviewState.fromVal = 1;
         workPreviewState.toVal = 1;
@@ -2898,7 +2990,7 @@
     function closeWorkPreview(instant = false) {
       if (!workPreviewState.targetOpen && workPreviewState.progress <= 0.001 && !workPreviewState.animating) return;
       workPreviewState.targetOpen = false;
-      if (instant || isReduced()) {
+      if (instant || isReduced() || !initialized || !active || suspended) {
         workPreviewState.progress = 0;
         workPreviewState.fromVal = 0;
         workPreviewState.toVal = 0;
@@ -3637,6 +3729,8 @@
       setModalPaused,
       goToStation: (st, instant = false) => flyToStation(st, instant),
       getCurrentStation: () => currentStation,
+      focusWorkById,
+      whenBackdropReady,
       stepMobileWork,
       highlightStation,
       pulseContactEmblem,

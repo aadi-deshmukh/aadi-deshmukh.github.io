@@ -4,7 +4,7 @@
     "title": "Physics, Scientific ML, Quantum Computing & AI Safety",
     "tagline": "Physics, Scientific ML & AI Safety",
     "location": "London, UK",
-    "status": "London · Independent AI Safety Research",
+    "status": "London · Technical AI Safety & Scientific ML",
     "bio": "Oxford MPhys (First, Distinction) physicist based in London exploring scientific machine learning, nonlinear dynamical systems, quantum computing, and technical AI safety.",
     "emailParts": [
       "aadityak",
@@ -27,7 +27,7 @@
     "eyebrow": "Aaditya Deshmukh",
     "headlineMain": "Exploring the frontiers of science,",
     "headlineAccent": "and what comes next.",
-    "lead": "Physics, AI, Quantum, and beyond — a journey through ideas, research, and the pursuit of deeper understanding.",
+    "lead": "Physics, AI, Quantum, and beyond — first-principles science, mathematical modelling, and frontier systems.",
     "ctaLabel": "Enter",
     "portraitAlt": "Portrait of Aaditya Deshmukh in a navy collared jacket over an off-white quarter-zip at Christ Church, Oxford",
     "portraitCaption": "London · Oxford MPhys"
@@ -36,8 +36,8 @@
     {
       "id": "mphys-thesis-neural-operators",
       "title": "Data-Driven Neural Architectures for Micromagnetic Simulations",
-      "category": "Research",
-      "sublabel": "Thesis",
+      "category": "Scientific Machine Learning",
+      "sublabel": "Micromagnetics",
       "year": "2026",
       "venue": "Department of Physics, University of Oxford",
       "status": "Featured",
@@ -47,7 +47,7 @@
         "Neural Operators",
         "Non-Linear PDEs",
         "Scientific ML",
-        "Oxford MPhys"
+        "Micromagnetics"
       ],
       "abstract": "Modern computational methods for solving differential equations rely on computationally expensive numerical approximations. This project critically evaluates the viability of neural architectures to bypass this limitation, specifically for the Landau-Lifshitz-Gilbert equation in micromagnetics. A baseline multi-layer perceptron achieved a thousand-fold forward-pass inference speedup over classical solvers, maintaining low spatial errors across multiple topologies simultaneously. However, training required several hours, and the coordinate-based architecture fundamentally struggled to resolve complex geometric boundary fields. The Fourier Neural Operator demonstrated notable advantages when tested against micromagnetics’ standard problems 3 and 4. Training times were reduced to minutes while retaining the inference speedup and achieving relative errors of 1.29% and 2.25% for standard problems 3 and 4, respectively. Although the spectral truncation of Fourier methods introduced minor artefacts, this report demonstrates that physics-constrained neural architectures may provide a promising, computationally efficient alternative to classical numerical solvers for the benchmark problems evaluated.",
       "documentUrl": "",
@@ -60,12 +60,13 @@
       "date": "2026",
       "supervisors": "Supervisors: Dr Richard Brearton & Professor Thorsten Hesjedal",
       "readingTime": "25 min read",
-      "articleDataUrl": "./data/works/mphys_thesis.json"
+      "articleDataUrl": "./data/works/mphys_thesis.json",
+      "placardLabel": "Scientific ML · Micromagnetics"
     },
     {
       "id": "uk-quantum-hackathon-2026",
       "title": "Dynamic Network Topology Optimisation for Low-Carbon Radio Access Networks",
-      "category": "Projects",
+      "category": "Quantum Optimisation",
       "sublabel": "1st Place",
       "year": "2026",
       "venue": "UK NQCC Quantum Hackathon 2026 · Tech Mahindra & Azure Pasqal",
@@ -93,44 +94,104 @@
       "articleDataUrl": "./data/works/ukqhack26.json",
       "award": "1st Place Winner · 2026 UK Quantum Hackathon (Team 9)",
       "credits": "Team 9: Aaditya Deshmukh, Mohamed Saleh, Maksym Matviievskyi, Oluwanifemi Akinloose, Petru Craciun, Salizhan Kylychbekov · Mentor: Tushar Srivastava (Tech Mahindra) · Hardware: Azure Pasqal",
-      "abstractLabel": "DOSSIER SUMMARY"
+      "abstractLabel": "DOSSIER SUMMARY",
+      "externalLinks": [
+        {
+          "label": "NQCC Event & Winning Team Feature ↗",
+          "url": "https://www.nqcc.ac.uk/uk-quantum-hackathon-2026/",
+          "shortLabel": "NQCC Feature"
+        },
+        {
+          "label": "Watch Event Highlight Film ↗",
+          "url": "https://vimeo.com/1221747429",
+          "shortLabel": "Highlight Film"
+        }
+      ],
+      "externalLinksLabel": "Official Event Coverage & Film",
+      "placardLabel": "Quantum Optimisation · 1st Place"
     },
     {
       "id": "fault-tolerant-qec",
+      "slug": "universal-quantum",
       "title": "Fault-Tolerant Quantum Error Correction",
-      "category": "Research",
-      "sublabel": "Universal Quantum",
-      "year": "2026",
+      "category": "Quantum Error Correction",
+      "sublabel": "Coherent Noise",
+      "placardLabel": "QEC · Coherent Noise",
+      "role": "Quantum Algorithms Scientist, Quantum Error Correction",
+      "year": "2025",
+      "date": "2025",
       "venue": "Universal Quantum",
       "status": "",
       "motif": "qec-lattice",
-      "summary": "Fault-tolerant quantum error correction simulation and syndrome decoding architectures for scalable logical qubit architectures at Universal Quantum.",
+      "previewOnly": true,
+      "hasFullArticle": false,
+      "abstractLabel": "OVERVIEW",
+      "summary": "Built high-performance Python, Stim, Qiskit, and PyMatching simulation pipelines at Universal Quantum to model coherent noise, estimate logical error rates, and optimise fault-tolerant qubit resource overheads.",
+      "abstract": "As a Quantum Algorithms Scientist within Universal Quantum's quantum algorithms team, I drove a fault-tolerant quantum error correction workstream from simulation architecture through quantitative analysis—bridging hardware-constrained physical noise processes and algorithm-level logical performance across physics, algorithms, and software teams.",
+      "highlightsLabel": "KEY CONTRIBUTIONS",
+      "highlights": [
+        "Engineered high-performance Python simulation pipelines modelling quantum error correction under coherent noise to quantitatively analyse logical error rates and fault-tolerance thresholds.",
+        "Built custom high-efficiency glue code connecting Qiskit architectural simulations with PyMatching for reliable, end-to-end logical error rate estimation directly from circuit models.",
+        "Constructed and analysed Stim-based QEC circuits and coherent error models linking hardware-constrained physical noise processes to algorithm-level performance metrics.",
+        "Applied statistical optimisation to high-dimensional spatial error distributions to characterise and minimise qubit resource overheads across simulated architectures.",
+        "Owned the technical workstream end-to-end within the quantum algorithms group, collaborating across physics, algorithms, and software teams to set architectural and roadmap priorities."
+      ],
       "tags": [
         "Quantum Error Correction",
-        "Stabilizer Codes",
-        "Decoding"
+        "Coherent Noise",
+        "Stim",
+        "PyMatching",
+        "Qiskit",
+        "Fault Tolerance"
       ],
-      "abstract": "",
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "articleDataUrl": "",
       "documentUrl": "",
       "body": [],
       "links": []
     },
     {
       "id": "trapped-ions-hardware",
-      "title": "Trapped Ions Hardware",
-      "category": "Research",
-      "sublabel": "NQCC",
-      "year": "2026",
-      "venue": "National Quantum Computing Centre (NQCC)",
+      "slug": "nqcc",
+      "title": "Trapped-Ion Confinement & Chain Shuttling Control",
+      "category": "Electrodynamic Ion Confinement",
+      "sublabel": "Chain Shuttling",
+      "placardLabel": "Ion Confinement · Shuttling",
+      "role": "Trapped-Ion Quantum Computing Scientist",
+      "year": "2024",
+      "date": "2024",
+      "location": "Harwell, United Kingdom",
+      "venue": "UKRI National Quantum Computing Centre (NQCC)",
       "status": "",
       "motif": "trapped-ions",
-      "summary": "Physical noise modeling, motional-mode dynamics, and hardware characterization for trapped-ion quantum processors at the National Quantum Computing Centre.",
+      "previewOnly": true,
+      "hasFullArticle": false,
+      "abstractLabel": "OVERVIEW",
+      "summary": "Developed electrodynamic confinement protocols, ion-chain splitting/merging/shuttling algorithms, and a Python control toolkit for linear Paul trap architectures at the UKRI National Quantum Computing Centre.",
+      "abstract": "As a Trapped-Ion Quantum Computing Scientist at the UKRI National Quantum Computing Centre (NQCC), I developed electrodynamic confinement protocols and computational control algorithms for scalable linear Paul trap ion chains—taking the workstream from physical modelling and Python toolkit engineering through validation and cross-team handover.",
+      "highlightsLabel": "KEY CONTRIBUTIONS",
+      "highlights": [
+        "Developed and characterised electrodynamic confinement protocols for scalable trapped-ion chains within a linear Paul trap, modelling multi-parameter electrode configurations and ion manipulation constraints.",
+        "Engineered a comprehensive Python programming toolkit translating electrodynamic theory and multi-variable physical models into computational algorithms for ion chain configuration, simulation, and real-time hardware control.",
+        "Investigated and designed algorithms for splitting, merging, and shuttling ion chains—analysing the relationship between electrode potentials, trap geometry, and achievable chain configurations.",
+        "Drove the workstream from physical formulation through implementation, validation, and production handover, presenting simulation methodology, experimental insights, and control architecture across hardware, software, and algorithms teams."
+      ],
       "tags": [
         "Trapped Ions",
-        "Quantum Hardware",
-        "Device Physics"
+        "Linear Paul Trap",
+        "Ion Shuttling",
+        "Electrodynamics",
+        "Python",
+        "Hardware Control"
       ],
-      "abstract": "",
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "ctaLabel": "Learn More ↗",
+      "externalUrl": "https://www.nqcc.ac.uk/blogs/summer-placements-at-the-nqcc-kickstarting-careers-in-quantum/",
+      "articleDataUrl": "",
       "documentUrl": "",
       "body": [],
       "links": []
@@ -174,7 +235,7 @@
       {
         "domain": "Quantum",
         "role": "Universal Quantum & NQCC",
-        "detail": "Quantum Computing Research Internships",
+        "detail": "Quantum Error Correction & Trapped-Ion Control",
         "notes": "Fault-tolerant QEC simulation and trapped-ion hardware modeling; Winner, 2026 UK Quantum Hackathon."
       }
     ]

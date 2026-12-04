@@ -4,6 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aaditya Deshmukh — Physics, Scientific ML &amp; AI Safety</title>
+  <script>
+    try {
+      var rawHash = (window.location.hash || '').replace(/^#/, '').trim();
+      var lowerHash = rawHash.toLowerCase();
+      var hasReturnFlag = sessionStorage.getItem('sanctuaryReturnTransition') === '1';
+      var isGalleryHash =
+        lowerHash.indexOf('work/') === 0 ||
+        [
+          'works',
+          'exhibition',
+          'research',
+          'projects',
+          'writing',
+          'about',
+          'background',
+          'contact',
+          'pavilion',
+          'overview',
+        ].indexOf(lowerHash) !== -1;
+      if (hasReturnFlag) {
+        document.documentElement.classList.add('has-sanctuary-return', 'has-return-veil');
+      } else if (isGalleryHash) {
+        document.documentElement.classList.add('has-direct-sanctuary');
+      }
+    } catch (_) {}
+  </script>
   <meta name="description" content="Aaditya Deshmukh — Oxford MPhys (First, Distinction) physicist exploring scientific machine learning, dynamical systems, quantum computing, and technical AI safety in London." />
   <link rel="icon" type="image/png" href="./assets/favicon-star.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -200,7 +226,7 @@
             <div id="about-coordinates" class="dais-coords"></div>
             <div class="dais-status">
               <span class="status-dot" aria-hidden="true"></span>
-              <span id="profile-status">London &middot; Independent AI Safety Research</span>
+              <span id="profile-status">London &middot; Technical AI Safety &amp; Scientific ML</span>
             </div>
           </div>
 
@@ -277,15 +303,32 @@
           <p id="preview-abstract" class="preview-abstract-text"></p>
         </div>
 
+        <div id="preview-highlights-wrap" class="preview-highlights-wrap" hidden>
+          <span id="preview-highlights-label" class="preview-section-label">KEY CONTRIBUTIONS</span>
+          <ul id="preview-highlights" class="preview-highlights-list"></ul>
+        </div>
+
         <div id="preview-tags" class="tag-row"></div>
       </div>
 
-      <footer class="preview-footer">
+      <footer id="preview-footer" class="preview-footer">
         <div class="preview-cta-row">
           <button type="button" id="preview-read-btn" class="preview-read-cta">
             <span>Read Full</span>
             <span class="cta-arrow" aria-hidden="true">&rarr;</span>
           </button>
+          <a
+            id="preview-external-link"
+            class="preview-read-cta preview-external-cta"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden
+          >
+            <span id="preview-external-label">Learn More</span>
+            <span class="cta-arrow" aria-hidden="true">&#8599;</span>
+          </a>
+          <div id="preview-external-links" class="preview-external-links" hidden></div>
         </div>
       </footer>
     </aside>

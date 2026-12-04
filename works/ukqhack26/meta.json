@@ -1,0 +1,20 @@
+{
+  "category": "Quantum Optimisation",
+  "sublabel": "1st Place",
+  "placardLabel": "Quantum Optimisation · 1st Place",
+  "year": "2026",
+  "date": "2026",
+  "externalLinksLabel": "Official Event Coverage & Film",
+  "externalLinks": [
+    {
+      "label": "NQCC Event & Winning Team Feature ↗",
+      "shortLabel": "NQCC Feature",
+      "url": "https://www.nqcc.ac.uk/uk-quantum-hackathon-2026/"
+    },
+    {
+      "label": "Watch Event Highlight Film ↗",
+      "shortLabel": "Highlight Film",
+      "url": "https://vimeo.com/1221747429"
+    }
+  ]
+}

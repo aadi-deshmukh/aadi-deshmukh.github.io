@@ -8,15 +8,15 @@
   "year": "2026",
   "venue": "Department of Physics, University of Oxford",
   "supervisors": "Supervisors: Dr Richard Brearton & Professor Thorsten Hesjedal",
-  "category": "Research",
-  "sublabel": "MPhys Thesis",
+  "category": "Scientific Machine Learning",
+  "sublabel": "Micromagnetics",
   "readingTime": "25 min read",
   "wordCount": 5269,
   "tags": [
     "Neural Operators",
-    "Micromagnetics",
+    "Non-Linear PDEs",
     "Scientific ML",
-    "Oxford MPhys"
+    "Micromagnetics"
   ],
   "abstract": "Modern computational methods for solving differential equations rely on computationally expensive numerical approximations. This project critically evaluates the viability of neural architectures to bypass this limitation, specifically for the Landau-Lifshitz-Gilbert equation in micromagnetics. A baseline multi-layer perceptron achieved a thousand-fold forward-pass inference speedup over classical solvers, maintaining low spatial errors across multiple topologies simultaneously. However, training required several hours, and the coordinate-based architecture fundamentally struggled to resolve complex geometric boundary fields. The Fourier Neural Operator demonstrated notable advantages when tested against micromagnetics’ standard problems 3 and 4. Training times were reduced to minutes while retaining the inference speedup and achieving relative errors of 1.29% and 2.25% for standard problems 3 and 4, respectively. Although the spectral truncation of Fourier methods introduced minor artefacts, this report demonstrates that physics-constrained neural architectures may provide a promising, computationally efficient alternative to classical numerical solvers for the benchmark problems evaluated.",
   "toc": [
@@ -1147,5 +1147,6 @@
       "height": 622,
       "page": 13
     }
-  ]
+  ],
+  "placardLabel": "Scientific ML · Micromagnetics"
 }

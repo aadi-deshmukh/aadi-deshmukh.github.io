@@ -2,6 +2,15 @@
 
 (() => {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if ('scrollRestoration' in history) {
+    try {
+      history.scrollRestoration = 'manual';
+    } catch (_) {}
+  }
+
+  const SCROLL_STATE_KEY = 'sanctuaryArticleScrollState';
+  const RETURN_TRANSITION_KEY = 'sanctuaryReturnTransition';
+  const RETURN_WORK_KEY = 'sanctuaryReturnWork';
 
   const els = {
     srAnnouncer: document.getElementById('sr-announcer'),
@@ -28,6 +37,12 @@
     abstractHeading: document.getElementById('abstract-heading'),
     abstractBody: document.getElementById('article-abstract-body'),
     metricsGrid: document.getElementById('article-metrics'),
+    externalLinksBar: document.getElementById('article-external-links'),
+    externalLinksHeading: document.getElementById('article-coverage-heading'),
+    externalLinksPills: document.getElementById('article-coverage-pills'),
+    footerExternalLinksBar: document.getElementById('article-footer-external-links'),
+    footerExternalLinksHeading: document.getElementById('article-footer-coverage-heading'),
+    footerExternalLinksPills: document.getElementById('article-footer-coverage-pills'),
     content: document.getElementById('article-content'),
     lightbox: document.getElementById('figure-lightbox'),
     lightboxBackdrop: document.getElementById('lightbox-backdrop'),
@@ -44,12 +59,97 @@
   let emailParts = ['aadityak', 'deshmukh', 'googlemail', 'com'];
   let copyTimer = null;
   let lastLightboxTrigger = null;
+  let currentWorkSlug = '';
+  let currentWorkId = '';
+  let scrollTrackingReady = false;
+  let scrollSaveRaf = null;
+  let isReturning = false;
+  let isNavigatingAwayFromPreview = false;
+
+  function readArticleScrollMemory() {
+    try {
+      const raw = sessionStorage.getItem(SCROLL_STATE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearArticleScrollMemory() {
+    try {
+      sessionStorage.removeItem(SCROLL_STATE_KEY);
+    } catch (_) {}
+  }
+
+  function matchesCurrentWork(saved, slug, id) {
+    if (!saved || saved.eligible !== true) return false;
+    return Boolean(
+      (slug && (saved.work === slug || saved.workId === slug)) ||
+      (id && (saved.workId === id || saved.work === id))
+    );
+  }
+
+  function isPreviewOnlyWork(work) {
+    if (!work) return true;
+    if (work.previewOnly === true || work.hasFullArticle === false) return true;
+    const hasDataUrl = typeof work.articleDataUrl === 'string' && work.articleDataUrl.trim().length > 0;
+    const hasBody = Array.isArray(work.body) && work.body.length > 0;
+    return !hasDataUrl && !hasBody;
+  }
+
+  function saveArticleScrollPosition(force = false) {
+    if (isNavigatingAwayFromPreview || !currentWorkSlug) return;
+    if (!force && !scrollTrackingReady) return;
+    const scrollY = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
+    try {
+      sessionStorage.setItem(
+        SCROLL_STATE_KEY,
+        JSON.stringify({
+          work: currentWorkSlug,
+          workId: currentWorkId || currentWorkSlug,
+          scrollY,
+          eligible: true,
+        })
+      );
+    } catch (_) {}
+  }
+
+  function scheduleScrollSave() {
+    if (!scrollTrackingReady || isNavigatingAwayFromPreview || scrollSaveRaf !== null) return;
+    scrollSaveRaf = requestAnimationFrame(() => {
+      scrollSaveRaf = null;
+      saveArticleScrollPosition(false);
+    });
+  }
+
+  function syncReturnLinks(slug) {
+    const targetHref = slug ? `./index.html#work/${encodeURIComponent(slug)}` : './index.html#works';
+    if (els.backSanctuary) els.backSanctuary.href = targetHref;
+    if (els.footerBack) els.footerBack.href = targetHref;
+  }
 
   function createEl(tag, className, text) {
     const el = document.createElement(tag);
     if (className) el.className = className;
     if (typeof text === 'string') el.textContent = text;
     return el;
+  }
+
+  function formatYearOnly(rawDate, fallbackYear = '') {
+    const raw = String(rawDate || fallbackYear || '').trim();
+    if (!raw) return '';
+    const matches = raw.match(/\b(?:19|20)\d{2}\b/g);
+    if (!matches || matches.length === 0) {
+      const fbMatches = String(fallbackYear || '').match(/\b(?:19|20)\d{2}\b/g);
+      return fbMatches && fbMatches.length > 0 ? fbMatches[0] : raw;
+    }
+    const unique = [];
+    matches.forEach((yr) => {
+      if (!unique.includes(yr)) unique.push(yr);
+    });
+    return unique.length === 1 ? unique[0] : `${unique[0]} – ${unique[unique.length - 1]}`;
   }
 
   function renderMathTextInto(container, rawText) {
@@ -488,7 +588,23 @@
 
   function navigateBackToSanctuary(e) {
     if (e) e.preventDefault();
-    const targetUrl = './index.html#works';
+    if (isReturning) return;
+    isReturning = true;
+    saveArticleScrollPosition(true);
+
+    const targetUrl = currentWorkSlug
+      ? `./index.html#work/${encodeURIComponent(currentWorkSlug)}`
+      : './index.html#works';
+
+    try {
+      sessionStorage.setItem(RETURN_TRANSITION_KEY, '1');
+      if (currentWorkSlug) {
+        sessionStorage.setItem(RETURN_WORK_KEY, currentWorkSlug);
+      } else {
+        sessionStorage.removeItem(RETURN_WORK_KEY);
+      }
+    } catch (_) {}
+
     if (prefersReducedMotion.matches || !els.arrivalVeil) {
       window.location.href = targetUrl;
       return;
@@ -500,14 +616,45 @@
     }, 240);
   }
 
+  function renderExternalLinksBar(barEl, headingEl, pillsEl, links, labelText) {
+    if (!barEl || !pillsEl) return;
+    const valid = Array.isArray(links)
+      ? links.filter((l) => l && typeof l.url === 'string' && l.url.trim() && typeof l.label === 'string' && l.label.trim())
+      : [];
+    if (valid.length === 0) {
+      pillsEl.replaceChildren();
+      barEl.hidden = true;
+      return;
+    }
+    if (headingEl) {
+      headingEl.textContent = (labelText || 'Official Event Coverage & Film').toUpperCase();
+    }
+    const anchors = valid.map((link) => {
+      const a = createEl('a', 'article-coverage-pill');
+      a.href = link.url.trim();
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const cleanLabel = link.label.replace(/\s*↗\s*$/, '').trim();
+      a.append(document.createTextNode(`${cleanLabel} `));
+      const arrow = createEl('span', 'coverage-pill-arrow', '↗');
+      arrow.setAttribute('aria-hidden', 'true');
+      a.append(arrow);
+      return a;
+    });
+    pillsEl.replaceChildren(...anchors);
+    barEl.hidden = false;
+  }
+
   function hydrateArticleHeader(article, profile) {
     if (!article) return;
     if (article.title) {
       document.title = `${article.title} — Aaditya Deshmukh`;
     }
-    const catText = article.sublabel ? `${article.category || 'Research'} · ${article.sublabel}` : (article.category || 'Research');
+    const catText = article.sublabel
+      ? `${article.category || 'Technical Monograph'} · ${article.sublabel}`
+      : (article.category || 'Technical Monograph');
     if (els.type) els.type.textContent = catText;
-    if (els.date) els.date.textContent = article.date || article.year || '';
+    if (els.date) els.date.textContent = formatYearOnly(article.date, article.year);
     const metaRight = [article.venue, article.readingTime].filter(Boolean).join(' · ');
     if (els.readtime) els.readtime.textContent = metaRight;
 
@@ -587,6 +734,21 @@
         els.metricsGrid.hidden = true;
       }
     }
+
+    renderExternalLinksBar(
+      els.externalLinksBar,
+      els.externalLinksHeading,
+      els.externalLinksPills,
+      article.externalLinks,
+      article.externalLinksLabel
+    );
+    renderExternalLinksBar(
+      els.footerExternalLinksBar,
+      els.footerExternalLinksHeading,
+      els.footerExternalLinksPills,
+      article.externalLinks,
+      article.externalLinksLabel
+    );
   }
 
   function consumeArrivalContext(idOrSlug) {
@@ -632,23 +794,54 @@
     const idOrSlug = params.get('work') || params.get('id') || params.get('slug');
     const { preload } = consumeArrivalContext(idOrSlug);
 
+    currentWorkSlug = (preload && (preload.slug || preload.id)) || idOrSlug || '';
+    currentWorkId = (preload && preload.id) || '';
+    syncReturnLinks(currentWorkSlug);
+
     if (preload) {
       if (preload.profile) renderFooter(preload.profile);
       hydrateArticleHeader(preload, preload.profile);
     }
 
-    window.addEventListener('pageshow', () => {
-      document.documentElement.classList.remove('has-editorial-arrival');
-      if (els.arrivalVeil) {
-        els.arrivalVeil.classList.remove('is-covering', 'is-dissolving');
+    window.addEventListener('pageshow', (e) => {
+      if (e && e.persisted) {
+        isReturning = false;
+        isNavigatingAwayFromPreview = false;
+        document.documentElement.classList.remove('has-editorial-arrival');
+        if (els.arrivalVeil) {
+          els.arrivalVeil.classList.remove('is-covering', 'is-dissolving');
+        }
       }
     });
 
-    window.addEventListener('scroll', updateReadingProgress, { passive: true });
+    window.addEventListener('pagehide', () => {
+      if (!isNavigatingAwayFromPreview && scrollTrackingReady && currentWorkSlug) {
+        saveArticleScrollPosition(true);
+      }
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        updateReadingProgress();
+        scheduleScrollSave();
+      },
+      { passive: true }
+    );
     window.addEventListener('resize', updateReadingProgress, { passive: true });
     if (els.copyEmailBtn) els.copyEmailBtn.addEventListener('click', copyEmailToClipboard);
     if (els.backSanctuary) els.backSanctuary.addEventListener('click', navigateBackToSanctuary);
     if (els.footerBack) els.footerBack.addEventListener('click', navigateBackToSanctuary);
+    document.querySelectorAll('.article-brand-mark, .article-secondary-link').forEach((linkEl) => {
+      linkEl.addEventListener('click', () => {
+        isNavigatingAwayFromPreview = true;
+        clearArticleScrollMemory();
+        try {
+          sessionStorage.removeItem(RETURN_TRANSITION_KEY);
+          sessionStorage.removeItem(RETURN_WORK_KEY);
+        } catch (_) {}
+      });
+    });
     if (els.lightboxBackdrop) els.lightboxBackdrop.addEventListener('click', closeLightbox);
     if (els.lightboxClose) els.lightboxClose.addEventListener('click', closeLightbox);
 
@@ -681,6 +874,48 @@
       const baseWork = works.find((w) => w.slug === idOrSlug || w.id === idOrSlug) || works[0];
       if (!baseWork) throw new Error('No work entry found in content.json');
 
+      if (isPreviewOnlyWork(baseWork)) {
+        const workKey = baseWork.slug || baseWork.id;
+        const redirectTarget = workKey
+          ? `./index.html#work/${encodeURIComponent(workKey)}`
+          : './index.html#works';
+        try {
+          sessionStorage.setItem(RETURN_TRANSITION_KEY, '1');
+          if (workKey) sessionStorage.setItem(RETURN_WORK_KEY, workKey);
+        } catch (_) {}
+        if (els.tocAside) els.tocAside.hidden = true;
+        if (els.tocToggle) els.tocToggle.hidden = true;
+        if (els.errorBox) {
+          els.errorBox.hidden = false;
+          els.errorBox.replaceChildren(
+            document.createTextNode(
+              `${baseWork.title || 'This work'} is available as a sanctuary preview only. `
+            ),
+            (() => {
+              const a = createEl('a', '', 'Return to Sanctuary Preview →');
+              a.href = redirectTarget;
+              return a;
+            })()
+          );
+        }
+        window.location.replace(redirectTarget);
+        return;
+      }
+
+      currentWorkSlug = baseWork.slug || baseWork.id || idOrSlug || '';
+      currentWorkId = baseWork.id || currentWorkSlug;
+      syncReturnLinks(currentWorkSlug);
+
+      const savedScroll = readArticleScrollMemory();
+      let restoreY = 0;
+      if (savedScroll && matchesCurrentWork(savedScroll, currentWorkSlug, currentWorkId)) {
+        if (!window.location.hash && Number.isFinite(savedScroll.scrollY) && savedScroll.scrollY > 0) {
+          restoreY = Math.round(savedScroll.scrollY);
+        }
+      } else {
+        clearArticleScrollMemory();
+      }
+
       let article = { ...baseWork };
       if (baseWork.articleDataUrl) {
         const detailResp = await fetch(baseWork.articleDataUrl, { cache: 'no-cache' });
@@ -696,7 +931,20 @@
         els.content.replaceChildren(renderStructuredManuscript(article));
       }
       buildToc(article);
+
+      if (!window.location.hash) {
+        window.scrollTo({ top: restoreY, left: 0, behavior: 'auto' });
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const clampedY = Math.min(restoreY, maxY);
+        if (Math.abs(window.scrollY - clampedY) > 2) {
+          window.scrollTo({ top: clampedY, left: 0, behavior: 'auto' });
+        }
+      }
+
       updateReadingProgress();
+      scrollTrackingReady = true;
+      saveArticleScrollPosition(false);
     } catch (err) {
       if (els.errorBox) {
         els.errorBox.hidden = false;
@@ -705,6 +953,7 @@
       }
       console.error('Failed to load manuscript:', err);
     } finally {
+      scrollTrackingReady = true;
       dissolveArrivalVeil();
     }
   }
