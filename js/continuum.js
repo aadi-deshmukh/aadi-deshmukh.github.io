@@ -65,8 +65,11 @@
     let heroBackDrawn = false;
     let heroFgDrawn = false;
     let last2dHeroAlpha = -1;
-    let last2dWasEthereal = false;
     let portraitBox = null;
+    let portalProgress = 0;
+    let portalHover = 0;
+    let targetPortalHover = 0;
+    let stageSuspended = false;
     const FG_BAND_FRAC = 0.24;
 
     const pointer = {
@@ -303,6 +306,9 @@
       uniform float uAlpha;
       uniform float uCompact;
       uniform float uAspect;
+      uniform float uPortalZoom;
+      uniform float uPortalHover;
+      uniform vec2 uVortexUv;
 
       ${SKY_ENV_GLSL}
 
@@ -315,6 +321,7 @@
         float leftFade = uCompact > 0.5
           ? smoothstep(0.08, 0.40, sx)
           : smoothstep(0.45, 0.66, sx);
+        leftFade = mix(leftFade, 1.0, smoothstep(0.15, 0.72, uPortalZoom));
 
         // Rich painterly slate-cobalt upper-right sky + sunlit warm-ivory cumulus cloudscape
         float skyRegionX = uCompact > 0.5
@@ -322,7 +329,7 @@
           : smoothstep(0.46, 0.78, sx);
         float skyRegionY = uCompact > 0.5
           ? smoothstep(0.34, 0.52, syTop) * (1.0 - smoothstep(0.68, 0.90, syTop))
-          : 1.0 - smoothstep(0.34, 0.86, syTop);
+          : 1.0 - smoothstep(0.42, 0.90, syTop);
         float skyMask = skyRegionX * skyRegionY;
 
         vec3 cobaltZenith = vec3(0.510, 0.635, 0.800); // #82A2CC rich painterly cobalt zenith
@@ -349,10 +356,10 @@
         vec3 skyWithClouds = mix(skyCol, cloudColor, clamp(wisps * 0.80 + detailWisps * 0.24, 0.0, 0.92));
         float skyAlpha = skyMask * (0.76 + 0.16 * wisps);
 
-        // Warm champagne-amber mist behind shoulders (x ~ 0.46..0.74, y ~ 0.34..0.78)
-        vec2 mistCenter = uCompact > 0.5 ? vec2(0.50, 0.54) : vec2(0.59, 0.54);
-        vec2 md = vec2((sx - mistCenter.x) / 0.21, (syTop - mistCenter.y) / 0.25);
-        float mistGlow = exp(-dot(md, md) * 1.40) * leftFade;
+        // Warm champagne-amber mist behind shoulders (elevated to frame raised portrait & vortex)
+        vec2 mistCenter = uCompact > 0.5 ? vec2(0.50, 0.52) : vec2(0.58, 0.47);
+        vec2 md = vec2((sx - mistCenter.x) / 0.22, (syTop - mistCenter.y) / 0.26);
+        float mistGlow = exp(-dot(md, md) * 1.35) * leftFade;
         vec3 mistCol = mix(vec3(0.992, 0.955, 0.875), vec3(0.898, 0.698, 0.388), 0.52);
 
         // Lower-right warm burnished-amber horizon glow (x ~ 0.64..1.0, y ~ 0.74..1.0)
@@ -373,6 +380,19 @@
         outRgb = outRgb * (1.0 - hA) + horCol * hA;
         outAlpha = outAlpha * (1.0 - hA) + hA;
 
+        // Subtle hover luminance and portal fly-through sunlit champagne-ivory aperture bloom
+        float hoverBoost = uPortalHover * 0.14;
+        outRgb += vec3(1.0, 0.94, 0.80) * hoverBoost * outAlpha;
+
+        vec2 vd = vec2((sx - uVortexUv.x) * uAspect, syTop - uVortexUv.y);
+        float aperture = exp(-dot(vd, vd) * mix(16.0, 2.2, smoothstep(0.18, 0.92, uPortalZoom)));
+        float apertureStrength = smoothstep(0.22, 0.94, uPortalZoom) * aperture;
+        float bloom = smoothstep(0.40, 0.96, uPortalZoom);
+        vec3 bloomCol = mix(vec3(1.0, 0.956, 0.855), vec3(0.980, 0.965, 0.933), smoothstep(0.55, 1.0, uPortalZoom));
+        float totalBloom = clamp(max(bloom * 0.84, apertureStrength * 0.96), 0.0, 1.0);
+        outRgb = mix(outRgb, bloomCol * max(outAlpha, totalBloom), totalBloom);
+        outAlpha = mix(outAlpha, 1.0, totalBloom * 0.78);
+
         outRgb *= uAlpha;
         outAlpha *= uAlpha;
         if (outAlpha <= 0.002) discard;
@@ -392,6 +412,8 @@
       uniform float uTime;
       uniform float uMode;
       uniform vec2 uPointer;
+      uniform float uPortalZoom;
+      uniform vec2 uVortexCenter;
 
       varying vec3 vWorldPos;
       varying vec3 vNormal;
@@ -410,6 +432,13 @@
         vec2 pOff = uPointer - vec2(0.68, 0.44);
         pos.x += pOff.x * 0.028 * (pos.z + 0.35);
         pos.y -= pOff.y * 0.022 * (pos.z + 0.35);
+
+        if (uPortalZoom > 0.0001) {
+          float openFactor = pow(uPortalZoom, 1.42);
+          vec2 rel = pos.xy - uVortexCenter;
+          pos.xy = uVortexCenter + rel * (1.0 + openFactor * 2.60);
+          pos.z += openFactor * 1.45;
+        }
 
         vec4 clip = uProj * vec4(pos, 1.0);
         gl_Position = clip;
@@ -441,6 +470,8 @@
       uniform vec3 uHueBalance; // x=cyanWeight, y=violetWeight, z=amberWeight
       uniform vec3 uCloudSeed;
       uniform float uCloudDensity;
+      uniform float uPortalZoom;
+      uniform float uPortalHover;
 
       ${SKY_ENV_GLSL}
 
@@ -584,8 +615,9 @@
           glassBody = mix(glassBody, envRefl * mix(vec3(0.95, 0.92, 0.86), vec3(0.58, 0.76, 1.0), colorZone), fresnel * 0.09);
 
           // Gold-in-Sapphire interplay: incandescent white-gold & burnished amber fire inside glass sheet
-          glassBody += mix(warmGold, incandWhiteGold, 0.68) * causticGold * (1.42 + 0.45 * lowFreq);
-          glassBody += mix(burnishedBronze, warmGold, 0.72) * causticAmber * (0.94 + 0.52 * colorZone);
+          float hoverLuma = 1.0 + 0.20 * uPortalHover;
+          glassBody += mix(warmGold, incandWhiteGold, 0.68) * causticGold * (1.42 + 0.45 * lowFreq) * hoverLuma;
+          glassBody += mix(burnishedBronze, warmGold, 0.72) * causticAmber * (0.94 + 0.52 * colorZone) * hoverLuma;
           glassBody += mix(twilightViolet, warmGold, 1.0 - colorZone) * causticViol * 0.46;
           glassBody += mix(warmGold, stardustWhite, 0.74) * dustSparkle * (1.12 + 0.70 * foldConcentration) * leftSafe;
 
@@ -596,11 +628,17 @@
           glassBody += incandWhiteGold * (
             spec1Broad * 0.12 +
             spec1Sharp * 1.90 * edgeMask +
-            rimSharp * (1.40 + 0.62 * causticCrest) +
+            rimSharp * (1.40 + 0.62 * causticCrest) * (1.0 + 0.16 * uPortalHover) +
             edgeFactor * (0.44 + 0.95 * rimSharp) +
             aniso * 0.48
           );
           glassBody += iceSpecular * (spec2Sharp * 0.78 * edgeMask + pow(1.0 - ndotv, 6.5) * 0.38) * colorZone;
+
+          if (uPortalZoom > 0.001) {
+            float portalFade = smoothstep(0.45, 0.96, uPortalZoom);
+            glassBody = mix(glassBody, vec3(0.992, 0.973, 0.914), portalFade * 0.85);
+            leftSafe = mix(leftSafe, 1.0, smoothstep(0.08, 0.55, uPortalZoom));
+          }
 
           // Translucent broadside optical windows letting sunlit clouds through; rich jewel cobalt/ultramarine density on folds & blade edges
           float baseOpacity = mix(0.24, 0.68, colorZone * (0.40 + 0.60 * sapphireDepth)) * (0.76 + 0.24 * (1.0 - ndotv));
@@ -666,7 +704,7 @@
           col = fgCore;
         }
 
-        float finalAlpha = clamp(alpha * vMask * uAlpha, 0.0, 1.0);
+        float finalAlpha = clamp(alpha * vMask * uAlpha * (1.0 - smoothstep(0.68, 0.98, uPortalZoom)), 0.0, 1.0);
         if (finalAlpha <= 0.002) discard;
 
         gl_FragColor = vec4(clamp(col, 0.0, 1.0) * finalAlpha, finalAlpha);
@@ -682,6 +720,8 @@
 
       uniform mat4 uProj;
       uniform vec2 uPointer;
+      uniform float uPortalZoom;
+      uniform vec2 uVortexCenter;
 
       varying float vSide;
       varying float vAlpha;
@@ -693,6 +733,13 @@
         vec2 pOff = uPointer - vec2(0.68, 0.44);
         pos.x += pOff.x * 0.028 * (pos.z + 0.35);
         pos.y -= pOff.y * 0.022 * (pos.z + 0.35);
+
+        if (uPortalZoom > 0.0001) {
+          float openFactor = pow(uPortalZoom, 1.42);
+          vec2 rel = pos.xy - uVortexCenter;
+          pos.xy = uVortexCenter + rel * (1.0 + openFactor * 2.60);
+          pos.z += openFactor * 1.45;
+        }
 
         vec4 clip = uProj * vec4(pos, 1.0);
         gl_Position = clip;
@@ -739,6 +786,8 @@
       uniform mat4 uProj;
       uniform vec2 uViewport;
       uniform vec2 uPointer;
+      uniform float uPortalZoom;
+      uniform vec2 uVortexCenter;
 
       varying vec2 vQuad;
       varying float vAlpha;
@@ -750,6 +799,13 @@
         vec2 pOff = uPointer - vec2(0.68, 0.44);
         pos.x += pOff.x * 0.028 * (pos.z + 0.35);
         pos.y -= pOff.y * 0.022 * (pos.z + 0.35);
+
+        if (uPortalZoom > 0.0001) {
+          float openFactor = pow(uPortalZoom, 1.42);
+          vec2 rel = pos.xy - uVortexCenter;
+          pos.xy = uVortexCenter + rel * (1.0 + openFactor * 2.60);
+          pos.z += openFactor * 1.45;
+        }
 
         vec4 clip = uProj * vec4(pos, 1.0);
         vec2 ndcOffset = aQuad * vec2(aRadiusPx * 2.0 / max(uViewport.x, 1.0), aRadiusPx * 2.0 / max(uViewport.y, 1.0));
@@ -853,6 +909,8 @@
       uniform mat4 uProj;
       uniform float uDpr;
       uniform vec2 uPointer;
+      uniform float uPortalZoom;
+      uniform vec2 uVortexCenter;
 
       varying vec3 vColor;
       varying float vAlpha;
@@ -865,6 +923,13 @@
         vec2 pOff = uPointer - vec2(0.68, 0.44);
         pos.x += pOff.x * 0.028 * (pos.z + 0.35);
         pos.y -= pOff.y * 0.022 * (pos.z + 0.35);
+
+        if (uPortalZoom > 0.0001) {
+          float openFactor = pow(uPortalZoom, 1.42);
+          vec2 rel = pos.xy - uVortexCenter;
+          pos.xy = uVortexCenter + rel * (1.0 + openFactor * 2.60);
+          pos.z += openFactor * 1.45;
+        }
 
         vec4 clip = uProj * vec4(pos, 1.0);
         gl_Position = clip;
@@ -1527,6 +1592,9 @@
         uAlpha: gl.getUniformLocation(skyProg, 'uAlpha'),
         uCompact: gl.getUniformLocation(skyProg, 'uCompact'),
         uAspect: gl.getUniformLocation(skyProg, 'uAspect'),
+        uPortalZoom: gl.getUniformLocation(skyProg, 'uPortalZoom'),
+        uPortalHover: gl.getUniformLocation(skyProg, 'uPortalHover'),
+        uVortexUv: gl.getUniformLocation(skyProg, 'uVortexUv'),
       };
 
       const glassLoc = {
@@ -1547,6 +1615,9 @@
         uHueBalance: gl.getUniformLocation(glassProg, 'uHueBalance'),
         uCloudSeed: gl.getUniformLocation(glassProg, 'uCloudSeed'),
         uCloudDensity: gl.getUniformLocation(glassProg, 'uCloudDensity'),
+        uPortalZoom: gl.getUniformLocation(glassProg, 'uPortalZoom'),
+        uPortalHover: gl.getUniformLocation(glassProg, 'uPortalHover'),
+        uVortexCenter: gl.getUniformLocation(glassProg, 'uVortexCenter'),
       };
 
       const filLoc = {
@@ -1558,6 +1629,8 @@
         uPointer: gl.getUniformLocation(filProg, 'uPointer'),
         uAlpha: gl.getUniformLocation(filProg, 'uAlpha'),
         uCompact: gl.getUniformLocation(filProg, 'uCompact'),
+        uPortalZoom: gl.getUniformLocation(filProg, 'uPortalZoom'),
+        uVortexCenter: gl.getUniformLocation(filProg, 'uVortexCenter'),
       };
 
       const sphereLoc = {
@@ -1573,6 +1646,8 @@
         uTime: gl.getUniformLocation(sphereProg, 'uTime'),
         uCloudSeed: gl.getUniformLocation(sphereProg, 'uCloudSeed'),
         uCloudDensity: gl.getUniformLocation(sphereProg, 'uCloudDensity'),
+        uPortalZoom: gl.getUniformLocation(sphereProg, 'uPortalZoom'),
+        uVortexCenter: gl.getUniformLocation(sphereProg, 'uVortexCenter'),
       };
 
       const partLoc = {
@@ -1588,6 +1663,8 @@
         uAlpha: gl.getUniformLocation(partProg, 'uAlpha'),
         uSafeLeft: gl.getUniformLocation(partProg, 'uSafeLeft'),
         uCompact: gl.getUniformLocation(partProg, 'uCompact'),
+        uPortalZoom: gl.getUniformLocation(partProg, 'uPortalZoom'),
+        uVortexCenter: gl.getUniformLocation(partProg, 'uVortexCenter'),
       };
 
       const FOV = (34 * Math.PI) / 180;
@@ -1634,11 +1711,11 @@
         const baseProj = buildPerspectiveMatrix(FOV, aspect, 0.2, 20);
         projMat = translateMat4(baseProj, 0, 0, -CAM_Z);
 
-        // Ribbon 1: Primary Monumental Twisted Aerodynamic Glass Blade (closed, strictly convex vortex framing shoulders)
+        // Ribbon 1: Primary Monumental Twisted Aerodynamic Glass Blade (elevated to frame portrait shoulders & upper-right sky)
         const priCfg = isCompact
           ? {
               cx: 0.52 + sessionProfile.priDriftX,
-              cy: 0.68 + sessionProfile.priDriftY,
+              cy: 0.65 + sessionProfile.priDriftY,
               rx: 0.40 * sessionProfile.priScaleX,
               ry: 0.148 * sessionProfile.priScaleY,
               asymY: 0.12,
@@ -1650,11 +1727,11 @@
               zPhase: 0.55,
             }
           : {
-              cx: 0.715 + sessionProfile.priDriftX,
-              cy: 0.555 + sessionProfile.priDriftY,
-              rx: 0.232 * sessionProfile.priScaleX,
-              ry: 0.208 * sessionProfile.priScaleY,
-              asymY: 0.20,
+              cx: 0.725 + sessionProfile.priDriftX,
+              cy: 0.485 + sessionProfile.priDriftY,
+              rx: 0.244 * sessionProfile.priScaleX,
+              ry: 0.235 * sessionProfile.priScaleY,
+              asymY: 0.18,
               tilt: -0.18 + sessionProfile.priTiltOffset,
               harm2X: sessionProfile.priHarm2X,
               harm2Y: sessionProfile.priHarm2Y,
@@ -1667,7 +1744,7 @@
           uSteps: isCompact ? 180 : 260,
           vSteps: isCompact ? 22 : 28,
           closed: true,
-          halfWidth: isCompact ? 0.165 : 0.245,
+          halfWidth: isCompact ? 0.165 : 0.252,
           halfThick: isCompact ? 0.0042 : 0.0048,
           camberRatio: 0.055,
           twistTurns: sessionProfile.priTwistTurns,
@@ -1682,7 +1759,7 @@
         const secCfg = isCompact
           ? {
               cx: 0.50 + sessionProfile.secDriftX,
-              cy: 0.70 + sessionProfile.secDriftY,
+              cy: 0.67 + sessionProfile.secDriftY,
               rx: 0.35 * sessionProfile.secScaleX,
               ry: 0.124 * sessionProfile.secScaleY,
               asymY: 0.10,
@@ -1694,10 +1771,10 @@
               zPhase: 0.85,
             }
           : {
-              cx: 0.720 + sessionProfile.secDriftX,
-              cy: 0.565 + sessionProfile.secDriftY,
-              rx: 0.212 * sessionProfile.secScaleX,
-              ry: 0.172 * sessionProfile.secScaleY,
+              cx: 0.730 + sessionProfile.secDriftX,
+              cy: 0.495 + sessionProfile.secDriftY,
+              rx: 0.222 * sessionProfile.secScaleX,
+              ry: 0.194 * sessionProfile.secScaleY,
               asymY: 0.15,
               tilt: 0.20 + sessionProfile.secTiltOffset,
               harm2X: -sessionProfile.priHarm2X * 0.7,
@@ -1711,7 +1788,7 @@
           uSteps: isCompact ? 150 : 220,
           vSteps: isCompact ? 20 : 24,
           closed: true,
-          halfWidth: isCompact ? 0.128 : 0.188,
+          halfWidth: isCompact ? 0.128 : 0.192,
           halfThick: isCompact ? 0.0034 : 0.0038,
           camberRatio: 0.045,
           twistTurns: sessionProfile.secTwistTurns,
@@ -1724,7 +1801,7 @@
 
         // 3 Sweeping Elliptical Gold Orbital Trajectories (x > 46% desktop) + 3D Metallic Gold Spheres
         const orbCx = toWorldX(isCompact ? 0.54 : 0.745);
-        const orbCy = toWorldY(isCompact ? 0.66 : 0.465);
+        const orbCy = toWorldY(isCompact ? 0.63 : 0.405);
         const orbSpecs = [
           {
             rx: isCompact ? halfW * 0.74 : Math.min(halfW * 0.46, 0.85),
@@ -1765,7 +1842,7 @@
 
         const orbitStrands = [];
         const sphereList = [];
-        const headScreen = isCompact ? [0.50, 0.40] : [0.68, 0.34];
+        const headScreen = isCompact ? [0.50, 0.40] : [0.67, 0.29];
 
         orbSpecs.forEach((orb, orbIdx) => {
           const pts = [];
@@ -1893,6 +1970,11 @@
         scene = {
           aspect,
           isCompact,
+          baseProj,
+          vortexNormX: priCfg.cx,
+          vortexNormY: priCfg.cy,
+          vortexWorldX: toWorldX(priCfg.cx),
+          vortexWorldY: toWorldY(priCfg.cy),
           priMesh,
           secMesh,
           orbits,
@@ -1920,6 +2002,9 @@
         gl.uniform1f(skyLoc.uAlpha, heroAlpha);
         gl.uniform1f(skyLoc.uCompact, scene.isCompact ? 1 : 0);
         gl.uniform1f(skyLoc.uAspect, scene.aspect);
+        gl.uniform1f(skyLoc.uPortalZoom, portalProgress);
+        gl.uniform1f(skyLoc.uPortalHover, portalHover);
+        gl.uniform2f(skyLoc.uVortexUv, scene.vortexNormX, scene.vortexNormY);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadVbo);
         disableAllAttrs();
@@ -1965,12 +2050,14 @@
         gl.drawElements(gl.TRIANGLES, mesh.indexCount, gl.UNSIGNED_SHORT, 0);
       }
 
-      function drawOrbits(orbitSet, alpha) {
+      function drawOrbits(orbitSet, activeProj, alpha) {
         gl.useProgram(filProg);
-        gl.uniformMatrix4fv(filLoc.uProj, false, projMat);
+        gl.uniformMatrix4fv(filLoc.uProj, false, activeProj);
         gl.uniform2f(filLoc.uPointer, pointer.x, pointer.y);
         gl.uniform1f(filLoc.uAlpha, alpha);
         gl.uniform1f(filLoc.uCompact, scene.isCompact ? 1 : 0);
+        gl.uniform1f(filLoc.uPortalZoom, portalProgress);
+        gl.uniform2f(filLoc.uVortexCenter, scene.vortexWorldX, scene.vortexWorldY);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, orbitSet.vbo);
         const stride = 8 * 4;
@@ -1998,10 +2085,10 @@
         }
       }
 
-      function drawSpheres(sphereSet, alpha) {
+      function drawSpheres(sphereSet, activeProj, alpha) {
         if (!sphereSet || !sphereSet.vertCount) return;
         gl.useProgram(sphereProg);
-        gl.uniformMatrix4fv(sphereLoc.uProj, false, projMat);
+        gl.uniformMatrix4fv(sphereLoc.uProj, false, activeProj);
         gl.uniform2f(sphereLoc.uViewport, cssW, cssH);
         gl.uniform2f(sphereLoc.uPointer, pointer.x, pointer.y);
         gl.uniform1f(sphereLoc.uAlpha, alpha);
@@ -2014,6 +2101,8 @@
           sessionProfile.cloudAngle
         );
         gl.uniform1f(sphereLoc.uCloudDensity, sessionProfile.cloudDensity);
+        gl.uniform1f(sphereLoc.uPortalZoom, portalProgress);
+        gl.uniform2f(sphereLoc.uVortexCenter, scene.vortexWorldX, scene.vortexWorldY);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, sphereSet.vbo);
         const stride = 7 * 4;
@@ -2038,16 +2127,18 @@
         gl.drawArrays(gl.TRIANGLES, 0, sphereSet.vertCount);
       }
 
-      function drawGlints(partSet, alpha) {
+      function drawGlints(partSet, activeProj, alpha) {
         if (!partSet || !partSet.count) return;
         gl.useProgram(partProg);
-        gl.uniformMatrix4fv(partLoc.uProj, false, projMat);
+        gl.uniformMatrix4fv(partLoc.uProj, false, activeProj);
         gl.uniform1f(partLoc.uTime, time);
         gl.uniform1f(partLoc.uDpr, dprWebGL);
         gl.uniform2f(partLoc.uPointer, pointer.x, pointer.y);
         gl.uniform1f(partLoc.uAlpha, alpha);
         gl.uniform1f(partLoc.uSafeLeft, 1.0);
         gl.uniform1f(partLoc.uCompact, scene.isCompact ? 1 : 0);
+        gl.uniform1f(partLoc.uPortalZoom, portalProgress);
+        gl.uniform2f(partLoc.uVortexCenter, scene.vortexWorldX, scene.vortexWorldY);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, partSet.vbo);
         const stride = 9 * 4;
@@ -2120,6 +2211,20 @@
         clear();
         if (heroAlpha <= 0.005) return;
 
+        let activeProj = projMat;
+        let camX = 0;
+        let camY = 0;
+        let camZ = CAM_Z;
+        if (portalProgress > 0.0005) {
+          const p = clamp01(portalProgress);
+          const pXY = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          const pZoom = Math.pow(p, 2.4);
+          camX = lerp(0, scene.vortexWorldX, pXY);
+          camY = lerp(0, scene.vortexWorldY, pXY);
+          camZ = lerp(CAM_Z, 0.24, pZoom);
+          activeProj = translateMat4(scene.baseProj, -camX, -camY, -camZ);
+        }
+
         gl.disable(gl.DEPTH_TEST);
         gl.disable(gl.CULL_FACE);
         gl.depthMask(false);
@@ -2130,14 +2235,14 @@
         drawSkyPass(heroAlpha);
 
         // Pass 1: Crisp gold orbital trajectories
-        drawOrbits(scene.orbits, heroAlpha * 0.94);
+        drawOrbits(scene.orbits, activeProj, heroAlpha * 0.94 * (1 - smoothstep(0.65, 0.98, portalProgress)));
 
         // Pass 2: Volumetric 3D liquid-glass ribbons (two-pass back/front culling)
         gl.useProgram(glassProg);
-        gl.uniformMatrix4fv(glassLoc.uProj, false, projMat);
+        gl.uniformMatrix4fv(glassLoc.uProj, false, activeProj);
         gl.uniform1f(glassLoc.uTime, time);
         gl.uniform2f(glassLoc.uPointer, pointer.x, pointer.y);
-        gl.uniform3f(glassLoc.uCamPos, 0, 0, CAM_Z);
+        gl.uniform3f(glassLoc.uCamPos, camX, camY, camZ);
         gl.uniform1f(glassLoc.uSeed, sessionProfile.causticSeed);
         gl.uniform1f(glassLoc.uCompact, scene.isCompact ? 1 : 0);
         gl.uniform3f(
@@ -2153,6 +2258,9 @@
           sessionProfile.cloudAngle
         );
         gl.uniform1f(glassLoc.uCloudDensity, sessionProfile.cloudDensity);
+        gl.uniform1f(glassLoc.uPortalZoom, portalProgress);
+        gl.uniform1f(glassLoc.uPortalHover, portalHover);
+        gl.uniform2f(glassLoc.uVortexCenter, scene.vortexWorldX, scene.vortexWorldY);
 
         // Secondary interwoven glass blade
         gl.enable(gl.CULL_FACE);
@@ -2169,8 +2277,9 @@
         gl.disable(gl.CULL_FACE);
 
         // Pass 3: Solid glossy 3D metallic gold spheres & subtle caustic star glints
-        drawSpheres(scene.spheres, heroAlpha);
-        drawGlints(scene.glints, heroAlpha);
+        const particleFade = 1 - smoothstep(0.62, 0.96, portalProgress);
+        drawSpheres(scene.spheres, activeProj, heroAlpha * particleFade);
+        drawGlints(scene.glints, activeProj, heroAlpha * particleFade);
       }
 
       function dispose() {
@@ -3029,6 +3138,7 @@
     }
 
     function resize() {
+      if (stageSuspended) return;
       width = window.innerWidth;
       height = window.innerHeight;
       const rawDpr = window.devicePixelRatio || 1;
@@ -3040,7 +3150,6 @@
       ctx.setTransform(dpr2d, 0, 0, dpr2d, 0, 0);
       rebuildCachedGradients();
       last2dHeroAlpha = -1;
-      last2dWasEthereal = false;
 
       const heroRect = heroSection ? heroSection.getBoundingClientRect() : { width, height };
       heroW = Math.max(Math.round(heroRect.width), width);
@@ -3055,61 +3164,48 @@
       }
 
       measurePortraitBox();
-      measureScrollBounds();
-      currentScroll = targetScroll;
-      currentScrollY = targetScrollY;
       drawAll();
     }
 
     function drawAll() {
-      if (!width || !height) return;
+      if (stageSuspended || !width || !height) return;
 
-      const p = currentScroll;
-      const heroScrollFrac = clamp01(currentScrollY / Math.max(heroHeight, 1));
-      const heroAlpha = heroScrollFrac >= 1.0 ? 0 : 1 - smoothstep(0.58, 0.98, heroScrollFrac);
-      const etherealAlpha = smoothstep(0.26, 0.88, heroScrollFrac);
-      const renderHero = heroVisible && heroScrollFrac < 1.0 && heroAlpha > 0.005;
-      const keepHeroBuffers = heroNearView || heroScrollFrac < 1.0;
+      const heroAlpha = clamp01(1 - smoothstep(0.74, 1.0, portalProgress));
+      const fgAlpha = heroAlpha * (1 - smoothstep(0.0, 0.52, portalProgress));
+      const renderHero = heroVisible && heroAlpha > 0.005;
 
-      const hasHero2d = heroAlpha > 0.005;
-      const hasEthereal2d = etherealAlpha > 0.01;
-      if (hasEthereal2d) {
-        ctx.clearRect(0, 0, width, height);
-        if (hasHero2d) {
-          drawHeroAtmosphere(heroAlpha);
-          if (!webglBack) draw2DFallbackHero(heroAlpha);
-        }
-        drawEtherealGlassContinuum(p, etherealAlpha);
-        last2dHeroAlpha = heroAlpha;
-        last2dWasEthereal = true;
-      } else if (hasHero2d) {
-        // On static hero: only repaint 2D backdrop when heroAlpha changes (skip redundant idle repaints)
-        if (last2dWasEthereal || Math.abs(heroAlpha - last2dHeroAlpha) > 0.002) {
+      if (heroAlpha > 0.005) {
+        if (Math.abs(heroAlpha - last2dHeroAlpha) > 0.002) {
           ctx.clearRect(0, 0, width, height);
           drawHeroAtmosphere(heroAlpha);
           if (!webglBack) draw2DFallbackHero(heroAlpha);
           last2dHeroAlpha = heroAlpha;
-          last2dWasEthereal = false;
         }
-      } else if (last2dHeroAlpha > 0 || last2dWasEthereal) {
+      } else if (last2dHeroAlpha > 0) {
         ctx.clearRect(0, 0, width, height);
         last2dHeroAlpha = -1;
-        last2dWasEthereal = false;
-      }
-
-      if (keepHeroBuffers) {
-        if (webglBack) webglBack.resume(heroW, heroH, dprWebGL);
-        if (fgEngine) fgEngine.resume(heroW, fgBandH, dprWebGL, heroH);
       }
 
       if (renderHero) {
         if (webglBack) {
+          webglBack.resume(heroW, heroH, dprWebGL);
           webglBack.render(heroAlpha);
           heroBackDrawn = true;
         }
         if (fgEngine) {
-          fgEngine.render(heroAlpha);
-          heroFgDrawn = true;
+          if (fgAlpha > 0.01) {
+            fgEngine.resume(heroW, fgBandH, dprWebGL, heroH);
+            fgEngine.render(fgAlpha);
+            heroFgDrawn = true;
+          } else if (heroFgDrawn) {
+            fgEngine.clear();
+            heroFgDrawn = false;
+          }
+          if (foregroundCanvas) {
+            foregroundCanvas.style.transform = portalProgress > 0.001
+              ? `translate3d(0, ${(portalProgress * 56).toFixed(1)}px, 0)`
+              : '';
+          }
         }
       } else {
         if (heroBackDrawn && webglBack) {
@@ -3120,22 +3216,19 @@
           fgEngine.clear();
           heroFgDrawn = false;
         }
-        if (!keepHeroBuffers) {
-          if (webglBack) webglBack.suspend();
-          if (fgEngine) fgEngine.suspend();
-        }
       }
     }
 
     function tick(now) {
-      if (document.hidden || isReduced()) {
+      if (stageSuspended || document.hidden || isReduced()) {
         rafId = null;
         return;
       }
       const frameNow = now || Date.now();
       const isActive =
         (frameNow - lastActivityMs < 1500) ||
-        Math.abs(targetScrollY - currentScrollY) > 0.5 ||
+        portalProgress > 0.001 ||
+        Math.abs(targetPortalHover - portalHover) > 0.01 ||
         pointer.energy > 0.04;
       const minInterval = isActive ? 30 : 66; // ~33fps interactive, ~15fps idle ambient shimmer
 
@@ -3144,9 +3237,7 @@
         lastDrawMs = frameNow;
         time += 0.01 * dtScale;
 
-        currentScroll += (targetScroll - currentScroll) * Math.min(0.35, 0.095 * dtScale);
-        currentScrollY += (targetScrollY - currentScrollY) * Math.min(0.45, 0.14 * dtScale);
-        scrollVel *= Math.pow(0.88, dtScale);
+        portalHover += (targetPortalHover - portalHover) * Math.min(0.3, 0.14 * dtScale);
 
         const ax = (pointer.tx - pointer.x) * 0.045;
         const ay = (pointer.ty - pointer.y) * 0.045;
@@ -3163,14 +3254,19 @@
     }
 
     function syncLoop() {
+      if (stageSuspended) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        return;
+      }
       if (isReduced()) {
         if (rafId !== null) {
           cancelAnimationFrame(rafId);
           rafId = null;
         }
-        currentScroll = targetScroll;
-        currentScrollY = targetScrollY;
-        scrollVel = 0;
+        portalHover = 0;
         pointer.energy = 0;
         pointer.vx = 0;
         pointer.vy = 0;
@@ -3279,11 +3375,53 @@
       prefersReducedMotion.addEventListener('change', syncLoop);
     }
 
+    function setPortalProgress(p) {
+      portalProgress = clamp01(p);
+      lastActivityMs = performance.now();
+      if (!stageSuspended) {
+        drawAll();
+      }
+    }
+
+    function setPortalHover(hovered) {
+      targetPortalHover = hovered && !isReduced() ? 1 : 0;
+      lastActivityMs = performance.now();
+    }
+
+    function suspendStage() {
+      if (stageSuspended) return;
+      stageSuspended = true;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (webglBack) webglBack.suspend();
+      if (fgEngine) fgEngine.suspend();
+      ctx.clearRect(0, 0, width, height);
+      canvas.width = 1;
+      canvas.height = 1;
+      last2dHeroAlpha = -1;
+      heroBackDrawn = false;
+      heroFgDrawn = false;
+    }
+
+    function resumeStage() {
+      if (!stageSuspended) return;
+      stageSuspended = false;
+      lastActivityMs = performance.now();
+      resize();
+      syncLoop();
+    }
+
     resize();
     syncLoop();
 
     return {
-      refreshBounds: measureScrollBounds,
+      refreshBounds: () => {},
+      setPortalProgress,
+      setPortalHover,
+      suspendStage,
+      resumeStage,
     };
   };
 })();

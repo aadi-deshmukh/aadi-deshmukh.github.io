@@ -137,6 +137,46 @@
     }
   }
 
+  function renderWorkContent(work) {
+    const frag = document.createDocumentFragment();
+    const abstractText = (work.abstract || '').trim();
+    if (abstractText) {
+      frag.append(createEl('h2', '', 'Abstract'));
+      frag.append(createEl('p', '', abstractText));
+    }
+    if (Array.isArray(work.body) && work.body.length > 0) {
+      frag.append(renderBlocks(work.body));
+    } else if (!abstractText) {
+      frag.append(createEl('p', '', work.summary || ''));
+    }
+
+    const actionLinks = [];
+    if (work.documentUrl && work.documentUrl.trim()) {
+      actionLinks.push({ label: 'Read Document / PDF', url: work.documentUrl.trim() });
+    }
+    if (Array.isArray(work.links)) {
+      work.links.forEach(l => {
+        if (l && l.url) actionLinks.push(l);
+      });
+    }
+    if (actionLinks.length > 0) {
+      const box = createEl('aside', 'article-callout');
+      box.append(createEl('div', 'article-callout-label', 'Documents & Links'));
+      const row = createEl('div', 'drawer-links');
+      actionLinks.forEach(link => {
+        const a = createEl('a', 'drawer-link-pill');
+        a.href = link.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `${link.label} ↗`;
+        row.append(a);
+      });
+      box.append(row);
+      frag.append(box);
+    }
+    return frag;
+  }
+
   async function init() {
     window.addEventListener('scroll', updateReadingProgress, { passive: true });
     window.addEventListener('resize', updateReadingProgress, { passive: true });
@@ -152,29 +192,26 @@
       renderFooter(data.profile);
 
       const params = new URLSearchParams(window.location.search);
-      const slug = params.get('slug');
-      const writing = Array.isArray(data.writing) ? data.writing : [];
-      const article =
-        writing.find(w => w.slug === slug && w.readable) ||
-        writing.find(w => w.readable) ||
-        writing[0];
+      const idOrSlug = params.get('id') || params.get('slug');
+      const works = Array.isArray(data.works) ? data.works : [];
+      const work = works.find(w => w.id === idOrSlug || w.slug === idOrSlug) || works[0];
 
-      if (!article) {
-        throw new Error('No readable article found in content.json');
+      if (!work) {
+        throw new Error('No work entry found in content.json');
       }
 
-      document.title = `${article.title} — Aaditya Deshmukh`;
-      if (els.type) els.type.textContent = article.type || 'Note';
-      if (els.date) els.date.textContent = article.date || '';
-      if (els.readtime) els.readtime.textContent = article.readTime || article.status || '';
-      if (els.title) els.title.textContent = article.title || '';
-      if (els.subtitle) els.subtitle.textContent = article.subtitle || article.excerpt || '';
+      document.title = `${work.title} — Aaditya Deshmukh`;
+      if (els.type) els.type.textContent = work.category || 'Research';
+      if (els.date) els.date.textContent = work.year || '';
+      if (els.readtime) els.readtime.textContent = work.venue || work.sublabel || '';
+      if (els.title) els.title.textContent = work.title || '';
+      if (els.subtitle) els.subtitle.textContent = work.summary || '';
       if (els.tags) {
-        const tagEls = (article.tags || []).map(tag => createEl('span', 'mono-tag', tag));
+        const tagEls = (work.tags || []).map(tag => createEl('span', 'mono-tag', tag));
         els.tags.replaceChildren(...tagEls);
       }
       if (els.content) {
-        els.content.replaceChildren(renderBlocks(article.body));
+        els.content.replaceChildren(renderWorkContent(work));
       }
 
       updateReadingProgress();
@@ -182,9 +219,9 @@
       if (els.errorBox) {
         els.errorBox.hidden = false;
         els.errorBox.textContent =
-          'Unable to load article content. Please serve this site over HTTP (for example, python3 -m http.server).';
+          'Unable to load folio content. Please serve this site over HTTP (for example, python3 -m http.server).';
       }
-      console.error('Failed to load article:', err);
+      console.error('Failed to load folio:', err);
     }
   }
 

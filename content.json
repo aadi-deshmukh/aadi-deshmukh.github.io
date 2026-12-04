@@ -1,14 +1,15 @@
 {
   "profile": {
     "name": "Aaditya Deshmukh",
+    "title": "Physics, Scientific ML, Quantum Computing & AI Safety",
+    "tagline": "Physics, Scientific ML & AI Safety",
     "location": "London, UK",
-    "status": "Independent AI Safety Research · Open to Collaborations",
-    "tagline": "Dynamical Systems, Mechanistic Interpretability & Multi-Agent Control",
+    "status": "London · Independent AI Safety Research",
+    "bio": "Oxford MPhys (First, Distinction) physicist based in London exploring scientific machine learning, nonlinear dynamical systems, quantum computing, and technical AI safety.",
     "emailParts": ["aadityak", "deshmukh", "googlemail", "com"],
     "links": [
       { "label": "GitHub", "url": "https://github.com/aadi-deshmukh" },
-      { "label": "LinkedIn", "url": "https://www.linkedin.com/in/aadityadeshmukh" },
-      { "label": "LessWrong", "url": "https://www.lesswrong.com/" }
+      { "label": "LinkedIn", "url": "https://www.linkedin.com/in/aadityadeshmukh" }
     ]
   },
   "hero": {
@@ -16,234 +17,119 @@
     "headlineMain": "Exploring the frontiers of science,",
     "headlineAccent": "and what comes next.",
     "lead": "Physics, AI, Quantum, and beyond — a journey through ideas, research, and the pursuit of deeper understanding.",
-    "ctaLabel": "Explore",
-    "scrollCue": "Scroll to explore",
+    "ctaLabel": "Enter",
     "portraitAlt": "Portrait of Aaditya Deshmukh in a navy collared jacket over an off-white quarter-zip at Christ Church, Oxford",
     "portraitCaption": "London · Oxford MPhys"
   },
-  "overview": {
-    "headline": "Applying computational physics and game theory to understand and control frontier AI systems.",
-    "paragraphs": [
-      "I am an independent researcher based in London working on empirical technical AI safety—specifically mechanistic interpretability through a dynamical-systems lens and game-theoretic multi-agent control.",
-      "I recently graduated with a First-Class MPhys (Distinction) from the University of Oxford (Christ Church), where my thesis developed Physics-Informed Neural Networks (PINNs) and Fourier Neural Operators (FNOs) for nonlinear PDEs. Prior to focusing full-time on frontier AI safety via ARENA and BlueDot Impact, I worked on quantitative trading at Optiver, fault-tolerant quantum error correction at Universal Quantum, and trapped-ion modeling at the National Quantum Computing Centre (NQCC)."
-    ],
-    "pillars": [
-      {
-        "number": "01",
-        "title": "Dynamical & Spectral Interpretability",
-        "summary": "Treating layer-wise residual stream activations as trajectories in state space—measuring phase transitions, Jacobian spectra, and representation drift across fine-tuning and unlearning."
-      },
-      {
-        "number": "02",
-        "title": "Multi-Agent Control & Auditing",
-        "summary": "Designing adversarial stress-tests and randomized spot-checking protocols to detect covert collusion and non-compositional failures in interacting LLM agents."
-      }
-    ]
-  },
-  "landscape": [
+  "works": [
     {
-      "index": "I",
-      "id": "research",
-      "kicker": "Empirical Inquiry",
-      "title": "Research",
-      "summary": "Investigating internal representation stability, spectral neural operators, and control protocols for frontier models.",
-      "cta": "Enter Research",
-      "target": "#research"
-    },
-    {
-      "index": "II",
-      "id": "projects",
-      "kicker": "Engineering & Systems",
-      "title": "Projects",
-      "summary": "Fault-tolerant quantum error correction pipelines, trapped-ion simulation, and hackathon-winning architectures.",
-      "cta": "View Systems",
-      "target": "#projects"
-    },
-    {
-      "index": "III",
-      "id": "writing",
-      "kicker": "Essays & Technical Notes",
-      "title": "Ideas & Writing",
-      "summary": "Working notes on dynamical interpretability, multi-agent control, and lessons from physics and markets.",
-      "cta": "Read Publication Shelf",
-      "target": "#writing"
-    },
-    {
-      "index": "IV",
-      "id": "about",
-      "kicker": "Trajectory & Ethos",
-      "title": "Background",
-      "summary": "From Christ Church physics and quantum hardware to Optiver trading floors and technical AI safety in London.",
-      "cta": "Read Background",
-      "target": "#about"
-    }
-  ],
-  "research": [
-    {
-      "date": "Dec 2026",
-      "venue": "Working Paper · LessWrong & GitHub",
-      "status": "In Progress",
-      "title": "Empirical Study on Frontier AI Safety & Representation Dynamics",
-      "summary": "Investigating internal representation stability and adversarial control protocols on open-weight and frontier models. Reproducible code and write-up releasing shortly.",
-      "abstract": "Full abstract and experimental results will appear here upon publication, alongside direct links to the LessWrong post, weights/activations analysis notebooks, and reproducible evaluation harness.",
-      "tags": ["AI Safety", "Empirical", "Control"],
-      "links": []
-    },
-    {
-      "date": "2026",
-      "venue": "University of Oxford · MPhys Thesis",
-      "status": "Distinction",
-      "title": "Neural Operators & Physics-Informed Surrogates for Nonlinear Micromagnetics",
-      "summary": "Benchmarked Fourier Neural Operators (FNOs) and PINNs for accelerating high-dimensional nonlinear PDE evolution while preserving physical conservation invariants.",
-      "abstract": "Explored spectral neural operator architectures against physics-informed loss constraints for solving coupled nonlinear partial differential equations, analyzing generalization across stiff dynamical regimes and long-horizon rollout stability.",
-      "tags": ["Fourier Neural Operators", "PINNs", "Dynamical Systems"],
-      "links": []
-    }
-  ],
-  "projects": [
-    {
+      "id": "mphys-thesis-neural-operators",
+      "title": "MPhys Thesis — Neural Operators & Data-Driven Architectures for Non-Linear PDEs",
+      "category": "Research",
+      "sublabel": "Thesis",
       "year": "2026",
-      "category": "Quantum Computing",
-      "title": "2026 UK Quantum Hackathon — Winning Architecture",
-      "summary": "Designed and implemented the winning quantum algorithm and error-mitigation pipeline under competition constraints.",
-      "tags": ["Quantum Algorithms", "Python", "1st Place"],
+      "venue": "University of Oxford · Christ Church",
+      "status": "Featured",
+      "motif": "aero-pde",
+      "summary": "Benchmarking Fourier Neural Operators and data-driven surrogate architectures for nonlinear partial differential equations while preserving physical structure and long-horizon stability.",
+      "tags": ["Neural Operators", "Non-Linear PDEs", "Scientific ML", "Oxford MPhys"],
+      "abstract": "",
+      "documentUrl": "",
+      "body": [],
       "links": []
     },
     {
+      "id": "uk-quantum-hackathon-2026",
+      "title": "2026 UK Quantum Hackathon — Winning Project",
+      "category": "Projects",
+      "sublabel": "1st Place",
       "year": "2026",
-      "category": "Quantitative Systems",
-      "title": "Fault-Tolerant QEC & Trapped-Ion Simulation Pipelines",
-      "summary": "Built high-throughput quantum error correction syndrome decoding and hardware noise models across Universal Quantum and NQCC.",
-      "tags": ["Stim", "PyMatching", "Scientific Computing"],
+      "venue": "UK Quantum Hackathon",
+      "status": "Winner",
+      "motif": "quantum-bifurcation",
+      "summary": "Designed and implemented the winning quantum algorithm and error-mitigation pipeline under live competition hardware and runtime constraints.",
+      "tags": ["Quantum Computing", "Quantum Algorithms", "1st Place"],
+      "abstract": "",
+      "documentUrl": "",
+      "body": [],
       "links": []
-    }
-  ],
-  "writing": [
-    {
-      "slug": "dynamical-ai-safety",
-      "type": "Working Note",
-      "status": "Readable Preview",
-      "date": "Dec 2026",
-      "readTime": "5 min read",
-      "spineTone": "navy",
-      "title": "Why Dynamical Systems for Frontier AI Safety?",
-      "subtitle": "From static circuit snapshots to residual-stream trajectories, Jacobian spectra, and structural stability.",
-      "excerpt": "Most mechanistic interpretability inspects individual layers or static features in isolation. Viewing forward passes and fine-tuning updates as trajectories in state space reveals stability properties that single-layer probes miss.",
-      "tags": ["AI Safety", "Dynamical Systems", "Interpretability"],
-      "readable": true,
-      "body": [
-        {
-          "type": "paragraph",
-          "text": "When physicists study a complex system—whether a turbulent boundary layer, a nonlinear micromagnetic lattice, or a coupled oscillator—they rarely begin by cataloging every instantaneous configuration in isolation. Instead, they ask how states evolve under repeated transformation: which directions contract, which directions amplify small perturbations, and where phase transitions reorganize the geometry of trajectories."
-        },
-        {
-          "type": "paragraph",
-          "text": "Transformer residual streams invite the same perspective. Rather than treating layer l as a disconnected feature dictionary, we can treat the sequence of hidden states across depth as a discrete-time dynamical flow shaped by attention and MLP vector fields."
-        },
-        {
-          "type": "heading",
-          "text": "State-Space Stability Across Fine-Tuning and Unlearning"
-        },
-        {
-          "type": "math",
-          "label": "Eq. 1",
-          "expression": "h_{l+1} = h_l + F_l(h_l; θ)   ⇒   J_l = I + ∂F_l / ∂h_l",
-          "caption": "Layer-wise residual evolution and its local Jacobian, governing perturbation growth and spectral drift."
-        },
-        {
-          "type": "paragraph",
-          "text": "When a model undergoes safety fine-tuning, RLHF, or unlearning, surface evaluations often report sharp capability shifts while underlying circuits remain structurally intact. Tracking the singular spectrum of local Jacobians and representation drift across depth helps distinguish genuine basin reorganization from fragile surface suppression."
-        },
-        {
-          "type": "figure",
-          "label": "Fig. 01 · Conceptual Note",
-          "caption": "An interactive phase-space and Fourier wave-field apparatus on the homepage (Research section) illustrates how coupled nonlinear vector fields respond to local perturbations—analogous to probing sensitivity manifolds in state space."
-        },
-        {
-          "type": "heading",
-          "text": "Connecting Interpretability with Multi-Agent Control"
-        },
-        {
-          "type": "paragraph",
-          "text": "The same structural lens extends naturally to interacting AI agents. In quantitative trading, small structural asymmetries in how agents respond to shared signals can produce emergent correlation or non-compositional instabilities. Multi-agent control protocols—such as randomized auditing and adversarial stress-testing—benefit from modeling agent policies as coupled dynamical systems rather than independent black boxes."
-        },
-        {
-          "type": "callout",
-          "label": "Status",
-          "text": "This working note serves as the architectural foundation for upcoming empirical write-ups and reproducible notebooks releasing on LessWrong and GitHub."
-        }
-      ]
     },
     {
-      "slug": "spectral-residual-trajectories",
-      "type": "Research Perspective",
-      "status": "In Progress",
-      "date": "Forthcoming",
-      "readTime": "Working Draft",
-      "spineTone": "gold",
-      "title": "Jacobian Spectra & Representation Drift Under Unlearning",
-      "subtitle": "Measuring whether safety interventions reshape attractors or merely mask trajectories.",
-      "excerpt": "Empirical experiments testing spectral stability invariants across open-weight transformer checkpoints before and after targeted unlearning.",
-      "tags": ["Interpretability", "Empirical", "Spectra"],
-      "readable": false
+      "id": "fault-tolerant-qec",
+      "title": "Fault-Tolerant Quantum Error Correction",
+      "category": "Research",
+      "sublabel": "Universal Quantum",
+      "year": "2026",
+      "venue": "Universal Quantum",
+      "status": "",
+      "motif": "qec-lattice",
+      "summary": "Fault-tolerant quantum error correction simulation and syndrome decoding architectures for scalable logical qubit architectures at Universal Quantum.",
+      "tags": ["Quantum Error Correction", "Stabilizer Codes", "Decoding"],
+      "abstract": "",
+      "documentUrl": "",
+      "body": [],
+      "links": []
     },
     {
-      "slug": "multi-agent-control-auditing",
-      "type": "Technical Note",
-      "status": "In Progress",
-      "date": "Forthcoming",
-      "readTime": "Working Draft",
-      "spineTone": "iris",
-      "title": "Randomized Auditing for Covert Collusion in LLM Teams",
-      "subtitle": "Game-theoretic spot-checking under asymmetric information and budget constraints.",
-      "excerpt": "Translating market microstructure surveillance and equilibrium auditing into practical evaluation harnesses for interacting language-model agents.",
-      "tags": ["Control", "Game Theory", "Multi-Agent"],
-      "readable": false
+      "id": "trapped-ions-hardware",
+      "title": "Trapped Ions Hardware",
+      "category": "Research",
+      "sublabel": "NQCC",
+      "year": "2026",
+      "venue": "National Quantum Computing Centre (NQCC)",
+      "status": "",
+      "motif": "trapped-ions",
+      "summary": "Physical noise modeling, motional-mode dynamics, and hardware characterization for trapped-ion quantum processors at the National Quantum Computing Centre.",
+      "tags": ["Trapped Ions", "Quantum Hardware", "Device Physics"],
+      "abstract": "",
+      "documentUrl": "",
+      "body": [],
+      "links": []
     }
   ],
   "about": {
-    "kicker": "Personal Identity & Orientation",
-    "headline": "Precision from physics, urgency from AI safety, and curiosity across disciplines.",
-    "coordinates": ["Oxford", "Amsterdam", "London"],
-    "orientations": [
+    "kicker": "Identity & Orientation",
+    "headline": "From first-principles physics to scientific machine learning, quantum systems, and technical AI safety.",
+    "statement": "I am a physicist based in London with an MPhys (First Class, Distinction) from Christ Church, University of Oxford. My work spans scientific machine learning for nonlinear partial differential equations, quantum computing hardware and error correction, and empirical technical AI safety.",
+    "coordinates": ["Oxford", "London"],
+    "focusAreas": [
       {
-        "label": "First-Principles Rigour",
-        "detail": "Grounded in Oxford theoretical & computational physics—seeking invariant structure beneath surface complexity."
+        "label": "Scientific ML & Dynamical Systems",
+        "detail": "Operator learning, spectral structure, and physics-informed architectures for nonlinear PDEs and high-dimensional state spaces."
       },
       {
-        "label": "Empirical Calibration",
-        "detail": "Honed on Optiver's quantitative trading floor—testing hypotheses quickly against noisy, adversarial reality."
+        "label": "Quantum Systems & Hardware",
+        "detail": "Fault-tolerant quantum error correction decoding and trapped-ion device modeling across Universal Quantum and the NQCC."
       },
       {
-        "label": "Constructive Safety",
-        "detail": "Dedicated to building measurable, reproducible mechanisms for understanding and steering frontier AI systems."
+        "label": "Technical AI Safety",
+        "detail": "Mechanistic interpretability, representation dynamics, and rigorous evaluation harnesses through ARENA and BlueDot Impact."
+      }
+    ],
+    "credentials": [
+      {
+        "domain": "Education",
+        "role": "University of Oxford · Christ Church",
+        "detail": "MPhys Physics — First Class (Distinction)",
+        "notes": "President, Oxford University Physics Society."
+      },
+      {
+        "domain": "AI Safety",
+        "role": "ARENA & BlueDot Impact",
+        "detail": "Technical AI Safety & Alignment Intensive",
+        "notes": "Mechanistic interpretability, transformer internals, and safety evaluations."
+      },
+      {
+        "domain": "Quantum",
+        "role": "Universal Quantum & NQCC",
+        "detail": "Quantum Computing Research Internships",
+        "notes": "Fault-tolerant QEC simulation and trapped-ion hardware modeling; Winner, 2026 UK Quantum Hackathon."
       }
     ]
   },
-  "background": [
-    {
-      "domain": "AI Safety",
-      "role": "ARENA & BlueDot Impact",
-      "detail": "Technical AI Safety & Alignment Intensive (2026)",
-      "notes": "Completed hands-on mechanistic interpretability, transformer internals, RLHF, and evaluations engineering."
-    },
-    {
-      "domain": "Quant Finance",
-      "role": "Optiver · Amsterdam",
-      "detail": "Quantitative Trading Intern",
-      "notes": "Applied game-theoretic decision modeling, market microstructure analysis, and rapid empirical hypothesis testing."
-    },
-    {
-      "domain": "Quantum",
-      "role": "Universal Quantum & NQCC",
-      "detail": "Quantum Computing Research Internships",
-      "notes": "Fault-tolerant QEC simulation and trapped-ion device modeling; Winner, 2026 UK Quantum Hackathon."
-    },
-    {
-      "domain": "Education",
-      "role": "University of Oxford · Christ Church",
-      "detail": "MPhys Physics — First Class (Distinction)",
-      "notes": "President, Oxford University Physics Society."
-    }
-  ]
+  "contact": {
+    "kicker": "Direct Correspondence",
+    "headline": "Correspondence & Profiles",
+    "note": "Always glad to connect on technical AI safety, scientific machine learning, dynamical systems, and quantum computing."
+  }
 }

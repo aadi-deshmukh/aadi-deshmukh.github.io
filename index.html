@@ -3,60 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aaditya Deshmukh — AI Safety &amp; Dynamical Systems</title>
-  <meta name="description" content="Aaditya Deshmukh — Oxford MPhys (First, Distinction) researching technical AI safety, mechanistic interpretability, and multi-agent control in London." />
+  <title>Aaditya Deshmukh — Physics, Scientific ML &amp; AI Safety</title>
+  <meta name="description" content="Aaditya Deshmukh — Oxford MPhys (First, Distinction) physicist exploring scientific machine learning, dynamical systems, quantum computing, and technical AI safety in London." />
   <link rel="icon" type="image/png" href="./assets/favicon-star.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/main.css" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin />
   <script src="./js/continuum.js" defer></script>
+  <script src="./js/gallery.js" defer></script>
   <script src="./js/app.js" defer></script>
 </head>
-<body>
+<body data-stage="entrance">
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- Continuous scroll-evolving sculptural background canvas -->
+  <!-- Stage 1 Hero Atmosphere & Fallback Canvas -->
   <canvas id="continuum-canvas" class="continuum-canvas" aria-hidden="true"></canvas>
 
+  <!-- Optical Portal Bloom Layer -->
+  <div id="portal-bloom" class="portal-bloom" aria-hidden="true"></div>
+
+  <!-- Minimal Entrance & Gallery Signature Header (CAD Star + Unified Top-Left Back Pill) -->
   <header class="site-header" id="site-header">
     <div class="header-inner">
-      <a href="#home" class="brand-mark" aria-label="Aaditya Deshmukh — Home">
+      <button
+        type="button"
+        id="sanctuary-back-btn"
+        class="sanctuary-back-btn"
+        aria-label="Return to Home"
+      >
+        <span class="sanctuary-back-arrow" aria-hidden="true">&larr;</span>
+        <span id="sanctuary-back-label" class="sanctuary-back-label">Home</span>
+      </button>
+
+      <a href="#home" id="brand-home-btn" class="brand-mark" aria-label="Aaditya Deshmukh — Return to Entrance">
         <picture>
           <source srcset="./assets/star-mark.webp" type="image/webp" />
           <img src="./assets/star-mark.png" alt="Aaditya Deshmukh AD monogram star" width="66" height="66" decoding="async" />
         </picture>
       </a>
-
-      <nav class="primary-nav" id="primary-nav" aria-label="Primary sections">
-        <a class="nav-link is-active" href="#home" data-nav="home">Home</a>
-        <a class="nav-link" href="#research" data-nav="research">Research</a>
-        <a class="nav-link" href="#projects" data-nav="projects">Projects</a>
-        <a class="nav-link" href="#writing" data-nav="writing">Writing</a>
-        <a class="nav-link" href="#about" data-nav="about">About</a>
-        <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
-      </nav>
-
-      <div class="header-actions">
-        <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
-          <span class="menu-line" aria-hidden="true"></span>
-          <span class="menu-line" aria-hidden="true"></span>
-        </button>
-      </div>
-    </div>
-    <div class="header-hairline" aria-hidden="true"></div>
-
-    <!-- Mobile Navigation Drawer -->
-    <div id="mobile-drawer" class="mobile-drawer" hidden>
-      <nav class="mobile-nav-list" aria-label="Mobile sections">
-        <a class="mobile-nav-link" href="#home" data-nav="home">Home</a>
-        <a class="mobile-nav-link" href="#research" data-nav="research">Research</a>
-        <a class="mobile-nav-link" href="#projects" data-nav="projects">Projects</a>
-        <a class="mobile-nav-link" href="#writing" data-nav="writing">Writing</a>
-        <a class="mobile-nav-link" href="#about" data-nav="about">About</a>
-      </nav>
     </div>
   </header>
 
@@ -64,8 +52,8 @@
     <noscript>
       <div class="container">
         <div class="noscript-banner" role="status">
-          <strong>JavaScript is required to load profile data.</strong>
-          This static site loads research, projects, writing, and background entries dynamically from <code>content.json</code>.
+          <strong>JavaScript is required to load profile data and enter the exhibition space.</strong>
+          This static site loads works and profile entries dynamically from <code>content.json</code>.
           Contact: <code>aadityak (dot) deshmukh (at) googlemail (dot) com</code>.
         </div>
       </div>
@@ -76,11 +64,19 @@
     </div>
 
     <!-- ===================================================================
-         HERO — Luminous Editorial Opening & Portrait Stage
+         STAGE 1 — THE ENTRANCE (100svh, Zero Scroll, Optical Glass Portal)
          =================================================================== -->
-    <section id="home" class="hero-section" aria-labelledby="hero-heading">
+    <section id="entrance-stage" class="hero-section entrance-stage" aria-labelledby="hero-heading">
       <!-- Dedicated WebGL 3D twisted optical glass swirl (behind portrait & copy) -->
       <canvas id="hero-webgl-canvas" class="hero-webgl-canvas" aria-hidden="true"></canvas>
+
+      <!-- Interactive luminous glass vortex ring trigger (invisible hit-area) -->
+      <button
+        type="button"
+        id="vortex-portal-trigger"
+        class="vortex-portal-trigger"
+        aria-label="Enter the exhibition space through the glass portal"
+      ></button>
 
       <div class="container hero-grid">
         <div class="hero-copy">
@@ -97,20 +93,10 @@
           <p id="hero-lead" class="hero-lead"></p>
 
           <div class="hero-cta-row">
-            <a href="#landscape" class="explore-cta" id="hero-cta">
-              <span id="hero-cta-label">Explore</span>
+            <button type="button" class="explore-cta" id="enter-portal-btn">
+              <span id="hero-cta-label">Enter</span>
               <span class="cta-arrow" aria-hidden="true">&rarr;</span>
-            </a>
-          </div>
-
-          <div class="hero-scroll-cue">
-            <a href="#transition" class="scroll-cue-link" aria-label="Scroll to explore intellectual landscape">
-              <span id="hero-scroll-cue" class="scroll-cue-text">Scroll to explore</span>
-              <span class="scroll-mouse" aria-hidden="true">
-                <span class="scroll-wheel"></span>
-              </span>
-              <span class="scroll-stem" aria-hidden="true"></span>
-            </a>
+            </button>
           </div>
         </div>
 
@@ -125,7 +111,7 @@
               <img
                 id="hero-portrait-img"
                 src="./assets/portrait-full-1200.png"
-                alt="Portrait of Aaditya Deshmukh in a navy collared jacket over an off-white quarter-zip"
+                alt="Portrait of Aaditya Deshmukh in a navy collared jacket over an off-white quarter-zip at Christ Church, Oxford"
                 width="1200"
                 height="1294"
                 fetchpriority="high"
@@ -144,201 +130,171 @@
     </section>
 
     <!-- ===================================================================
-         STAGE A — Continuous Transition Bridge
+         STAGE 2 — INTERACTIVE ARCHITECTURAL SANCTUARY
          =================================================================== -->
-    <section id="transition" class="transition-bridge" aria-labelledby="thesis-headline">
-      <div class="container bridge-inner" data-reveal>
-        <div class="bridge-marker" aria-hidden="true">
-          <span class="bridge-line"></span>
-          <picture class="bridge-star">
-            <source srcset="./assets/star-mark.webp" type="image/webp" />
-            <img src="./assets/star-mark.png" alt="" width="24" height="24" loading="lazy" decoding="async" />
-          </picture>
-          <span class="bridge-line"></span>
+    <section
+      id="exhibition-space"
+      class="exhibition-space"
+      aria-label="Interactive Architectural Sanctuary"
+      hidden
+      aria-hidden="true"
+      tabindex="-1"
+    >
+      <canvas id="pavilion-canvas" class="pavilion-canvas" aria-label="Interactive 3D Architectural Sanctuary"></canvas>
+
+      <div id="pavilion-fallback" class="pavilion-fallback" hidden role="status">
+        <div class="pavilion-fallback-card">
+          <span class="zone-kicker">ARCHITECTURAL SANCTUARY</span>
+          <h2>3D WebGL Renderer Unavailable</h2>
+          <p>Your browser environment could not initialize a 3D WebGL context. Use the top-left Home mark or reload in a WebGL-enabled browser.</p>
         </div>
-
-        <p class="bridge-kicker">THESIS &amp; APPROACH</p>
-        <h2 id="thesis-headline" class="bridge-headline"></h2>
-        <div id="overview-paragraphs" class="bridge-prose"></div>
       </div>
-    </section>
 
-    <!-- ===================================================================
-         STAGE B — Asymmetric Intellectual Landscape
-         =================================================================== -->
-    <section id="landscape" class="section-band landscape-section" aria-labelledby="landscape-heading">
-      <div class="container">
-        <header class="section-header" data-reveal>
-          <div class="section-kicker-row">
-            <span class="section-index">01</span>
-            <span class="section-kicker">INTELLECTUAL LANDSCAPE</span>
-            <span class="section-rule" aria-hidden="true"></span>
-          </div>
-          <h2 id="landscape-heading" class="section-title">Four entry points into the work.</h2>
-        </header>
-
-        <div id="landscape-grid" class="landscape-grid"></div>
+      <!-- Overview Floating Projected Station Labels -->
+      <div id="station-labels" class="pavilion-overlay-layer station-labels">
+        <button type="button" class="station-label-pill" data-station="works">
+          <span class="station-label-dot" aria-hidden="true"></span>
+          <span>Works</span>
+        </button>
+        <button type="button" class="station-label-pill" data-station="about">
+          <span class="station-label-dot" aria-hidden="true"></span>
+          <span>About</span>
+        </button>
+        <button type="button" class="station-label-pill" data-station="contact">
+          <span class="station-label-dot" aria-hidden="true"></span>
+          <span>Contact</span>
+        </button>
       </div>
-    </section>
 
-    <!-- ===================================================================
-         STAGE C.1 — Research Pillars & Monograph Ledger
-         =================================================================== -->
-    <section id="research" class="section-band research-section" aria-labelledby="research-heading">
-      <div class="container">
-        <header class="section-header" data-reveal>
-          <div class="section-kicker-row">
-            <span class="section-index">02</span>
-            <span class="section-kicker">RESEARCH &amp; INQUIRY</span>
-            <span class="section-rule" aria-hidden="true"></span>
-          </div>
-          <div class="section-header-split">
-            <h2 id="research-heading" class="section-title">Empirical safety, spectral dynamics &amp; control.</h2>
-            <p class="section-subtitle">Foundational research directions and working papers. Select an entry below to expand its abstract.</p>
-          </div>
-        </header>
-
-        <!-- Research Pillars -->
-        <div class="research-pillars-band" data-reveal>
-          <div id="overview-pillars" class="pillars-grid"></div>
-        </div>
-
-        <div class="research-ledger-head" data-reveal>
-          <span class="ledger-label">WORKING PAPERS &amp; THESIS</span>
-          <div id="research-filter-bar" class="filter-bar" role="group" aria-label="Filter research by tag"></div>
-        </div>
-
-        <ol id="research-list" class="research-list"></ol>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         STAGE C.2 — Projects & Engineering Dossiers
-         =================================================================== -->
-    <section id="projects" class="section-band projects-section" aria-labelledby="projects-heading">
-      <div class="container">
-        <header class="section-header" data-reveal>
-          <div class="section-kicker-row">
-            <span class="section-index">03</span>
-            <span class="section-kicker">PROJECTS &amp; ENGINEERING</span>
-            <span class="section-rule" aria-hidden="true"></span>
-          </div>
-          <div class="section-header-split">
-            <h2 id="projects-heading" class="section-title">Selected systems &amp; implementations.</h2>
-            <p class="section-subtitle">Quantitative simulation, error-correction decoding, and competition architectures.</p>
-          </div>
-        </header>
-
-        <div id="projects-dossier" class="projects-dossier"></div>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         STAGE D — Ideas & Writing (Publication Shelf)
-         =================================================================== -->
-    <section id="writing" class="section-band writing-section" aria-labelledby="writing-heading">
-      <div class="container writing-layout">
-        <div class="writing-manifesto" data-reveal>
-          <div class="section-kicker-row">
-            <span class="section-index">04</span>
-            <span class="section-kicker">IDEAS &amp; WRITING</span>
-            <span class="section-rule" aria-hidden="true"></span>
-          </div>
-          <h2 id="writing-heading" class="section-title">A developing publication of notes, essays, and technical monographs.</h2>
-          <p class="writing-intro">
-            Long-form essays and working notes live on dedicated reading pages designed for mathematical notation, clean margins, and unhurried reading. Early working notes are available now; additional empirical write-ups are in progress.
-          </p>
-          <div class="writing-meta-note">
-            <span class="meta-dot" aria-hidden="true"></span>
-            <span>Dedicated reading layout &middot; Equations &amp; figures</span>
-          </div>
-        </div>
-
-        <div id="writing-shelf" class="writing-shelf" data-reveal></div>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         STAGE E — Personal Identity & Background Ledger
-         =================================================================== -->
-    <section id="about" class="section-band about-section" aria-labelledby="about-heading">
-      <div class="container">
-        <header class="section-header" data-reveal>
-          <div class="section-kicker-row">
-            <span class="section-index">05</span>
-            <span class="section-kicker" id="about-kicker">PERSONAL IDENTITY &amp; ORIENTATION</span>
-            <span class="section-rule" aria-hidden="true"></span>
-          </div>
-        </header>
-
-        <div class="about-identity-grid">
-          <div class="about-narrative" data-reveal>
-            <h2 id="about-heading" class="about-headline"></h2>
-            <div id="about-orientations" class="about-orientations"></div>
-          </div>
-
-          <aside class="identity-medallion" data-reveal aria-label="Personal emblem and coordinates">
-            <div class="medallion-compass" aria-hidden="true">
-              <span class="compass-ring compass-ring--outer"></span>
-              <span class="compass-ring compass-ring--inner"></span>
-              <span class="compass-axis compass-axis--h"></span>
-              <span class="compass-axis compass-axis--v"></span>
+      <!-- Works Zoomed-In UI -->
+      <div id="works-ui" class="pavilion-station-ui works-ui" hidden>
+        <header class="works-topbar">
+          <div class="works-topbar-row">
+            <div class="works-topbar-title">
+              <h2 id="exhibition-heading" class="works-heading">Works</h2>
             </div>
-            <picture class="medallion-star">
-              <source srcset="./assets/star-mark.webp" type="image/webp" />
-              <img src="./assets/star-mark.png" alt="Bespoke golden eight-pointed CAD star with AD monogram" width="128" height="128" loading="lazy" decoding="async" />
-            </picture>
-            <div id="about-coordinates" class="medallion-coords"></div>
-            <div class="medallion-status">
+          </div>
+        </header>
+
+        <div id="works-placards" class="works-placards-layer"></div>
+
+        <div id="works-mobile-stepper" class="works-mobile-stepper" aria-label="Step through works">
+          <button type="button" id="works-prev-btn" class="stepper-btn" aria-label="Previous work">&larr;</button>
+          <span id="works-mobile-counter" class="stepper-counter">1 / 4</span>
+          <button type="button" id="works-next-btn" class="stepper-btn" aria-label="Next work">&rarr;</button>
+        </div>
+      </div>
+
+      <!-- About Zoomed-In Translucent Architectural Panel -->
+      <div id="about-ui" class="pavilion-station-ui about-ui" hidden>
+        <aside class="about-panel" aria-labelledby="about-heading">
+          <div class="about-panel-top">
+            <div class="zone-kicker-row">
+              <span id="about-kicker" class="zone-kicker">IDENTITY &amp; ORIENTATION</span>
+            </div>
+          </div>
+
+          <h2 id="about-heading" class="about-headline"></h2>
+
+          <div class="about-meta-strip">
+            <div id="about-coordinates" class="dais-coords"></div>
+            <div class="dais-status">
               <span class="status-dot" aria-hidden="true"></span>
               <span id="profile-status">London &middot; Independent AI Safety Research</span>
             </div>
-          </aside>
-        </div>
+          </div>
 
-        <div class="background-ledger-wrap" data-reveal>
-          <div class="ledger-label">TRAJECTORY &amp; EXPERIENCE</div>
-          <dl id="background-list" class="background-list"></dl>
+          <p id="about-statement" class="about-statement"></p>
+
+          <div id="about-focus-list" class="about-focus-list"></div>
+
+          <div class="about-credentials-wrap">
+            <span class="credentials-label">CREDENTIALS &amp; AFFILIATIONS</span>
+            <dl id="about-credentials" class="credentials-list"></dl>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Contact Zoomed-In UI -->
+      <div id="contact-ui" class="pavilion-station-ui contact-ui" hidden>
+        <header class="contact-header-bar">
+          <div class="contact-header-top">
+            <div class="zone-kicker-row">
+              <span id="contact-kicker" class="zone-kicker">DIRECT CORRESPONDENCE</span>
+            </div>
+          </div>
+          <h2 id="contact-heading" class="contact-headline"></h2>
+          <p id="contact-note" class="contact-note"></p>
+        </header>
+
+        <div id="contact-emblem-labels" class="contact-emblem-labels"></div>
+
+        <div id="contact-envelope-actions" class="contact-envelope-actions" hidden>
+          <button type="button" id="contact-copy-email-btn" class="contact-action-pill">Copy Email</button>
+          <button type="button" id="contact-close-email-btn" class="contact-action-pill contact-action-pill--subtle" aria-label="Close email envelope">Close</button>
         </div>
       </div>
+
+      <!-- Confirmation Toast -->
+      <div id="pavilion-toast" class="pavilion-toast" role="status" aria-live="polite" hidden></div>
     </section>
   </main>
 
   <!-- ===================================================================
-       SCRAPER-SAFE CONTACT FOOTER
+       FULL-SCREEN EDITORIAL FOLIO OVERLAY
        =================================================================== -->
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <div class="contact-block">
-        <span class="contact-label">DIRECT CORRESPONDENCE</span>
-        <div class="email-row">
-          <span id="obfuscated-email" class="email-plain">aadityak (dot) deshmukh (at) googlemail (dot) com</span>
-          <button type="button" id="copy-email-btn" class="copy-btn" aria-label="Copy email address to clipboard">
-            <svg class="copy-icon copy-icon--clip" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.35" />
-              <path d="M10.5 5.5V3.75A1.25 1.25 0 0 0 9.25 2.5H3.75A1.25 1.25 0 0 0 2.5 3.75v5.5A1.25 1.25 0 0 0 3.75 10.5H5.5" stroke="currentColor" stroke-width="1.35" />
-            </svg>
-            <svg class="copy-icon copy-icon--check" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M3.25 8.5L6.5 11.75L12.75 4.75" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span class="copy-btn-text">Copy</span>
-          </button>
-        </div>
+  <div
+    id="folio-overlay"
+    class="folio-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="folio-title"
+    hidden
+  >
+    <div id="folio-backdrop" class="folio-backdrop"></div>
+
+    <div class="folio-sheet" id="folio-sheet">
+      <div class="folio-topbar">
+        <div id="folio-meta" class="folio-topbar-meta"></div>
+        <button type="button" id="folio-close-btn" class="folio-close-btn" aria-label="Close editorial folio">
+          <span>Close</span>
+          <span aria-hidden="true">&times;</span>
+        </button>
       </div>
 
-      <div class="footer-meta">
-        <nav id="footer-links" class="footer-links" aria-label="External profiles"></nav>
-        <p class="colophon">
-          <picture class="colophon-star" aria-hidden="true">
-            <source srcset="./assets/star-mark.webp" type="image/webp" />
-            <img src="./assets/star-mark.png" alt="" width="16" height="16" loading="lazy" decoding="async" />
-          </picture>
-          <span id="profile-location">London, UK</span>
-          <span>&middot;</span>
-          <span>Authored Static Edition</span>
-        </p>
+      <div class="folio-scroll-area" id="folio-scroll-area">
+        <div class="folio-header-block">
+          <span id="folio-status-badge" class="status-badge" hidden></span>
+          <h2 id="folio-title" class="folio-overlay-title"></h2>
+          <p id="folio-venue" class="folio-overlay-venue"></p>
+          <p id="folio-summary" class="folio-overlay-summary"></p>
+          <div id="folio-tags" class="tag-row"></div>
+        </div>
+
+        <div class="folio-rule" aria-hidden="true"></div>
+
+        <div id="folio-abstract-wrap" class="folio-abstract-wrap" hidden>
+          <span class="folio-section-label">ABSTRACT</span>
+          <p id="folio-abstract" class="folio-abstract-text"></p>
+        </div>
+
+        <div id="folio-body" class="folio-body-blocks" hidden></div>
+
+        <div id="folio-actions" class="folio-actions-row" hidden></div>
       </div>
+
+      <footer class="folio-footer-nav">
+        <button type="button" id="folio-prev-btn" class="folio-nav-btn">
+          <span aria-hidden="true">&larr;</span>
+          <span>Previous Work</span>
+        </button>
+        <span id="folio-counter" class="folio-counter">1 / 4</span>
+        <button type="button" id="folio-next-btn" class="folio-nav-btn">
+          <span>Next Work</span>
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </footer>
     </div>
-  </footer>
+  </div>
 </body>
 </html>

@@ -8,6 +8,10 @@
   /* Surfaces & Atmosphere */
   --bg-canvas: #FAF8F3;
   --bg-alabaster: #F3EFE6;
+  --stone-light: #FCFBF7;
+  --stone-travertine: #F3EDE0;
+  --stone-edge: #E5DCCB;
+  --arch-recess: #EFE9DC;
   --surface-pure: #FFFFFF;
   --surface-veil: rgba(255, 253, 249, 0.82);
   --surface-veil-strong: rgba(255, 253, 249, 0.94);
