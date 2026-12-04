@@ -241,60 +241,57 @@
   </main>
 
   <!-- ===================================================================
-       FULL-SCREEN EDITORIAL FOLIO OVERLAY
+       TIER 1 — ETHEREAL MAGNIFIED PREVIEW OVERLAY (Sanctuary Works Wing)
        =================================================================== -->
   <div
-    id="folio-overlay"
-    class="folio-overlay"
+    id="work-preview-overlay"
+    class="work-preview-overlay"
     role="dialog"
     aria-modal="true"
-    aria-labelledby="folio-title"
+    aria-labelledby="preview-title"
     hidden
   >
-    <div id="folio-backdrop" class="folio-backdrop"></div>
+    <div id="work-preview-backdrop" class="work-preview-backdrop" aria-label="Return to Works shelf"></div>
 
-    <div class="folio-sheet" id="folio-sheet">
-      <div class="folio-topbar">
-        <div id="folio-meta" class="folio-topbar-meta"></div>
-        <button type="button" id="folio-close-btn" class="folio-close-btn" aria-label="Close editorial folio">
-          <span>Close</span>
+    <aside class="work-preview-card" id="work-preview-card">
+      <div class="preview-topbar">
+        <div id="preview-meta" class="preview-topbar-meta"></div>
+        <button type="button" id="preview-close-btn" class="preview-close-btn" aria-label="Return to Works shelf">
+          <span>Return</span>
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
 
-      <div class="folio-scroll-area" id="folio-scroll-area">
-        <div class="folio-header-block">
-          <span id="folio-status-badge" class="status-badge" hidden></span>
-          <h2 id="folio-title" class="folio-overlay-title"></h2>
-          <p id="folio-venue" class="folio-overlay-venue"></p>
-          <p id="folio-summary" class="folio-overlay-summary"></p>
-          <div id="folio-tags" class="tag-row"></div>
+      <div class="preview-scroll-area" id="preview-scroll-area">
+        <div class="preview-header-block">
+          <span id="preview-status-badge" class="status-badge" hidden></span>
+          <h2 id="preview-title" class="preview-title"></h2>
+          <p id="preview-byline" class="preview-byline"></p>
+          <p id="preview-venue" class="preview-venue"></p>
         </div>
 
-        <div class="folio-rule" aria-hidden="true"></div>
+        <div class="preview-rule" aria-hidden="true"></div>
 
-        <div id="folio-abstract-wrap" class="folio-abstract-wrap" hidden>
-          <span class="folio-section-label">ABSTRACT</span>
-          <p id="folio-abstract" class="folio-abstract-text"></p>
+        <div class="preview-abstract-wrap">
+          <span id="preview-section-label" class="preview-section-label">ABSTRACT</span>
+          <p id="preview-abstract" class="preview-abstract-text"></p>
         </div>
 
-        <div id="folio-body" class="folio-body-blocks" hidden></div>
-
-        <div id="folio-actions" class="folio-actions-row" hidden></div>
+        <div id="preview-tags" class="tag-row"></div>
       </div>
 
-      <footer class="folio-footer-nav">
-        <button type="button" id="folio-prev-btn" class="folio-nav-btn">
-          <span aria-hidden="true">&larr;</span>
-          <span>Previous Work</span>
-        </button>
-        <span id="folio-counter" class="folio-counter">1 / 4</span>
-        <button type="button" id="folio-next-btn" class="folio-nav-btn">
-          <span>Next Work</span>
-          <span aria-hidden="true">&rarr;</span>
-        </button>
+      <footer class="preview-footer">
+        <div class="preview-cta-row">
+          <button type="button" id="preview-read-btn" class="preview-read-cta">
+            <span>Read Full</span>
+            <span class="cta-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
       </footer>
-    </div>
+    </aside>
   </div>
+
+  <!-- Tier 1 -> Tier 2 Luminous Editorial Expansion Curtain -->
+  <div id="editorial-curtain" class="editorial-curtain" aria-hidden="true"></div>
 </body>
 </html>

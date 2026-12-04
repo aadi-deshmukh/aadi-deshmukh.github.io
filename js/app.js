@@ -13,6 +13,9 @@
     continuumController: null,
     galleryController: null,
     transitionRaf: null,
+    previewProgress: 0,
+    previewFallbackRaf: null,
+    isLaunchingArticle: false,
   };
 
   const els = {
@@ -70,25 +73,22 @@
     contactCloseEmailBtn: document.getElementById('contact-close-email-btn'),
     pavilionToast: document.getElementById('pavilion-toast'),
 
-    // Full-Screen Editorial Folio
-    folioOverlay: document.getElementById('folio-overlay'),
-    folioBackdrop: document.getElementById('folio-backdrop'),
-    folioSheet: document.getElementById('folio-sheet'),
-    folioCloseBtn: document.getElementById('folio-close-btn'),
-    folioMeta: document.getElementById('folio-meta'),
-    folioStatusBadge: document.getElementById('folio-status-badge'),
-    folioTitle: document.getElementById('folio-title'),
-    folioVenue: document.getElementById('folio-venue'),
-    folioSummary: document.getElementById('folio-summary'),
-    folioTags: document.getElementById('folio-tags'),
-    folioAbstractWrap: document.getElementById('folio-abstract-wrap'),
-    folioAbstract: document.getElementById('folio-abstract'),
-    folioBody: document.getElementById('folio-body'),
-    folioActions: document.getElementById('folio-actions'),
-    folioPrevBtn: document.getElementById('folio-prev-btn'),
-    folioNextBtn: document.getElementById('folio-next-btn'),
-    folioCounter: document.getElementById('folio-counter'),
-    folioScrollArea: document.getElementById('folio-scroll-area'),
+    // Tier 1 — Ethereal Magnified Work Preview & Tier 2 Curtain
+    previewOverlay: document.getElementById('work-preview-overlay'),
+    previewBackdrop: document.getElementById('work-preview-backdrop'),
+    previewCard: document.getElementById('work-preview-card'),
+    previewCloseBtn: document.getElementById('preview-close-btn'),
+    previewMeta: document.getElementById('preview-meta'),
+    previewStatusBadge: document.getElementById('preview-status-badge'),
+    previewTitle: document.getElementById('preview-title'),
+    previewByline: document.getElementById('preview-byline'),
+    previewVenue: document.getElementById('preview-venue'),
+    previewTags: document.getElementById('preview-tags'),
+    previewSectionLabel: document.getElementById('preview-section-label'),
+    previewAbstract: document.getElementById('preview-abstract'),
+    previewReadBtn: document.getElementById('preview-read-btn'),
+    previewScrollArea: document.getElementById('preview-scroll-area'),
+    editorialCurtain: document.getElementById('editorial-curtain'),
   };
 
   /* ------------------------------------------------------------------------
@@ -336,174 +336,299 @@
   }
 
   /* ------------------------------------------------------------------------
-     Full-Screen Editorial Folio Overlay
+     Tier 1 — Ethereal Magnified Work Preview & Tier 2 Curtain Transition
      ------------------------------------------------------------------------ */
-  function renderFolioBlocks(blocks) {
-    const frag = document.createDocumentFragment();
-    (blocks || []).forEach((block) => {
-      if (block.type === 'paragraph') {
-        frag.append(createEl('p', '', block.text || ''));
-      } else if (block.type === 'heading') {
-        frag.append(createEl('h3', '', block.text || ''));
-      } else if (block.type === 'math') {
-        const box = createEl('div', 'math-block');
-        const head = createEl('div', 'math-header');
-        head.append(createEl('span', '', block.label || 'Equation'));
-        box.append(head, createEl('div', 'math-expression', block.expression || ''));
-        if (block.caption) box.append(createEl('div', 'math-caption', block.caption));
-        frag.append(box);
-      } else if (block.type === 'figure') {
-        const fig = createEl('figure', 'article-figure');
-        fig.append(
-          createEl('div', 'article-figure-label', block.label || 'Figure'),
-          createEl('figcaption', 'article-figure-caption', block.caption || '')
-        );
-        frag.append(fig);
-      } else if (block.type === 'callout') {
-        const callout = createEl('aside', 'article-callout');
-        callout.append(
-          createEl('div', 'article-callout-label', block.label || 'Note'),
-          createEl('p', '', block.text || '')
-        );
-        frag.append(callout);
-      }
-    });
-    return frag;
+  const PREVIEW_DURATION_MS = 520;
+
+  function evalPreviewBezier(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    const cx = 3 * 0.22;
+    const bx = 3 * (0.36 - 0.22) - cx;
+    const ax = 1 - cx - bx;
+    let u = t;
+    for (let i = 0; i < 6; i += 1) {
+      const x = ((ax * u + bx) * u + cx) * u - t;
+      if (Math.abs(x) < 1e-6) break;
+      const dx = (3 * ax * u + 2 * bx) * u + cx;
+      if (Math.abs(dx) < 1e-5) break;
+      u = Math.max(0, Math.min(1, u - x / dx));
+    }
+    const omt = 1 - u;
+    return 1 - omt * omt * omt;
   }
 
-  function populateFolio(work, index, total) {
+  function cancelPreviewFallbackRaf() {
+    if (state.previewFallbackRaf !== null) {
+      cancelAnimationFrame(state.previewFallbackRaf);
+      state.previewFallbackRaf = null;
+    }
+  }
+
+  function applyPreviewDomProgress(val) {
+    const clamped = Math.max(0, Math.min(1, val));
+    state.previewProgress = clamped;
+    const valStr = clamped.toFixed(4);
+    if (els.previewOverlay) {
+      els.previewOverlay.style.setProperty('--preview-p', valStr);
+    }
+    document.documentElement.style.setProperty('--preview-p', valStr);
+  }
+
+  function finalizeWorkPreviewCloseDom() {
+    if (els.previewOverlay) {
+      els.previewOverlay.classList.remove('is-open');
+      els.previewOverlay.hidden = true;
+    }
+    document.body.classList.remove('is-preview-open');
+    if (els.exhibitionSpace) {
+      delete els.exhibitionSpace.dataset.workPreview;
+    }
+    applyPreviewDomProgress(0);
+  }
+
+  function handleWorkPreviewFrame(eased, isOpen, settled) {
+    applyPreviewDomProgress(eased);
+    if (!isOpen && settled) {
+      finalizeWorkPreviewCloseDom();
+    }
+  }
+
+  function runPreviewFallbackTimeline(targetVal) {
+    cancelPreviewFallbackRaf();
+    const fromVal = state.previewProgress;
+    const startMs = performance.now();
+    const step = (now) => {
+      const raw = Math.max(0, Math.min(1, (now - startMs) / PREVIEW_DURATION_MS));
+      const curve = evalPreviewBezier(raw);
+      const val = raw >= 1 ? targetVal : fromVal + (targetVal - fromVal) * curve;
+      handleWorkPreviewFrame(val, targetVal > 0.5, raw >= 1);
+      if (raw < 1) {
+        state.previewFallbackRaf = requestAnimationFrame(step);
+      } else {
+        state.previewFallbackRaf = null;
+      }
+    };
+    state.previewFallbackRaf = requestAnimationFrame(step);
+  }
+
+  function populateWorkPreview(work) {
     state.activeWorkId = work.id;
     const catText = work.sublabel ? `${work.category} · ${work.sublabel}` : (work.category || 'Work');
-    if (els.folioMeta) els.folioMeta.textContent = `${catText} · ${work.year || ''}`;
+    const readStr = work.readingTime ? ` · ${work.readingTime}` : '';
+    if (els.previewMeta) els.previewMeta.textContent = `${catText}${readStr}`;
 
-    if (els.folioStatusBadge) {
+    if (els.previewStatusBadge) {
       const statusText = (work.status || '').trim();
       if (statusText) {
-        els.folioStatusBadge.textContent = statusText;
-        els.folioStatusBadge.hidden = false;
+        els.previewStatusBadge.textContent = statusText;
+        els.previewStatusBadge.hidden = false;
       } else {
-        els.folioStatusBadge.hidden = true;
+        els.previewStatusBadge.hidden = true;
       }
     }
 
-    if (els.folioTitle) els.folioTitle.textContent = work.title || '';
-    if (els.folioVenue) els.folioVenue.textContent = work.venue || '';
-    if (els.folioSummary) els.folioSummary.textContent = work.summary || '';
+    if (els.previewTitle) els.previewTitle.textContent = work.title || '';
 
-    if (els.folioTags) {
+    const authorsArr = Array.isArray(work.authors) && work.authors.length > 0
+      ? work.authors
+      : [(state.data && state.data.profile && state.data.profile.name) || 'Aaditya Deshmukh'];
+    const dateText = work.date || work.year || '';
+    if (els.previewByline) {
+      els.previewByline.textContent = dateText ? `${authorsArr.join(', ')} · ${dateText}` : authorsArr.join(', ');
+    }
+    if (els.previewVenue) {
+      els.previewVenue.textContent = work.venue || '';
+      els.previewVenue.hidden = !(work.venue && work.venue.trim());
+    }
+
+    if (els.previewSectionLabel) {
+      els.previewSectionLabel.textContent = work.abstractLabel || 'ABSTRACT';
+    }
+
+    const abstractText = (work.abstract || '').trim() || (work.summary || '').trim();
+    if (els.previewAbstract) {
+      els.previewAbstract.textContent = abstractText;
+    }
+
+    if (els.previewTags) {
       const tagEls = (work.tags || []).map((t) => createEl('span', 'mono-tag', t));
-      els.folioTags.replaceChildren(...tagEls);
+      els.previewTags.replaceChildren(...tagEls);
     }
 
-    const abstractText = (work.abstract || '').trim();
-    if (els.folioAbstractWrap && els.folioAbstract) {
-      if (abstractText) {
-        els.folioAbstract.textContent = abstractText;
-        els.folioAbstractWrap.hidden = false;
-      } else {
-        els.folioAbstractWrap.hidden = true;
-      }
-    }
-
-    if (els.folioBody) {
-      const hasBody = Array.isArray(work.body) && work.body.length > 0;
-      if (hasBody) {
-        els.folioBody.replaceChildren(renderFolioBlocks(work.body));
-        els.folioBody.hidden = false;
-      } else {
-        els.folioBody.replaceChildren();
-        els.folioBody.hidden = true;
-      }
-    }
-
-    if (els.folioActions) {
-      const buttons = [];
-      if (work.documentUrl && work.documentUrl.trim()) {
-        buttons.push(
-          createExternalAnchor({ label: 'Read Document / PDF', url: work.documentUrl.trim() }, 'explore-cta folio-doc-btn')
-        );
-      }
-      if (Array.isArray(work.links)) {
-        work.links.forEach((link) => {
-          if (link && link.url) buttons.push(createExternalAnchor(link, 'drawer-link-pill'));
-        });
-      }
-      if (buttons.length > 0) {
-        els.folioActions.replaceChildren(...buttons);
-        els.folioActions.hidden = false;
-      } else {
-        els.folioActions.replaceChildren();
-        els.folioActions.hidden = true;
-      }
-    }
-
-    if (els.folioCounter) {
-      els.folioCounter.textContent = `${index + 1} / ${total}`;
-    }
-    if (els.folioScrollArea) {
-      els.folioScrollArea.scrollTop = 0;
+    if (els.previewScrollArea) {
+      els.previewScrollArea.scrollTop = 0;
     }
   }
 
-  function openFolio(workId, triggerEl) {
+  function openWorkPreview(workId, triggerEl) {
     const works = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
-    if (works.length === 0 || !els.folioOverlay) return;
-    const idx = Math.max(0, works.findIndex((w) => w.id === workId));
+    if (works.length === 0 || !els.previewOverlay) return;
+    const idx = Math.max(0, works.findIndex((w) => w.id === workId || w.slug === workId));
     const work = works[idx];
 
+    cancelPreviewFallbackRaf();
+
     state.folioLastFocus = triggerEl || document.activeElement;
-    populateFolio(work, idx, works.length);
+    populateWorkPreview(work);
 
-    els.folioOverlay.hidden = false;
-    document.body.classList.add('is-folio-open');
-    if (state.galleryController) state.galleryController.setModalPaused(true);
+    els.previewOverlay.hidden = false;
+    els.previewOverlay.classList.add('is-open');
+    document.body.classList.add('is-preview-open');
+    if (els.exhibitionSpace) {
+      els.exhibitionSpace.dataset.workPreview = 'open';
+    }
 
-    requestAnimationFrame(() => {
-      els.folioOverlay.classList.add('is-open');
-      if (els.folioCloseBtn) els.folioCloseBtn.focus();
-    });
-    announce(`Opened folio for ${work.title}`);
+    const instant = prefersReducedMotion.matches;
+    applyPreviewDomProgress(instant ? 1 : state.previewProgress);
+
+    const stats = state.galleryController && typeof state.galleryController.getDebugStats === 'function'
+      ? state.galleryController.getDebugStats()
+      : null;
+
+    if (state.galleryController && (!stats || !stats.webglFailed) && typeof state.galleryController.openWorkPreview === 'function') {
+      state.galleryController.openWorkPreview(work.id, instant);
+    } else if (!instant) {
+      runPreviewFallbackTimeline(1);
+    }
+
+    if (els.previewReadBtn) {
+      els.previewReadBtn.focus({ preventScroll: true });
+    } else if (els.previewCloseBtn) {
+      els.previewCloseBtn.focus({ preventScroll: true });
+    }
+    announce(`Previewing ${work.title}`);
   }
 
-  function closeFolio() {
-    if (!els.folioOverlay || els.folioOverlay.hidden) return;
-    els.folioOverlay.classList.remove('is-open');
-    els.folioOverlay.hidden = true;
-    document.body.classList.remove('is-folio-open');
+  function closeWorkPreview(instant = false) {
+    if (!els.previewOverlay || els.previewOverlay.hidden) return;
+    cancelPreviewFallbackRaf();
+    els.previewOverlay.classList.remove('is-open');
     state.activeWorkId = null;
 
-    if (state.galleryController) state.galleryController.setModalPaused(false);
+    const immediate = instant || prefersReducedMotion.matches;
+    const stats = state.galleryController && typeof state.galleryController.getDebugStats === 'function'
+      ? state.galleryController.getDebugStats()
+      : null;
+
+    if (state.galleryController && (!stats || !stats.webglFailed) && typeof state.galleryController.closeWorkPreview === 'function') {
+      state.galleryController.closeWorkPreview(immediate);
+      if (immediate) {
+        finalizeWorkPreviewCloseDom();
+      }
+    } else if (immediate) {
+      finalizeWorkPreviewCloseDom();
+    } else {
+      runPreviewFallbackTimeline(0);
+    }
+
     if (state.folioLastFocus && typeof state.folioLastFocus.focus === 'function') {
-      state.folioLastFocus.focus();
+      state.folioLastFocus.focus({ preventScroll: true });
     }
     state.folioLastFocus = null;
-    announce('Closed editorial folio');
+    announce('Returned to Works shelf');
   }
 
-  function stepFolio(dir) {
+  function launchEditorialReader() {
+    if (state.isLaunchingArticle) return;
     const works = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
-    if (works.length <= 1) return;
-    const curIdx = Math.max(0, works.findIndex((w) => w.id === state.activeWorkId));
-    const nextIdx = (curIdx + dir + works.length) % works.length;
-    populateFolio(works[nextIdx], nextIdx, works.length);
+    const work = works.find((w) => w.id === state.activeWorkId) || works[0];
+    if (!work) return;
+    state.isLaunchingArticle = true;
+
+    const workParam = encodeURIComponent(work.slug || work.id);
+    const targetUrl = `./article.html?work=${workParam}`;
+    const profile = (state.data && state.data.profile) ? state.data.profile : {};
+
+    try {
+      sessionStorage.setItem('sanctuaryEditorialTransition', '1');
+      sessionStorage.setItem('sanctuaryEditorialPreload', JSON.stringify({
+        id: work.id,
+        slug: work.slug || work.id,
+        title: work.title || '',
+        category: work.category || '',
+        sublabel: work.sublabel || '',
+        status: work.status || '',
+        award: work.award || '',
+        credits: work.credits || '',
+        format: work.format || '',
+        abstractLabel: work.abstractLabel || '',
+        date: work.date || '',
+        year: work.year || '',
+        venue: work.venue || '',
+        readingTime: work.readingTime || '',
+        authors: Array.isArray(work.authors) ? work.authors : [],
+        supervisors: work.supervisors || '',
+        abstract: work.abstract || '',
+        summary: work.summary || '',
+        tags: Array.isArray(work.tags) ? work.tags : [],
+        profile: {
+          name: profile.name || 'Aaditya Deshmukh',
+          location: profile.location || 'London, UK',
+          emailParts: Array.isArray(profile.emailParts) ? profile.emailParts : state.emailParts,
+          links: Array.isArray(profile.links) ? profile.links : [],
+        },
+      }));
+    } catch (_) {
+      // Ignore storage restrictions
+    }
+
+    if (prefersReducedMotion.matches || !els.editorialCurtain) {
+      window.location.href = targetUrl;
+      return;
+    }
+
+    const rect = els.previewCard
+      ? els.previewCard.getBoundingClientRect()
+      : { top: 0, right: window.innerWidth, bottom: window.innerHeight, left: 0 };
+    const top = Math.max(0, rect.top);
+    const right = Math.max(0, window.innerWidth - rect.right);
+    const bottom = Math.max(0, window.innerHeight - rect.bottom);
+    const left = Math.max(0, rect.left);
+
+    els.editorialCurtain.classList.remove('is-expanding', 'is-active');
+    els.editorialCurtain.style.clipPath = `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round 16px)`;
+    els.editorialCurtain.style.opacity = '0.92';
+    void els.editorialCurtain.offsetWidth;
+
+    if (els.previewCard) {
+      els.previewCard.classList.add('is-expanding');
+    }
+    els.editorialCurtain.classList.add('is-expanding', 'is-active');
+    els.editorialCurtain.style.opacity = '';
+
+    setTimeout(() => {
+      window.location.href = targetUrl;
+    }, 410);
   }
 
-  function setupKeyboardAndFolioEvents() {
-    if (els.folioCloseBtn) els.folioCloseBtn.addEventListener('click', closeFolio);
-    if (els.folioBackdrop) els.folioBackdrop.addEventListener('click', closeFolio);
-    if (els.folioPrevBtn) els.folioPrevBtn.addEventListener('click', () => stepFolio(-1));
-    if (els.folioNextBtn) els.folioNextBtn.addEventListener('click', () => stepFolio(1));
+  function resetEditorialCurtain() {
+    state.isLaunchingArticle = false;
+    if (els.previewCard) {
+      els.previewCard.classList.remove('is-expanding');
+    }
+    if (els.editorialCurtain) {
+      els.editorialCurtain.classList.remove('is-expanding', 'is-active');
+      els.editorialCurtain.style.clipPath = '';
+      els.editorialCurtain.style.opacity = '';
+    }
+  }
+
+  function setupKeyboardAndPreviewEvents() {
+    if (els.previewCloseBtn) els.previewCloseBtn.addEventListener('click', () => closeWorkPreview(false));
+    if (els.previewBackdrop) els.previewBackdrop.addEventListener('click', () => closeWorkPreview(false));
+    if (els.previewReadBtn) els.previewReadBtn.addEventListener('click', launchEditorialReader);
 
     document.addEventListener('keydown', (e) => {
-      if (els.folioOverlay && !els.folioOverlay.hidden) {
+      if (els.previewOverlay && !els.previewOverlay.hidden) {
         if (e.key === 'Escape') {
           e.preventDefault();
-          closeFolio();
+          closeWorkPreview(false);
           return;
         }
-        if (e.key === 'Tab' && els.folioSheet) {
+        if (e.key === 'Tab' && els.previewCard) {
           const focusables = Array.from(
-            els.folioSheet.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+            els.previewCard.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
           ).filter((el) => !el.hidden && el.offsetParent !== null);
           if (focusables.length === 0) return;
           const first = focusables[0];
@@ -614,7 +739,7 @@
     }
 
     if (openWorkId) {
-      openFolio(openWorkId);
+      openWorkPreview(openWorkId);
     } else if (els.exhibitionSpace) {
       els.exhibitionSpace.focus({ preventScroll: true });
     }
@@ -625,7 +750,7 @@
     if (state.stage === 'entering' || state.stage === 'gallery') {
       if (state.stage === 'gallery' && targetStation && state.galleryController) {
         state.galleryController.goToStation(targetStation, instant);
-        if (openWorkId) openFolio(openWorkId);
+        if (openWorkId) openWorkPreview(openWorkId);
       }
       return;
     }
@@ -707,7 +832,7 @@
 
   function returnToEntrance(instant = false) {
     if (state.stage === 'entrance' || state.stage === 'leaving') return;
-    closeFolio();
+    closeWorkPreview(true);
     cancelTransition();
 
     if (els.entranceStage) {
@@ -789,7 +914,7 @@
      ------------------------------------------------------------------------ */
   async function init() {
     setStageAttr('entrance');
-    setupKeyboardAndFolioEvents();
+    setupKeyboardAndPreviewEvents();
 
     if (els.enterPortalBtn) {
       els.enterPortalBtn.addEventListener('click', () => enterExhibition({ targetStation: 'overview' }));
@@ -932,13 +1057,16 @@
         prefersReducedMotion,
         onStationChange: (station) => {
           syncStationPanels(station);
-          if (state.stage === 'gallery' && (!els.folioOverlay || els.folioOverlay.hidden)) {
+          if (state.stage === 'gallery' && (!els.previewOverlay || els.previewOverlay.hidden)) {
             updateHashSilently(hashForStation(station));
           }
           announce(`Moved to ${station === 'overview' ? 'Sanctuary Overview' : `${station} station`}`);
         },
         onOpenWork: (workId, triggerEl) => {
-          openFolio(workId, triggerEl);
+          openWorkPreview(workId, triggerEl);
+        },
+        onWorkPreviewUpdate: (eased, isOpen, settled) => {
+          handleWorkPreviewFrame(eased, isOpen, settled);
         },
         onContactAction: (contactKey) => {
           handleContactAction(contactKey);
@@ -957,6 +1085,7 @@
     window.__getGalleryDebug = () => (state.galleryController ? state.galleryController.getDebugStats() : null);
 
     window.addEventListener('hashchange', () => applyHashRoute(false));
+    window.addEventListener('pageshow', resetEditorialCurtain);
 
     try {
       const response = await fetch('./content.json', { cache: 'no-cache' });

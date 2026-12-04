@@ -1,4 +1,4 @@
-# Experience Architecture — Aaditya Deshmukh Personal Website (Phase 5.5)
+# Experience Architecture — Aaditya Deshmukh Personal Website (Phase 6.2)
 
 ## 1. Two-Stage Spatial Architecture & Bidirectional Portal
 The site operates as a two-stage spatial web application driven cleanly from a single source of truth (`content.json`):
@@ -9,7 +9,7 @@ The site operates as a two-stage spatial web application driven cleanly from a s
 - **Forward Through-the-Loop Fly-Through (`~1.15s`):** Triggering `Enter →` or clicking the glass vortex smoothly parts the hero copy to the left and portrait to the bottom-right while expanding the glass loop up to `3.6×` and accelerating the WebGL camera through the luminous champagne-ivory center aperture directly into Stage 2's Interactive Architectural Sanctuary Overview (`prefers-reduced-motion: reduce` switches instantaneously).
 
 ### Stage 2 — Interactive Architectural Sanctuary (`#exhibition-space`)
-An interactive Three.js 2.5D/3D spatial stage anchored on `assets/intellectual-space-backdrop.png`, with a stationary camera (zero mouse-driven perspective parallax), delicate perspective-foreshortened pool waves and soft-light water shimmer, gentle floor caustic pulse, and drifting sunlit dust motes. `updateShelfLayout` and `clampCameraToBackdrop` dynamically adapt overview framing and shelf item positions to the active viewport width/aspect so all 4 Works sculptures and all 3 Contact emblems sit cleanly on their cantilevered shelves with zero edge clipping.
+An interactive Three.js 2.5D/3D spatial stage anchored on `assets/intellectual-space-backdrop.png`, with a stationary camera (zero mouse-driven perspective parallax), delicate perspective-foreshortened pool waves and soft-light water shimmer, gentle floor caustic pulse, and drifting sunlit dust motes. `getOverviewVisibleU`, `updateShelfLayout`, and `clampCameraToBackdrop` (`REF_CAM_X = -0.45`, `REF_CAM_Z = 7.08`, `OVERVIEW_MARGIN = 0.992`) dynamically adapt overview framing and shelf item positions so Tom Tower on the left window, the central Radcliffe Camera, the right London/Wembley skyline, all 4 Works sculptures, and all 3 Contact emblems frame neatly across desktop and tablet viewports without edge cropping.
 
 Clicking any station pill or 3D landmark triggers an eased spatial camera flight directly toward its architectural station:
 1. **Center Circular Dais — `About`:**
@@ -20,7 +20,7 @@ Clicking any station pill or 3D landmark triggers an eased spatial camera flight
 2. **Left Angled Wing — `Works` (True ~70° Knight's-Move Turn):**
    - Entering `Works` on desktop executes a **two-stage cubic-Bezier knight's-move curve (`~1.38s`)**: advancing forward into the center of the sanctuary first, then curving and rotating the camera heading `70°` left (`camYawDeg ≈ -70°`) to arrive **front-on / perpendicular** to the angled `Works` shelf (`leftWingMesh`), looking straight through the panoramic window at Tom Tower (with a smooth reverse un-turn back to `Overview`).
    - Clean unnumbered `"Works"` header (zero category filters, zero `01`/`02`/`03` badges) and 4 free-floating iridescent liquid-glass motif sculptures (`aero-pde`, `quantum-bifurcation`, `qec-lattice`, `trapped-ions`) hovering above luminous iridescent caustic discs along the angled left shelf.
-   - Hovering/focusing a sculpture or its projected placard highlights both in sync; clicking either opens the **Full-Screen Editorial Folio Overlay** (`#folio-overlay`). Pressing `Escape` or `Close` returns to the zoomed-in `Works` view.
+   - Hovering/focusing a sculpture or its projected placard highlights both in sync; clicking either opens the **Tier 1 Ethereal Magnified Preview Overlay** (`#work-preview-overlay`) driven by a single unified `520ms` `cubic-bezier(0.22, 1, 0.36, 1)` timeline (`--preview-p`) that lifts and magnifies the 3D sculpture + aura in exact lockstep with the radial-masked peripheral blur and preview card (Title, Author(s), Date, Venue, Abstract, tags, `Return ×`, and **`Read Full →`**, with no `Prev`/`Next` stepper). Returning via `Return ×`, clicking the blurred periphery, or pressing `Escape` smoothly returns the sculpture to the `Works` shelf to select another work; clicking **`Read Full →`** expands the card footprint into a warm alabaster-and-champagne editorial curtain (`#editorial-curtain`) while pre-caching metadata in `sessionStorage` (`sanctuaryEditorialPreload`) for an instant, zero-flash arrival into `article.html?work=<slug>`, dissolving the arrival veil once the manuscript and KaTeX equations are mounted.
 3. **Right Cantilevered Shelf — `Contact`:**
    - Preserves the smooth diagonal camera sweep into the right cantilevered shelf with an unnumbered `"Direct Correspondence"` header.
    - Three floating **frosted-sapphire optical-glass & brushed 18k champagne-gold wire** emblems hovering above luminous gold-sapphire caustic discs and delicate golden caustic rings along the right cantilevered shelf:
@@ -33,19 +33,23 @@ Clicking any station pill or 3D landmark triggers an eased spatial camera flight
   - In `Overview`, it reads **`← Home`** (returning to Stage 1 entrance via the reverse portal zoom).
   - In `Works`, `About`, or `Contact`, it smoothly transitions in place to **`← Overview`** (with all duplicate station-level back buttons removed).
 - **Keyboard Escape Choreography:**
-  - From an open Editorial Folio → closes the folio back to `Works`.
+  - From an open Figure Lightbox in `article.html` → closes the lightbox; from `article.html` → returns to `index.html#works` via `← Back to Sanctuary`.
+  - From an open Tier 1 Work Preview in `Works` → smoothly returns the sculpture to the `Works` shelf.
   - From an open Email envelope in `Contact` → closes the envelope.
   - From `Works`, `About`, or `Contact` → zooms back out to `Overview`.
   - From `Overview` (or clicking top-left `#brand-home-btn` / `← Home`) → plays the `~1.05s` reverse zoom-out back through Stage 1's glass vortex portal onto the homepage hero and suspends Stage 2's canvas to `1×1`.
-- **Responsive Mobile (`< 820px`):** Preserves the full spatial sanctuary with anti-overlap `Overview` station pills, touch swipe / Prev-Next stepper (`#works-mobile-stepper`) for individual Works sculptures, bottom-sheet About panel, non-overlapping Contact emblem pills & letter card, and zero horizontal overflow (`scrollWidth <= innerWidth`).
+- **Responsive Mobile (`< 820px`):** Preserves the full spatial sanctuary with anti-overlap `Overview` station pills, touch swipe / Prev-Next stepper (`#works-mobile-stepper`) for individual Works sculptures, bottom-sheet Tier 1 preview card leaving the top aperture clear for the magnified glowing sculpture, bottom-sheet About panel, non-overlapping Contact emblem pills & letter card, collapsible mobile Contents drawer in `article.html`, and zero horizontal overflow (`scrollWidth <= innerWidth`).
 - **URL Hash Deep Linking:**
   - `#home` / `#entrance` (or no hash) → Stage 1 Entrance
   - `#pavilion` / `#overview` → Stage 2 Sanctuary Overview
   - `#exhibition` / `#works` / `#research` / `#projects` / `#writing` → Stage 2 `Works` station
   - `#about` / `#background` → Stage 2 `About` station
   - `#contact` → Stage 2 `Contact` station
-  - `#work/<id>` → Stage 2 `Works` station with that item's Editorial Folio open
+  - `#work/<id>` → Stage 2 `Works` station with that item's Tier 1 Ethereal Preview open
 
-## 3. Single Source of Truth (`content.json`) & Standalone Folio (`article.html`)
-- All biographical data, works, focus areas, credentials, and external links load dynamically from `content.json`.
-- `article.html?id=<work-id>` renders any work as a standalone shareable editorial folio linking back to `./index.html#exhibition` and `./index.html#about`.
+## 3. Automated `works/` Pipeline, Single Source of Truth (`content.json`) & Tier 2 Reader (`article.html`)
+- **Zero-Friction `works/<slug>/` Drop-In Pipeline (`scripts/sync_works.py`):**
+  - **Single-PDF Academic Manuscripts (`parse_pdf_work`):** Dropping a single `.pdf` (and optional `meta.json` override) into `works/<slug>/` and running `python3 scripts/sync_works.py` extracts layout-aware multi-column prose, respects PDF `Square` redactions and `FreeText` overlays, recovers display/inline LaTeX equations, crops high-DPI figures (`3.0×` scale) into `assets/works/<slug>/fig-*.png`, writes `data/works/<slug>.json`, and syncs metadata into `content.json` with `documentUrl: ""` (zero PDF download links or `<iframe>` viewers exposed).
+  - **Multi-PDF Competition & Architecture Dossiers (`parse_dossier_work`):** Folders under `works/<slug>/` containing both technical synthesis/notes PDFs and presentation slide decks (e.g., `works/ukqhack26/`) are automatically classified by filename and page geometry (`classify_work_pdfs`). `parse_notes_pdf` merges PDFKit baseline fragments, extracts front matter, segments sections, preserves hierarchical nested bullet/ordered outlines (`list` / `subheading` blocks) without fabricating prose, and converts ranked results into structured `table` blocks; `parse_presentation_pdf` extracts closing-slide team/mentor credits, filters template text occluded by large embedded figures, renders slides at `2.0×` scale (`1920×1080` for 16:9 decks), and crops clean white-trimmed slide plates (`assets/works/<slug>/slide-*.png`) paired with concise takeaways and KaTeX equations.
+- **Tier 2 Full-Screen Editorial Reader (`article.html?work=<slug>`):**
+  - Fetches `content.json` and the item's `articleDataUrl` JSON (`data/works/mphys_thesis.json`, `data/works/ukqhack26.json`), rendering the hero header (with optional award badge and team/mentor credits), dedicated abstract/dossier summary plate, optional 4-card metrics strip, sticky/collapsible chapter TOC, structured prose or hierarchical dossier outlines, KaTeX equations, benchmark tables, archival-mounted figures & slide plates with zoom lightbox, acknowledgements, numbered references, scraper-safe correspondence footer, and `← Back to Sanctuary` return navigation to `./index.html#works`.

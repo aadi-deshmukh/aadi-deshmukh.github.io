@@ -6,10 +6,21 @@
     "location": "London, UK",
     "status": "London · Independent AI Safety Research",
     "bio": "Oxford MPhys (First, Distinction) physicist based in London exploring scientific machine learning, nonlinear dynamical systems, quantum computing, and technical AI safety.",
-    "emailParts": ["aadityak", "deshmukh", "googlemail", "com"],
+    "emailParts": [
+      "aadityak",
+      "deshmukh",
+      "googlemail",
+      "com"
+    ],
     "links": [
-      { "label": "GitHub", "url": "https://github.com/aadi-deshmukh" },
-      { "label": "LinkedIn", "url": "https://www.linkedin.com/in/aadityadeshmukh" }
+      {
+        "label": "GitHub",
+        "url": "https://github.com/aadi-deshmukh"
+      },
+      {
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com/in/aadityadeshmukh"
+      }
     ]
   },
   "hero": {
@@ -24,35 +35,65 @@
   "works": [
     {
       "id": "mphys-thesis-neural-operators",
-      "title": "MPhys Thesis — Neural Operators & Data-Driven Architectures for Non-Linear PDEs",
+      "title": "Data-Driven Neural Architectures for Micromagnetic Simulations",
       "category": "Research",
       "sublabel": "Thesis",
       "year": "2026",
-      "venue": "University of Oxford · Christ Church",
+      "venue": "Department of Physics, University of Oxford",
       "status": "Featured",
       "motif": "aero-pde",
       "summary": "Benchmarking Fourier Neural Operators and data-driven surrogate architectures for nonlinear partial differential equations while preserving physical structure and long-horizon stability.",
-      "tags": ["Neural Operators", "Non-Linear PDEs", "Scientific ML", "Oxford MPhys"],
-      "abstract": "",
+      "tags": [
+        "Neural Operators",
+        "Non-Linear PDEs",
+        "Scientific ML",
+        "Oxford MPhys"
+      ],
+      "abstract": "Modern computational methods for solving differential equations rely on computationally expensive numerical approximations. This project critically evaluates the viability of neural architectures to bypass this limitation, specifically for the Landau-Lifshitz-Gilbert equation in micromagnetics. A baseline multi-layer perceptron achieved a thousand-fold forward-pass inference speedup over classical solvers, maintaining low spatial errors across multiple topologies simultaneously. However, training required several hours, and the coordinate-based architecture fundamentally struggled to resolve complex geometric boundary fields. The Fourier Neural Operator demonstrated notable advantages when tested against micromagnetics’ standard problems 3 and 4. Training times were reduced to minutes while retaining the inference speedup and achieving relative errors of 1.29% and 2.25% for standard problems 3 and 4, respectively. Although the spectral truncation of Fourier methods introduced minor artefacts, this report demonstrates that physics-constrained neural architectures may provide a promising, computationally efficient alternative to classical numerical solvers for the benchmark problems evaluated.",
       "documentUrl": "",
       "body": [],
-      "links": []
+      "links": [],
+      "slug": "mphys_thesis",
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "date": "2026",
+      "supervisors": "Supervisors: Dr Richard Brearton & Professor Thorsten Hesjedal",
+      "readingTime": "25 min read",
+      "articleDataUrl": "./data/works/mphys_thesis.json"
     },
     {
       "id": "uk-quantum-hackathon-2026",
-      "title": "2026 UK Quantum Hackathon — Winning Project",
+      "title": "Dynamic Network Topology Optimisation for Low-Carbon Radio Access Networks",
       "category": "Projects",
       "sublabel": "1st Place",
       "year": "2026",
-      "venue": "UK Quantum Hackathon",
-      "status": "Winner",
+      "venue": "UK NQCC Quantum Hackathon 2026 · Tech Mahindra & Azure Pasqal",
+      "status": "1st Place · 2026 UK Quantum Hackathon",
       "motif": "quantum-bifurcation",
-      "summary": "Designed and implemented the winning quantum algorithm and error-mitigation pipeline under live competition hardware and runtime constraints.",
-      "tags": ["Quantum Computing", "Quantum Algorithms", "1st Place"],
-      "abstract": "",
+      "summary": "1st-Place winning solution at the 2026 UK Quantum Hackathon: neutral-atom Rydberg blockade and IBM Heron optimisation for low-carbon Radio Access Networks, achieving ~40% simulated energy reduction.",
+      "tags": [
+        "Quantum Optimisation",
+        "Neutral Atoms (Pasqal)",
+        "Rydberg MIS",
+        "IBM Heron",
+        "1st Place"
+      ],
+      "abstract": "Awarded 1st Place at the 2026 UK NQCC Quantum Hackathon (Team 9, Tech Mahindra use case). Rather than predicting future mobile traffic alone, the team pivoted to dynamic Radio Access Network (RAN) topology optimisation—deciding which physical multi-band transceivers to put to sleep without violating user Service-Level Agreements. Built on a Mesa multi-agent Kensington GIS physics engine, the pipeline maps discrete spatial demand snapshots onto both Pasqal's Fresnel neutral-atom QPU (via force-directed Rydberg blockade Maximum Independent Set embedding) and IBM Quantum Heron (via QUBO/Ising QAOA and MIS encodings). Using a 'Solve Once, Re-Score Live' architecture that pairs offline QPU candidate generation with millisecond classical single-flip polish, small-scale simulations achieved ~40% electricity reduction and were audited against NQCC STATES demographic equity metrics.",
       "documentUrl": "",
       "body": [],
-      "links": []
+      "links": [],
+      "slug": "ukqhack26",
+      "format": "dossier",
+      "authors": [
+        "Aaditya Deshmukh & Team 9"
+      ],
+      "date": "2026",
+      "readingTime": "7 min read",
+      "articleDataUrl": "./data/works/ukqhack26.json",
+      "award": "1st Place Winner · 2026 UK Quantum Hackathon (Team 9)",
+      "credits": "Team 9: Aaditya Deshmukh, Mohamed Saleh, Maksym Matviievskyi, Oluwanifemi Akinloose, Petru Craciun, Salizhan Kylychbekov · Mentor: Tushar Srivastava (Tech Mahindra) · Hardware: Azure Pasqal",
+      "abstractLabel": "DOSSIER SUMMARY"
     },
     {
       "id": "fault-tolerant-qec",
@@ -64,7 +105,11 @@
       "status": "",
       "motif": "qec-lattice",
       "summary": "Fault-tolerant quantum error correction simulation and syndrome decoding architectures for scalable logical qubit architectures at Universal Quantum.",
-      "tags": ["Quantum Error Correction", "Stabilizer Codes", "Decoding"],
+      "tags": [
+        "Quantum Error Correction",
+        "Stabilizer Codes",
+        "Decoding"
+      ],
       "abstract": "",
       "documentUrl": "",
       "body": [],
@@ -80,7 +125,11 @@
       "status": "",
       "motif": "trapped-ions",
       "summary": "Physical noise modeling, motional-mode dynamics, and hardware characterization for trapped-ion quantum processors at the National Quantum Computing Centre.",
-      "tags": ["Trapped Ions", "Quantum Hardware", "Device Physics"],
+      "tags": [
+        "Trapped Ions",
+        "Quantum Hardware",
+        "Device Physics"
+      ],
       "abstract": "",
       "documentUrl": "",
       "body": [],
@@ -91,7 +140,10 @@
     "kicker": "Identity & Orientation",
     "headline": "From first-principles physics to scientific machine learning, quantum systems, and technical AI safety.",
     "statement": "I am a physicist based in London with an MPhys (First Class, Distinction) from Christ Church, University of Oxford. My work spans scientific machine learning for nonlinear partial differential equations, quantum computing hardware and error correction, and empirical technical AI safety.",
-    "coordinates": ["Oxford", "London"],
+    "coordinates": [
+      "Oxford",
+      "London"
+    ],
     "focusAreas": [
       {
         "label": "Scientific ML & Dynamical Systems",

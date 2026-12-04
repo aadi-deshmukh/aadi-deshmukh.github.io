@@ -39,6 +39,7 @@
       prefersReducedMotion,
       onStationChange,
       onOpenWork,
+      onWorkPreviewUpdate,
       onContactAction,
       onEmailEnvelopeChange,
       onStarInteract,
@@ -58,9 +59,10 @@
     const Z_BACK = -12.0;
     const BG_H = 14.0;
     const BG_W = BG_H * IMG_ASPECT;
-    const REF_CAM_X = 0.48;
+    const REF_CAM_X = -0.45;
     const REF_CAM_Y = 0.0;
-    const REF_CAM_Z = 6.2;
+    const REF_CAM_Z = 7.08;
+    const OVERVIEW_MARGIN = 0.992;
 
     // Angled left architectural wing plane (70-degree turn for front-on Works view)
     const WORKS_HINGE_U = 0.346;
@@ -164,6 +166,73 @@
       focusQuat: null,
       openScale: 1.68,
     };
+
+    const PREVIEW_DURATION_MS = 520;
+    function evalPreviewBezier(t) {
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      const cx = 3 * 0.22;
+      const bx = 3 * (0.36 - 0.22) - cx;
+      const ax = 1 - cx - bx;
+      let u = t;
+      for (let i = 0; i < 6; i += 1) {
+        const x = ((ax * u + bx) * u + cx) * u - t;
+        if (Math.abs(x) < 1e-6) break;
+        const dx = (3 * ax * u + 2 * bx) * u + cx;
+        if (Math.abs(dx) < 1e-5) break;
+        u = clamp01(u - x / dx);
+      }
+      if (Math.abs(((ax * u + bx) * u + cx) * u - t) > 1e-4) {
+        let lo = 0;
+        let hi = 1;
+        u = t;
+        for (let i = 0; i < 10; i += 1) {
+          const x = ((ax * u + bx) * u + cx) * u;
+          if (x < t) lo = u;
+          else hi = u;
+          u = (lo + hi) * 0.5;
+        }
+      }
+      const omt = 1 - u;
+      return 1 - omt * omt * omt;
+    }
+
+    const workPreviewState = {
+      activeWorkId: null,
+      targetOpen: false,
+      progress: 0,
+      fromVal: 0,
+      toVal: 0,
+      startMs: 0,
+      durationMs: PREVIEW_DURATION_MS,
+      animating: false,
+      lastNotifiedVal: -1,
+      lastNotifiedOpen: false,
+      lastNotifiedSettled: true,
+      auraMesh: null,
+      auraUniforms: null,
+      restQuat: null,
+      focusPos: null,
+      focusQuat: null,
+    };
+
+    function notifyWorkPreview(settled) {
+      if (typeof onWorkPreviewUpdate !== 'function') return;
+      const val = workPreviewState.progress;
+      const isOpen = workPreviewState.targetOpen;
+      const isSettled = Boolean(settled);
+      if (
+        Math.abs(val - workPreviewState.lastNotifiedVal) < 1e-4 &&
+        isOpen === workPreviewState.lastNotifiedOpen &&
+        isSettled === workPreviewState.lastNotifiedSettled
+      ) {
+        return;
+      }
+      workPreviewState.lastNotifiedVal = val;
+      workPreviewState.lastNotifiedOpen = isOpen;
+      workPreviewState.lastNotifiedSettled = isSettled;
+      onWorkPreviewUpdate(val, isOpen, isSettled);
+    }
 
     // DOM label references
     const stationBtnMap = new Map();
@@ -1282,11 +1351,67 @@
       return holo;
     }
 
+    function createWorkAuraMat() {
+      const uniforms = {
+        uTime: { value: 0 },
+        uIntensity: { value: 0 },
+      };
+      shaderUniforms.push(uniforms);
+      workPreviewState.auraUniforms = uniforms;
+
+      return track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uIntensity;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float a = atan(p.y, p.x);
+            float shimmer = 0.88 + 0.12 * sin(a * 3.0 + uTime * 0.9) * cos(r * 5.0 - uTime * 0.7);
+            float core = exp(-r * r * 4.0);
+            float halo = exp(-pow(max(r - 0.36, 0.0) * 2.8, 2.0)) * smoothstep(1.0, 0.35, r);
+            vec3 pearl = vec3(1.0, 0.98, 0.94);
+            vec3 champagne = vec3(0.92, 0.76, 0.44);
+            vec3 cyan = vec3(0.48, 0.78, 0.96);
+            float mixWave = sin(a * 2.0 - uTime * 0.65) * 0.5 + 0.5;
+            vec3 col = mix(champagne, cyan, mixWave * 0.62);
+            col = mix(col, pearl, core * 0.72);
+            float alpha = (core * 0.46 + halo * 0.34) * shimmer * uIntensity;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
+          }
+        `,
+      }));
+    }
+
     function buildWorksWing(mats) {
       if (worksWingGroup) return;
       const wingGroup = new THREE.Group();
       worksWingGroup = wingGroup;
       scene.add(wingGroup);
+
+      if (!workPreviewState.auraMesh) {
+        const auraMesh = new THREE.Mesh(
+          track(new THREE.PlaneGeometry(1.0, 1.0)),
+          createWorkAuraMat()
+        );
+        auraMesh.visible = false;
+        auraMesh.renderOrder = 1;
+        scene.add(auraMesh);
+        workPreviewState.auraMesh = auraMesh;
+      }
 
       // Calibrated along the angled left architectural wing in Intellectual_space_backdrop.png
       const specs = [
@@ -1830,12 +1955,18 @@
     function getOverviewVisibleU(aspect, fovDeg) {
       const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
       const dOv = Math.min(
-        (BG_H * 0.985) / (2 * tanHalfFov),
-        (BG_W * 0.985) / (2 * tanHalfFov * Math.max(aspect, 0.5))
+        (BG_H * OVERVIEW_MARGIN) / (2 * tanHalfFov),
+        (BG_W * OVERVIEW_MARGIN) / (2 * tanHalfFov * Math.max(aspect, 0.5))
       );
       const halfW = dOv * tanHalfFov * aspect;
-      const maxCenter = Math.max(0, BG_W * 0.492 - halfW);
-      const camX = clamp(REF_CAM_X, -maxCenter, maxCenter);
+      const maxCenter = Math.max(0, BG_W * (OVERVIEW_MARGIN * 0.5) - halfW);
+      const visibleSpanU = (2 * halfW) / BG_W;
+      // Keep Tom Tower (u ~ 0.095-0.148) neatly inside the left window across desktop & tablet widths
+      // while preserving the central Radcliffe Camera, Wembley/London skyline, and both shelves.
+      const narrowT = clamp01((0.92 - visibleSpanU) / 0.19);
+      const targetLeftU = 0.018 + narrowT * 0.060;
+      const desiredCamX = (targetLeftU - 0.5) * BG_W + halfW;
+      const camX = clamp(desiredCamX, -maxCenter, maxCenter);
       return {
         dOv,
         camX,
@@ -1899,8 +2030,8 @@
       }
 
       // Right cantilevered shelf: fit all 3 Contact emblems cleanly inside visible bounds & ledge
-      const uRightStart = 0.726;
-      const uRightEnd = mobile ? 0.868 : clamp(Math.min(0.868, vis.uVisMax - edgePadU), 0.806, 0.868);
+      const uRightStart = mobile ? 0.726 : clamp(Math.min(0.726, vis.uVisMax - 0.125), 0.695, 0.726);
+      const uRightEnd = mobile ? 0.868 : clamp(Math.min(0.868, vis.uVisMax - edgePadU), uRightStart + 0.068, 0.868);
       const rightScale = mobile ? 1.0 : clamp((uRightEnd - uRightStart) / 0.140, 0.74, 1.0);
       const nContact = contactStations.length;
 
@@ -2052,7 +2183,7 @@
           const centerS = (minS + maxS) * 0.5;
           const spanS = Math.max(2.4, maxS - minS);
           let worksDist = clamp((spanS + 2.35) / (2 * tanHalfFov * Math.max(aspect, 0.85)) + 0.55, 5.2, 6.9);
-          const maxDistForLeftEdge = Math.max(4.4, (8.45 - centerS) / Math.max(tanHalfFov * aspect, 0.2));
+          const maxDistForLeftEdge = Math.max(4.4, (9.10 - centerS) / Math.max(tanHalfFov * aspect, 0.2));
           worksDist = Math.min(worksDist, maxDistForLeftEdge);
 
           target = new THREE.Vector3(center.x, center.y - 0.18, center.z);
@@ -2148,6 +2279,9 @@
 
       if (valid !== 'contact' && envelopeState.targetOpen) {
         setEmailEnvelopeOpen(false);
+      }
+      if (valid !== 'works' && (workPreviewState.targetOpen || workPreviewState.activeWorkId)) {
+        closeWorkPreview(true);
       }
 
       if (valid === 'about' && !instant && !isReduced()) {
@@ -2312,8 +2446,10 @@
         btn.classList.toggle('is-hovered', hoveredKey === `station:${stKey}`);
       });
 
-      // Works projected placards
-      const showWorks = currentStation === 'works' && active && !modalPaused;
+      // Works projected placards (dissolve cleanly in sync with Tier 1 Preview)
+      const placardFade = clamp01(1 - workPreviewState.progress * 2.2);
+      const showWorks = currentStation === 'works' && active && !modalPaused && placardFade > 0.01;
+      const placardsInteractive = showWorks && !workPreviewState.targetOpen && workPreviewState.progress < 0.05;
       workStations.forEach((ws, idx) => {
         const el = ws.placardEl;
         if (!el) return;
@@ -2336,9 +2472,13 @@
         const padY = mobile
           ? clamp(pt.y + 16, viewH * 0.50, viewH - 220)
           : clamp(pt.y + 12, 200, viewH - 138);
-        el.style.opacity = '1';
-        el.style.pointerEvents = 'auto';
-        el.removeAttribute('aria-hidden');
+        el.style.opacity = placardFade.toFixed(3);
+        el.style.pointerEvents = placardsInteractive ? 'auto' : 'none';
+        if (placardsInteractive) {
+          el.removeAttribute('aria-hidden');
+        } else {
+          el.setAttribute('aria-hidden', 'true');
+        }
         el.style.transform = `translate3d(${padX.toFixed(1)}px, ${padY.toFixed(1)}px, 0) translate(-50%, 0)`;
         el.classList.toggle('is-hovered', hoveredKey === `work:${ws.work.id}`);
       });
@@ -2391,7 +2531,8 @@
           const w = ws.work;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'work-spatial-placard';
+          const isAwardWork = Boolean(w.award || (w.sublabel && /1st\s*place|winner/i.test(w.sublabel)));
+          btn.className = isAwardWork ? 'work-spatial-placard work-spatial-placard--award' : 'work-spatial-placard';
           btn.dataset.workId = w.id;
           btn.setAttribute('aria-label', `Open editorial folio for ${w.title}`);
 
@@ -2411,7 +2552,7 @@
 
           const cta = document.createElement('span');
           cta.className = 'placard-cta';
-          cta.textContent = 'Open Folio →';
+          cta.textContent = 'Preview →';
 
           btn.append(meta, title, cta);
           btn.addEventListener('click', () => {
@@ -2637,7 +2778,151 @@
       }
     }
 
-    function animateScene(dt) {
+    const tmpWorkVec = { fwd: null, right: null, up: null };
+    function resetWorkStationRest(ws) {
+      if (!ws) return;
+      ws.root.position.copy(ws.pos);
+      ws.root.rotation.set(0, WORKS_WING_ANGLE_RAD, 0);
+      ws.root.scale.setScalar(ws.baseScale || 1.0);
+    }
+
+    function applyWorkPreviewTransform(eased) {
+      if (!THREE || !camera || workStations.length === 0) return;
+      const e = clamp01(eased);
+      const activeWs = workPreviewState.activeWorkId
+        ? workStations.find((w) => w.work.id === workPreviewState.activeWorkId)
+        : null;
+
+      if (!activeWs || e <= 0.001) {
+        if (workPreviewState.auraMesh) {
+          workPreviewState.auraMesh.visible = false;
+        }
+        if (workPreviewState.auraUniforms) {
+          workPreviewState.auraUniforms.uIntensity.value = 0;
+        }
+        workStations.forEach((ws) => resetWorkStationRest(ws));
+        if (!workPreviewState.targetOpen && e <= 0.001) {
+          workPreviewState.activeWorkId = null;
+        }
+        return;
+      }
+
+      if (!tmpWorkVec.fwd) {
+        tmpWorkVec.fwd = new THREE.Vector3();
+        tmpWorkVec.right = new THREE.Vector3();
+        tmpWorkVec.up = new THREE.Vector3();
+      }
+      const camFwd = tmpWorkVec.fwd.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+      const camRight = tmpWorkVec.right.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
+      const camUp = tmpWorkVec.up.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
+
+      const mobile = isMobile();
+      const focusDist = mobile ? 3.55 : 3.22;
+      const visH = 2 * focusDist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+      const visW = visH * camera.aspect;
+
+      if (!workPreviewState.focusPos) workPreviewState.focusPos = new THREE.Vector3();
+      if (mobile) {
+        workPreviewState.focusPos
+          .copy(camera.position)
+          .addScaledVector(camFwd, focusDist)
+          .addScaledVector(camUp, 0.24 * visH);
+      } else {
+        workPreviewState.focusPos
+          .copy(camera.position)
+          .addScaledVector(camFwd, focusDist)
+          .addScaledVector(camRight, -0.215 * visW)
+          .addScaledVector(camUp, 0.015 * visH);
+      }
+
+      if (!workPreviewState.restQuat) workPreviewState.restQuat = new THREE.Quaternion();
+      workPreviewState.restQuat.setFromEuler(new THREE.Euler(0, WORKS_WING_ANGLE_RAD, 0));
+      if (!workPreviewState.focusQuat) workPreviewState.focusQuat = new THREE.Quaternion();
+      workPreviewState.focusQuat.copy(camera.quaternion);
+
+      workStations.forEach((ws) => {
+        if (ws !== activeWs) {
+          resetWorkStationRest(ws);
+          if (ws.ringMat) ws.ringMat.opacity *= (1 - e * 0.65);
+          return;
+        }
+        ws.root.position.lerpVectors(ws.pos, workPreviewState.focusPos, e);
+        ws.root.quaternion.slerpQuaternions(workPreviewState.restQuat, workPreviewState.focusQuat, e);
+        const restSc = ws.baseScale || 1.0;
+        const targetSc = mobile ? restSc * 1.32 : restSc * 1.72;
+        ws.root.scale.setScalar(THREE.MathUtils.lerp(restSc, targetSc, e));
+      });
+
+      if (workPreviewState.auraMesh && workPreviewState.auraUniforms) {
+        const aura = workPreviewState.auraMesh;
+        aura.visible = true;
+        aura.position.copy(activeWs.root.position).addScaledVector(camFwd, 0.48);
+        aura.quaternion.copy(camera.quaternion);
+        const auraSize = mobile ? 2.15 : 2.78;
+        aura.scale.set(auraSize, auraSize, 1);
+        workPreviewState.auraUniforms.uIntensity.value = e;
+      }
+    }
+
+    function openWorkPreview(workId, instant = false) {
+      if (!workId) return;
+      if (workPreviewState.activeWorkId && workPreviewState.activeWorkId !== workId) {
+        const prevWs = workStations.find((w) => w.work.id === workPreviewState.activeWorkId);
+        resetWorkStationRest(prevWs);
+      }
+      workPreviewState.activeWorkId = workId;
+      workPreviewState.targetOpen = true;
+      if (instant || isReduced()) {
+        workPreviewState.progress = 1;
+        workPreviewState.fromVal = 1;
+        workPreviewState.toVal = 1;
+        workPreviewState.animating = false;
+        applyWorkPreviewTransform(1);
+        notifyWorkPreview(true);
+        updateProjectedOverlays();
+        if (initialized && active && !suspended) {
+          renderOneFrame();
+        }
+        return;
+      }
+      workPreviewState.fromVal = workPreviewState.progress;
+      workPreviewState.toVal = 1;
+      workPreviewState.startMs = performance.now();
+      workPreviewState.durationMs = PREVIEW_DURATION_MS;
+      workPreviewState.animating = true;
+      notifyWorkPreview(false);
+      updateProjectedOverlays();
+      syncLoop();
+    }
+
+    function closeWorkPreview(instant = false) {
+      if (!workPreviewState.targetOpen && workPreviewState.progress <= 0.001 && !workPreviewState.animating) return;
+      workPreviewState.targetOpen = false;
+      if (instant || isReduced()) {
+        workPreviewState.progress = 0;
+        workPreviewState.fromVal = 0;
+        workPreviewState.toVal = 0;
+        workPreviewState.animating = false;
+        applyWorkPreviewTransform(0);
+        workPreviewState.activeWorkId = null;
+        notifyWorkPreview(true);
+        updateProjectedOverlays();
+        if (initialized && active && !suspended) {
+          renderOneFrame();
+        }
+        return;
+      }
+      workPreviewState.fromVal = workPreviewState.progress;
+      workPreviewState.toVal = 0;
+      workPreviewState.startMs = performance.now();
+      workPreviewState.durationMs = PREVIEW_DURATION_MS;
+      workPreviewState.animating = true;
+      notifyWorkPreview(false);
+      updateProjectedOverlays();
+      syncLoop();
+    }
+
+    function animateScene(dt, frameNow) {
       elapsedTime += dt;
       const reducedVal = isReduced() ? 1.0 : 0.0;
 
@@ -2695,14 +2980,32 @@
         ws.hoverEnergy += ((isHovered ? 1 : 0) - ws.hoverEnergy) * Math.min(1, dt * 8);
         ws.ringMat.opacity = 0.18 + ws.hoverEnergy * 0.56;
 
+        const isFocusedPreview = workPreviewState.activeWorkId === ws.work.id && workPreviewState.progress > 0.01;
         const tLoc = elapsedTime + i * 1.25;
         for (let j = 0; j < ws.animTargets.length; j += 1) {
           const item = ws.animTargets[j];
           if (item.node) {
-            item.node.rotation.y = tLoc * (item.spinSpeed || 0.34) + ws.hoverEnergy * 0.35;
+            const spinMult = isFocusedPreview ? 0.55 : (item.spinSpeed || 0.34);
+            item.node.rotation.y = tLoc * spinMult + ws.hoverEnergy * 0.35;
             item.node.position.y = item.baseY + Math.sin(tLoc * 1.35) * (item.bobAmp || 0.042) + ws.hoverEnergy * 0.035;
           }
         }
+      }
+
+      // Unified Tier 1 Work Preview timeline (520ms cubic-bezier(0.22, 1, 0.36, 1))
+      if (workPreviewState.animating) {
+        const nowMs = typeof frameNow === 'number' ? frameNow : performance.now();
+        const raw = clamp01((nowMs - workPreviewState.startMs) / workPreviewState.durationMs);
+        const curve = evalPreviewBezier(raw);
+        const val = workPreviewState.fromVal + (workPreviewState.toVal - workPreviewState.fromVal) * curve;
+        workPreviewState.progress = raw >= 1 ? workPreviewState.toVal : val;
+        if (raw >= 1) {
+          workPreviewState.animating = false;
+        }
+        applyWorkPreviewTransform(workPreviewState.progress);
+        notifyWorkPreview(!workPreviewState.animating);
+      } else {
+        applyWorkPreviewTransform(workPreviewState.progress);
       }
 
       // Envelope open/close progress (~0.60s)
@@ -2824,7 +3127,7 @@
 
       const aspect = viewW / Math.max(viewH, 1);
       if (!isWorksTurn) {
-        clampCameraToBackdrop(finalPos, finalTarget, targetFov, aspect, 0.985);
+        clampCameraToBackdrop(finalPos, finalTarget, targetFov, aspect, isMobile() ? 0.975 : OVERVIEW_MARGIN);
       }
 
       if (Math.abs(camera.fov - targetFov) > 0.05) {
@@ -2852,12 +3155,14 @@
       }
 
       const frameNow = now || performance.now();
-      const minInterval = (camState.flightT < 1 || portalTransit.active) ? 16 : 24;
+      const minInterval = workPreviewState.animating
+        ? 0
+        : ((camState.flightT < 1 || portalTransit.active) ? 16 : 24);
       if (lastDrawMs === 0 || frameNow - lastDrawMs >= minInterval) {
         const dt = lastDrawMs === 0 ? 0.016 : clamp((frameNow - lastDrawMs) / 1000, 0.004, 0.05);
         lastDrawMs = frameNow;
         updateCamera(dt);
-        animateScene(dt);
+        animateScene(dt, frameNow);
         renderer.render(scene, camera);
         updateProjectedOverlays();
       }
@@ -3279,6 +3584,9 @@
       if (envelopeState.targetOpen) {
         setEmailEnvelopeOpen(false);
       }
+      if (workPreviewState.targetOpen || workPreviewState.activeWorkId) {
+        closeWorkPreview(true);
+      }
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
@@ -3335,6 +3643,9 @@
       toggleEmailEnvelope,
       setEmailEnvelopeOpen,
       isEmailEnvelopeOpen: () => envelopeState.targetOpen,
+      openWorkPreview,
+      closeWorkPreview,
+      getPreviewWorkId: () => (workPreviewState.targetOpen ? workPreviewState.activeWorkId : null),
       setEmailParts: (parts) => {
         if (!Array.isArray(parts) || parts.length !== 4) return;
         activeEmailParts = parts.slice();
@@ -3391,6 +3702,10 @@
         emailEnvelopeCenterX: envelopeState.focusPos ? Number(envelopeState.focusPos.x.toFixed(3)) : 0,
         emailEnvelopeCenterY: envelopeState.focusPos ? Number(envelopeState.focusPos.y.toFixed(3)) : 0,
         emailEnvelopeCenterZ: envelopeState.focusPos ? Number(envelopeState.focusPos.z.toFixed(3)) : 0,
+        workPreviewOpen: workPreviewState.targetOpen,
+        workPreviewId: workPreviewState.activeWorkId,
+        workPreviewProgress: Number(workPreviewState.progress.toFixed(3)),
+        workPreviewAnimating: workPreviewState.animating,
         canvasWidth: canvas.width,
         canvasHeight: canvas.height,
         dpr: renderer ? renderer.getPixelRatio() : 0,

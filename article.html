@@ -3,20 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Work Folio — Aaditya Deshmukh</title>
-  <meta name="description" content="Research notes, monographs, and technical artifacts by Aaditya Deshmukh." />
+  <title>Editorial Reader — Aaditya Deshmukh</title>
+  <script>
+    try {
+      if (
+        sessionStorage.getItem('sanctuaryEditorialTransition') === '1' &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        document.documentElement.classList.add('has-editorial-arrival');
+      }
+    } catch (_) {}
+  </script>
+  <meta name="description" content="Research notes, monographs, and technical manuscripts by Aaditya Deshmukh." />
   <link rel="icon" type="image/png" href="./assets/favicon-star.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/main.css" />
   <link rel="stylesheet" href="./styles/article.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" defer></script>
   <script src="./js/article.js" defer></script>
 </head>
 <body class="article-body">
-  <a class="skip-link" href="#article-main">Skip to folio</a>
+  <a class="skip-link" href="#article-main">Skip to manuscript</a>
   <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Seamless Arrival / Departure Luminous Editorial Veil -->
+  <div id="editorial-arrival-veil" class="editorial-arrival-veil" aria-hidden="true"></div>
 
   <!-- Reading progress bar -->
   <div class="reading-progress-track" aria-hidden="true">
@@ -25,17 +40,30 @@
 
   <header class="article-header">
     <div class="article-header-inner">
-      <a href="./index.html#home" class="brand-mark" aria-label="Aaditya Deshmukh — Entrance">
-        <picture>
-          <source srcset="./assets/star-mark.webp" type="image/webp" />
-          <img src="./assets/star-mark.png" alt="Aaditya Deshmukh AD monogram star" width="38" height="38" decoding="async" />
-        </picture>
-      </a>
+      <div class="article-header-left">
+        <a href="./index.html#works" id="article-back-sanctuary" class="back-link">
+          <span aria-hidden="true">&larr;</span>
+          <span>Back to Sanctuary</span>
+        </a>
+        <a href="./index.html#home" class="article-brand-mark" aria-label="Aaditya Deshmukh — Entrance">
+          <picture>
+            <source srcset="./assets/star-mark.webp" type="image/webp" />
+            <img src="./assets/star-mark.png" alt="Aaditya Deshmukh AD monogram star" width="32" height="32" decoding="async" />
+          </picture>
+        </a>
+      </div>
 
-      <a href="./index.html#exhibition" class="back-link">
-        <span aria-hidden="true">&larr;</span>
-        <span>Back to Exhibition</span>
-      </a>
+      <span id="article-header-title" class="article-header-title" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        id="article-toc-toggle"
+        class="article-toc-toggle"
+        aria-expanded="false"
+        aria-controls="article-toc-aside"
+      >
+        <span>Contents</span>
+      </button>
     </div>
     <div class="header-hairline" aria-hidden="true"></div>
   </header>
@@ -44,7 +72,7 @@
     <noscript>
       <div class="article-container">
         <div class="noscript-banner" role="status">
-          <strong>JavaScript is required to load this folio from <code>content.json</code>.</strong>
+          <strong>JavaScript is required to load this manuscript from <code>content.json</code>.</strong>
           Contact: <code>aadityak (dot) deshmukh (at) googlemail (dot) com</code>.
         </div>
       </div>
@@ -53,35 +81,64 @@
     <div class="article-container">
       <div id="article-error" class="load-error" role="alert" hidden></div>
 
-      <article id="article-root" class="editorial-article">
-        <header class="article-hero">
-          <div class="article-meta-row">
-            <span id="article-type" class="article-type">Research</span>
-            <span class="meta-sep" aria-hidden="true">&middot;</span>
-            <span id="article-date" class="article-meta-item">2026</span>
-            <span class="meta-sep" aria-hidden="true">&middot;</span>
-            <span id="article-readtime" class="article-meta-item"></span>
+      <div class="article-layout">
+        <aside id="article-toc-aside" class="article-toc-aside" aria-label="Chapter index">
+          <div class="article-toc-sticky">
+            <span class="article-toc-kicker">CONTENTS</span>
+            <nav id="article-toc" class="article-toc" aria-label="Article chapters"></nav>
           </div>
+        </aside>
 
-          <h1 id="article-title" class="article-title"></h1>
-          <p id="article-subtitle" class="article-subtitle"></p>
-          <div id="article-tags" class="tag-row"></div>
-        </header>
+        <article id="article-root" class="editorial-article">
+          <header class="article-hero" id="article-hero">
+            <div class="article-meta-row">
+              <span id="article-type" class="article-type">Research</span>
+              <span class="meta-sep" aria-hidden="true">&middot;</span>
+              <span id="article-date" class="article-meta-item">2026</span>
+              <span class="meta-sep" aria-hidden="true">&middot;</span>
+              <span id="article-readtime" class="article-meta-item"></span>
+            </div>
 
-        <div class="article-rule" aria-hidden="true"></div>
+            <div id="article-award-badge" class="article-award-badge" hidden></div>
+            <h1 id="article-title" class="article-title"></h1>
+            <p id="article-byline" class="article-byline"></p>
+            <p id="article-supervisors" class="article-supervisors" hidden></p>
+            <p id="article-subtitle" class="article-subtitle" hidden></p>
+            <div id="article-tags" class="tag-row"></div>
+          </header>
 
-        <div id="article-content" class="article-prose"></div>
+          <div class="article-rule" aria-hidden="true"></div>
 
-        <footer class="article-end-nav">
-          <a href="./index.html#exhibition" class="explore-cta">
-            <span aria-hidden="true">&larr;</span>
-            <span>Return to Exhibition</span>
-          </a>
-          <a href="./index.html#about" class="article-secondary-link">About &amp; Orientation &rarr;</a>
-        </footer>
-      </article>
+          <section id="section-abstract" class="article-abstract-plate" aria-labelledby="abstract-heading" hidden>
+            <span id="abstract-heading" class="article-abstract-kicker">ABSTRACT</span>
+            <p id="article-abstract-body" class="article-abstract-body"></p>
+          </section>
+
+          <div id="article-metrics" class="article-metrics-grid" hidden></div>
+
+          <div id="article-content" class="article-prose"></div>
+
+          <footer class="article-end-nav">
+            <a href="./index.html#works" id="article-footer-back" class="explore-cta">
+              <span aria-hidden="true">&larr;</span>
+              <span>Back to Sanctuary</span>
+            </a>
+            <a href="./index.html#about" class="article-secondary-link">About &amp; Orientation &rarr;</a>
+          </footer>
+        </article>
+      </div>
     </div>
   </main>
+
+  <!-- Figure Zoom Lightbox -->
+  <div id="figure-lightbox" class="figure-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
+    <div id="lightbox-backdrop" class="lightbox-backdrop"></div>
+    <figure class="lightbox-frame">
+      <button type="button" id="lightbox-close-btn" class="lightbox-close-btn" aria-label="Close expanded figure">&times;</button>
+      <img id="lightbox-img" src="" alt="" />
+      <figcaption id="lightbox-caption" class="lightbox-caption"></figcaption>
+    </figure>
+  </div>
 
   <footer class="site-footer">
     <div class="container footer-grid">

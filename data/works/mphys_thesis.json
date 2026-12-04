@@ -1,0 +1,1151 @@
+{
+  "slug": "mphys_thesis",
+  "title": "Data-Driven Neural Architectures for Micromagnetic Simulations",
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "date": "2026",
+  "year": "2026",
+  "venue": "Department of Physics, University of Oxford",
+  "supervisors": "Supervisors: Dr Richard Brearton & Professor Thorsten Hesjedal",
+  "category": "Research",
+  "sublabel": "MPhys Thesis",
+  "readingTime": "25 min read",
+  "wordCount": 5269,
+  "tags": [
+    "Neural Operators",
+    "Micromagnetics",
+    "Scientific ML",
+    "Oxford MPhys"
+  ],
+  "abstract": "Modern computational methods for solving differential equations rely on computationally expensive numerical approximations. This project critically evaluates the viability of neural architectures to bypass this limitation, specifically for the Landau-Lifshitz-Gilbert equation in micromagnetics. A baseline multi-layer perceptron achieved a thousand-fold forward-pass inference speedup over classical solvers, maintaining low spatial errors across multiple topologies simultaneously. However, training required several hours, and the coordinate-based architecture fundamentally struggled to resolve complex geometric boundary fields. The Fourier Neural Operator demonstrated notable advantages when tested against micromagnetics’ standard problems 3 and 4. Training times were reduced to minutes while retaining the inference speedup and achieving relative errors of 1.29% and 2.25% for standard problems 3 and 4, respectively. Although the spectral truncation of Fourier methods introduced minor artefacts, this report demonstrates that physics-constrained neural architectures may provide a promising, computationally efficient alternative to classical numerical solvers for the benchmark problems evaluated.",
+  "toc": [
+    {
+      "id": "section-abstract",
+      "number": "",
+      "title": "Abstract",
+      "level": 2
+    },
+    {
+      "id": "sec-1-introduction",
+      "number": "1",
+      "title": "Introduction",
+      "level": 2
+    },
+    {
+      "id": "sec-1-1-llg-equation",
+      "number": "1.1",
+      "title": "LLG Equation",
+      "level": 3
+    },
+    {
+      "id": "sec-1-2-current-limitations",
+      "number": "1.2",
+      "title": "Current Limitations",
+      "level": 3
+    },
+    {
+      "id": "sec-1-3-this-report",
+      "number": "1.3",
+      "title": "This Report",
+      "level": 3
+    },
+    {
+      "id": "sec-2-classical-solver",
+      "number": "2",
+      "title": "Classical Solver",
+      "level": 2
+    },
+    {
+      "id": "sec-2-1-method",
+      "number": "2.1",
+      "title": "Method",
+      "level": 3
+    },
+    {
+      "id": "sec-2-2-ground-truth-data-factory",
+      "number": "2.2",
+      "title": "Ground Truth Data Factory",
+      "level": 3
+    },
+    {
+      "id": "sec-2-3-results",
+      "number": "2.3",
+      "title": "Results",
+      "level": 3
+    },
+    {
+      "id": "sec-3-mlp-prototype",
+      "number": "3",
+      "title": "MLP Prototype",
+      "level": 2
+    },
+    {
+      "id": "sec-3-1-method",
+      "number": "3.1",
+      "title": "Method",
+      "level": 3
+    },
+    {
+      "id": "sec-3-2-results",
+      "number": "3.2",
+      "title": "Results",
+      "level": 3
+    },
+    {
+      "id": "sec-4-incremental-mlp",
+      "number": "4",
+      "title": "Incremental MLP",
+      "level": 2
+    },
+    {
+      "id": "sec-4-1-method",
+      "number": "4.1",
+      "title": "Method",
+      "level": 3
+    },
+    {
+      "id": "sec-4-2-results",
+      "number": "4.2",
+      "title": "Results",
+      "level": 3
+    },
+    {
+      "id": "sec-5-neural-operators",
+      "number": "5",
+      "title": "Neural Operators",
+      "level": 2
+    },
+    {
+      "id": "sec-5-1-method",
+      "number": "5.1",
+      "title": "Method",
+      "level": 3
+    },
+    {
+      "id": "sec-5-2-results",
+      "number": "5.2",
+      "title": "Results",
+      "level": 3
+    },
+    {
+      "id": "sec-6-conclusion",
+      "number": "6",
+      "title": "Conclusion",
+      "level": 2
+    },
+    {
+      "id": "sec-6-1-key-project-achievements",
+      "number": "6.1",
+      "title": "Key Project Achievements",
+      "level": 3
+    },
+    {
+      "id": "sec-6-2-significance-to-the-wider-field",
+      "number": "6.2",
+      "title": "Significance to the Wider Field",
+      "level": 3
+    },
+    {
+      "id": "sec-6-3-future-directions",
+      "number": "6.3",
+      "title": "Future Directions",
+      "level": 3
+    },
+    {
+      "id": "appendix-a",
+      "number": "Appendix A",
+      "title": "Appendix A",
+      "level": 2
+    },
+    {
+      "id": "appendix-b",
+      "number": "Appendix B",
+      "title": "Appendix B",
+      "level": 2
+    },
+    {
+      "id": "appendix-c",
+      "number": "Appendix C",
+      "title": "Appendix C",
+      "level": 2
+    },
+    {
+      "id": "section-acknowledgements",
+      "number": "",
+      "title": "Acknowledgements",
+      "level": 2
+    },
+    {
+      "id": "section-references",
+      "number": "7",
+      "title": "References",
+      "level": 2
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-1-introduction",
+      "number": "1",
+      "title": "Introduction",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Micromagnetism is a continuum theory that describes the magnetic behaviour of materials above the atomistic scale. This is achieved via a quasi-classical approximation, treating magnetisation as a continuous vector field. Rather than modelling a system as a collection of discrete quantum mechanical atomic spins, as is conventional, local magnetic moments are averaged over a small, macroscopically continuous volume. The fundamentally governing principle is energy minimisation, wherein the vector field dynamically aligns to minimise the total free energy of the magnetic system [1]. Through these interactions, micromagnetic modelling is utilised to predict macroscopic phenomena including the formation of domain walls and the hysteresis cycles of ferromagnetic materials."
+        }
+      ]
+    },
+    {
+      "id": "sec-1-1-llg-equation",
+      "number": "1.1",
+      "title": "LLG Equation",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "To utilise these macroscopic phenomena for emerging technologies, it is necessary to accurately model their temporal and spatial dynamics. These are governed by the Landau-Lifshitz-Gilbert (LLG) equation, Eq. (1) [2]."
+        },
+        {
+          "type": "equation",
+          "number": "1",
+          "label": "Equation (1)",
+          "latex": "\\frac{d\\boldsymbol{M}}{dt} = -\\gamma\\,\\boldsymbol{M} \\times \\boldsymbol{H}_{\\mathrm{eff}} + \\alpha\\,\\boldsymbol{M} \\times \\frac{d\\boldsymbol{M}}{dt}",
+          "caption": "Landau–Lifshitz–Gilbert (LLG) equation governing magnetisation precession and damping."
+        },
+        {
+          "type": "paragraph",
+          "text": "Here, $\\gamma$ is the gyromagnetic ratio, $\\alpha$ the damping constant, $\\boldsymbol{M}$ the normalised magnetisation, and $\\boldsymbol{H}_{\\mathrm{eff}}$ the effective field. This non-linear partial differential equation (PDE) dictates how a magnetic moment precesses and relaxes towards equilibrium in the presence of an effective magnetic field [3]."
+        },
+        {
+          "type": "paragraph",
+          "text": "Traditional silicon-based electronics are fast approaching their fundamental scaling limits, and it is clear that alternative hardware paradigms are being sought. A promising candidate is spintronics, exploiting the intrinsic spin of the electron as well as its physical charge [4]. Spintronic architectures form the foundation of next-generation, non-volatile memory devices such as magnetoresistive random-access memory, as well as neuromorphic computing systems. However, the design and optimisation of these modern devices requires extensive simulations of the LLG equation [5]."
+        }
+      ]
+    },
+    {
+      "id": "sec-1-2-current-limitations",
+      "number": "1.2",
+      "title": "Current Limitations",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The LLG equation is dominated by strong, long-range, demagnetisation fields. This inherent mathematical complexity is such that analytic solutions only exist for highly simplified geometries [2]. Consequently, realistic evaluations require numerical simulations, which are computationally inefficient. Current state-of-the-art solvers such as MuMax3 utilise finite-difference discretisation and GPU acceleration [1]. This requires femtosecond time-steps, and often a few million iterations to compute the relaxed state. Hence, classical numerical solvers become computationally limited when exploring large design spaces."
+        },
+        {
+          "type": "paragraph",
+          "text": "Artificial intelligence (AI) is proving to be a powerful modern solution; specifically, the deep learning approach. A trained neural network can predict the final micromagnetic equilibrium state almost instantly, with a modest loss in accuracy [6]. Physics-informed neural networks incorporate the physics of the problem explicitly into the training models, with the aim of enabling rapid computation and flexibility for complex systems [7]. Despite the initial promise, most AI models today suffer from topological overfitting; their predictive accuracy is constrained only to geometries they were trained on."
+        }
+      ]
+    },
+    {
+      "id": "sec-1-3-this-report",
+      "number": "1.3",
+      "title": "This Report",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Newer techniques, such as data-driven surrogates, remove the need for retraining the model for each physical configuration. Therefore, this project critically evaluates the capacity of physics-informed neural architectures to predict solutions to complex differential equations."
+        },
+        {
+          "type": "paragraph",
+          "text": "Using NVIDIA’s PhysicsNeMo framework [8], the physics-informed data-driven surrogate models are trained on datasets generated using MuMax3 via a high-performance computing cluster. In the following sections, a baseline multi-layer perceptron (MLP) is first constructed to evaluate coordinate-based networks, seeking their fundamental limitations. Subsequently, modern operator learning methods are evaluated on their ability to serve as a multi-topology micromagnetic surrogate."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-classical-solver",
+      "number": "2",
+      "title": "Classical Solver",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "In this section, I outline the methodology used to evaluate the current state-of-the-art classical solver, MuMax3, and generate the high-fidelity ground truth datasets required for subsequent neural network training. The classically solved micromagnetics standard problems are presented [9], demonstrating the accurate resolution of complex systems, while explicitly highlighting the significant computational scaling bottleneck."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-1-method",
+      "number": "2.1",
+      "title": "Method",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "To understand the limitations of the current state-of-the-art methodology, it was first necessary to understand how the classical numerical solver approach works. MuMax3 utilises a finite-difference method, wherein the continuous magnetic material is spatially discretised into a regular grid of uniform cubic cells [1]. This grid architecture is required to systematically compute local exchange interactions and long-range demagnetisation fields across the geometry. As part of the numerical integration, MuMax3 uses femtosecond time-steps, such that computing the relaxation process of a magnetic state often requires millions of iterations. To mitigate this computational stress as much as possible, NVIDIA’s Compute Unified Device Architecture (CUDA) is leveraged to parallelise the operations across GPUs. The simulation is run until completion, defined as the point where the maximum torque acting on the system drops below a predefined threshold [3]."
+        },
+        {
+          "type": "paragraph",
+          "text": "Within the micromagnetics community, there are five widely accepted standard problems [1]; a curated set of benchmark simulations designed to validate micromagnetic software for accuracy, consistency, and reproducibility. All five problems were reproduced using MuMax3, run with the assistance of the SCARF high-performance computing cluster hosted by STFC. While all five were useful in understanding the capabilities and shortcomings of MuMax3, this project focuses on standard problems 3 and 4 (SP3 and SP4). This is because both simulations converge to a static, equilibrium state as time tends to infinity. This stable final state provides a deterministic ground truth for the neural network surrogates to predict; however, this approach bypasses the transient dynamics."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-2-ground-truth-data-factory",
+      "number": "2.2",
+      "title": "Ground Truth Data Factory",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "To train and evaluate the data-driven neural surrogates, a robust ground truth data factory was generated using MuMax3. For each SP3 and SP4, 100 independent simulations were executed by perturbing the geometric and environmental parameters. This built a continuous parametric design space to be used later."
+        },
+        {
+          "type": "paragraph",
+          "text": "Standard problem 3 calculates the single-domain limit of a magnetic cube, defining the critical size where a magnetisation state transforms from a uniform ‘flower’ state to a non-uniform ‘vortex’ state [1]. This is significant as it tests the ability to handle the energy competition between exchange and demagnetising effects without an external field. A discrete $16 \\times 16 \\times 16$ cubic grid was used with a fixed saturation magnetisation ($M_s = 500\\ \\mathrm{kA/m}$) and exchange stiffness ($A_{\\mathrm{ex}} = 20\\ \\mathrm{pJ/m}$). The characteristic length of the cube was swept between 8.0 and 9.0 times the intrinsic exchange length (90.31 nm and 101.31 nm). For each iteration, the system was initialised with a random magnetisation field and allowed to relax into its lowest-energy state."
+        },
+        {
+          "type": "paragraph",
+          "text": "Standard problem 4 models a 2D thin-film element (3 nm), evaluating magnetisation reversal and the formation of an ‘S-state’ in response to an externally applied field [1]. This is significant as modern spintronic devices rely on such thin-film geometries. Standard permalloy material parameters were used ($M_s = 800\\ \\mathrm{kA/m}$ and $A_{\\mathrm{ex}} = 13\\ \\mathrm{pJ/m}$). The 2D film dimensions were swept continuously for $400\\ \\mathrm{nm} \\le L_x \\le 600\\ \\mathrm{nm}$, and $100\\ \\mathrm{nm} \\le L_y \\le 200\\ \\mathrm{nm}$. The uniform external magnetic field was varied across $-30\\ \\mathrm{mT} \\le B_x \\le 30\\ \\mathrm{mT}$. In each case, the system was initialised to a uniform state and relaxed into the characteristic S-state. The resulting equilibria are heavily dominated by intense, long-range demagnetisation fields that are strictly dictated by the geometric boundaries."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-3-results",
+      "number": "2.3",
+      "title": "Results",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The classical numerical approach resolved the complex equilibrium states. For SP3, the total energy density exhibits a negative linear dependence on the characteristic length across the simulated range, illustrated in Fig. 1. For a representative example ($L = 8.50\\ l_{\\mathrm{ex}}$), the final relaxed state is visualised in Fig. 2. The out-of-plane magnetisation $m_z$ forms a localised central core, while the in-plane components ($m_x$ and $m_y$) curl inward, confirming the target vortex state."
+        },
+        {
+          "type": "figure",
+          "id": "fig-1",
+          "number": "1",
+          "label": "Figure 1",
+          "caption": "Total energy density as a function of cube length L for SP3. The approximately linear decrease from 8.0 to $9.0\\ l_{\\mathrm{ex}}$ indicates the energetic trend leading into the vortex regime.",
+          "src": "./assets/works/mphys_thesis/fig-1.png",
+          "width": 587,
+          "height": 413,
+          "page": 3
+        },
+        {
+          "type": "figure",
+          "id": "fig-2",
+          "number": "2",
+          "label": "Figure 2",
+          "caption": "2D slice of a relaxed vortex state for a SP3 cube of size $L = 8.50\\ l_{\\mathrm{ex}}$ at $z = 0$. The heatmap represents $m_z$, localised at the core, while the overlaid vectors depict the flux-closure curling of $m_x$ and $m_y$.",
+          "src": "./assets/works/mphys_thesis/fig-2.png",
+          "width": 566,
+          "height": 405,
+          "page": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "The SP4 solution validates the dynamic relaxation of the 2D thin-film element. Figure 3 plots the spatial average of each cartesian component of the magnetisation vector across the temporal domain. For each component, damped oscillations are observed as the system minimises its free energy. The final equilibrium state for a representative geometry ($L_x = 500\\ \\mathrm{nm}$, $L_y = 125\\ \\mathrm{nm}$, $B_x = -24.6\\ \\mathrm{mT}$), shown in Fig. 4, reveals the typical field-aligned S-state."
+        },
+        {
+          "type": "figure",
+          "id": "fig-3",
+          "number": "3",
+          "label": "Figure 3",
+          "caption": "Time evolution of magnetisation components for SP4. The trajectories depict the precessional switching of $m_x$ under a transverse external field ($B_x = -24.6\\ \\mathrm{mT}$). The decaying oscillations of $m_y$ and $m_z$ represent the damped time-relaxation dynamics toward equilibrium.",
+          "src": "./assets/works/mphys_thesis/fig-3.png",
+          "width": 634,
+          "height": 477,
+          "page": 4
+        },
+        {
+          "type": "figure",
+          "id": "fig-4",
+          "number": "4",
+          "label": "Figure 4",
+          "caption": "Equilibrium state for the SP4 thin-film. The system exhibits a characteristic S-state, where the bulk of the magnetisation is aligned along the +x direction, with a symmetric flux-closure curling at the edges. The out-of-plane component is negligible, confirming a fully in-plane relaxation.",
+          "src": "./assets/works/mphys_thesis/fig-4.png",
+          "width": 736,
+          "height": 229,
+          "page": 4
+        },
+        {
+          "type": "paragraph",
+          "text": "The remaining three standard problems of micromagnetics were also successfully reproduced, with corresponding visualisations provided in appendix A."
+        },
+        {
+          "type": "paragraph",
+          "text": "For each of the standard problems, the MuMax3 approach required approximately 100,000 sequential, femtosecond time-steps and produced solutions concordant with current literature [1]. Executed on a CPU, this numerical integration takes around 20 minutes to resolve. While GPU acceleration reduces this single-run time to around 1 minute, SP3 and SP4 are highly simplified cases, generating the 100-simulation parameter space required close to 24 hours."
+        },
+        {
+          "type": "paragraph",
+          "text": "For the purposes of the ground truth data factory for physics-informed neural networks, the time evolution and intermediary steps are neglected. Only the resulting state output is required to seek a prediction via a single, deterministic forward pass. It can be concluded that whilst effective in accuracy, transitioning from classical numerical solvers to neural network approaches is necessary to enable high-throughput design optimisation [5]."
+        }
+      ]
+    },
+    {
+      "id": "sec-3-mlp-prototype",
+      "number": "3",
+      "title": "MLP Prototype",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "In this section, the approach to construct and evaluate a neural network prototype is detailed. A multi-layer perceptron (MLP) architecture is used to predict the solution to micromagnetic SP4. The goal of this section is to establish a baseline proof of concept to evaluate the computational tractability of training a neural network to predict a static micromagnetic equilibrium state of a 2D film using modern hardware. The training procedure and subsequent results are presented, detailing the iterative techniques used to optimise the network’s performance."
+        }
+      ]
+    },
+    {
+      "id": "sec-3-1-method",
+      "number": "3.1",
+      "title": "Method",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "As established, the primary aim of this study is to resolve the computational bottleneck encountered when seeking a relaxed micromagnetic equilibrium state. Thus, the transient evolution dynamics are deliberately neglected."
+        },
+        {
+          "type": "paragraph",
+          "text": "The process of finding this equilibrium can be perceived as a pure energy minimisation problem. Analogous to a dissipative system relaxing into a potential minimum, the feature of interest is the final spatial configuration rather than the transient path traversed."
+        },
+        {
+          "type": "paragraph",
+          "text": "Neural architectures are used to model this mathematical mapping and provide key advantages: good data efficiency and strong potential for generalisation once trained [6]. However, they also possess some inherent weaknesses in their current form. Training is often slow for highly non-linear systems such as the LLG equation, and PINNs are known to struggle to resolve sharp features or scale proficiently for high-dimensional PDEs [10]."
+        },
+        {
+          "type": "paragraph",
+          "text": "To build this prototype, an MLP architecture was selected to serve as a canonical baseline, as such feedforward networks are proven to be universal function approximators capable of modelling the required mathematical mapping [11]. The model was constructed using NVIDIA’s PhysicsNeMo, an open-source, Python framework for building, training, and fine-tuning"
+        },
+        {
+          "type": "paragraph",
+          "text": "AI models at scale [8]. PhysicsNeMo was chosen over conventional tools such as PyTorch for its ease of implementation and scalability. It natively utilises low-level GPU optimisations, provides seamless interoperability between architecture types (useful for wide-scope investigations), and contains pre-built implementations of multiple architectures including the MLP. For this initial test, the network was configured to map isolated spatial coordinates as inputs directly to a macroscopic magnetisation vector field as an output."
+        },
+        {
+          "type": "paragraph",
+          "text": "Conventional PINNs typically embed the governing equations directly into the loss function, relying on automatic differentiation to compute spatial derivatives and penalise non-physical predictions. However, this approach has commonly been found to be unstable for complex PDE systems like micromagnetics, specifically as a result of computing second-order spatial gradients [10]. These frequently result in exploding or vanishing gradients, preventing model convergence. Instead, a data-driven supervised learning approach was used, wherein the network weights were updated by directly computing the mean squared error (MSE) loss [7] against the $m_x$ component of the pre-computed SP4 ground truth dataset."
+        },
+        {
+          "type": "paragraph",
+          "text": "The network remained fundamentally physics-informed through the application of a hard constraint. At every discrete grid location, the local magnetisation must exist as a unit vector. Rather than seeking a prediction for three unbounded Cartesian components and penalising the magnitude discrepancy, the output layer was restricted to predicting only the polar and azimuthal spherical angles. This guarantees that every prediction natively satisfies normalisation."
+        },
+        {
+          "type": "paragraph",
+          "text": "The MLP was constructed with 6 fully connected layers, each of 512 neurons, and utilised the Swish activation function alongside the Adam optimiser [8]. SP4 was chosen for this initial phase as it represents the simplest static topology: a 2D film at equilibrium."
+        }
+      ]
+    },
+    {
+      "id": "sec-3-2-results",
+      "number": "3.2",
+      "title": "Results",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The initial prototype was trained using the default MLP configuration provided by PhysicsNeMo [8], with the resulting predictions visualised in Fig. 5. Qualitative inspection confirms that the network captured the global macroscopic structure of the magnetisation field. However, a spectral bias remains evident, manifesting as striated, ‘fan-like’ artefacts, where the absolute error scales with distance from the origin. This instability arises from processing un-normalised physical inputs; passing raw spatial coordinates in nanometres alongside external magnetic fields in milliteslas creates dimensional disparities that hinder gradient convergence."
+        },
+        {
+          "type": "figure",
+          "id": "fig-5",
+          "number": "5",
+          "label": "Figure 5",
+          "caption": "Baseline MLP prediction for SP4’s $m_x$ component, compared with the MuMax3 ground truth. The overall field structure is captured, but striated artefacts remain, particularly away from the origin. A high peak absolute error of 0.15 is observed at the rightmost geometric boundary.",
+          "src": "./assets/works/mphys_thesis/fig-5.png",
+          "width": 667,
+          "height": 624,
+          "page": 5
+        },
+        {
+          "type": "paragraph",
+          "text": "Furthermore, despite the visual success, it quickly became clear that strict quantitative metrics were necessary to evaluate the network’s performance [6]. The ones chosen were the relative $L_2$ error norm and the spatial average cosine similarity, defined respectively as:"
+        },
+        {
+          "type": "equation",
+          "number": "2",
+          "label": "Equation (2)",
+          "latex": "L_2 = \\frac{\\left\\|\\boldsymbol{m}_{\\mathrm{pred}} - \\boldsymbol{m}_{\\mathrm{true}}\\right\\|_2}{\\left\\|\\boldsymbol{m}_{\\mathrm{true}}\\right\\|_2}",
+          "caption": "Spatial relative L₂ error norm across the discrete magnetisation grid."
+        },
+        {
+          "type": "equation",
+          "number": "3",
+          "label": "Equation (3)",
+          "latex": "\\mathrm{Cos\\ sim} = \\frac{1}{N}\\sum_{i=1}^{N} \\frac{\\boldsymbol{m}_{\\mathrm{pred},i} \\cdot \\boldsymbol{m}_{\\mathrm{true},i}}{\\left\\|\\boldsymbol{m}_{\\mathrm{pred},i}\\right\\|_2 \\left\\|\\boldsymbol{m}_{\\mathrm{true},i}\\right\\|_2}",
+          "caption": "Spatial average cosine similarity across N discrete grid coordinates."
+        },
+        {
+          "type": "paragraph",
+          "text": "where $\\boldsymbol{m}_{\\mathrm{pred}}$ and $\\boldsymbol{m}_{\\mathrm{true}}$ represent the predicted and ground truth magnetisation vector fields, and $\\boldsymbol{m}_i$ denotes the local magnetisation vector evaluated at the i-th spatial coordinate across a discrete grid of N points. An $L_2$ error of 0 and a cosine similarity of 1 indicate perfect spatial and directional accuracy, respectively."
+        },
+        {
+          "type": "paragraph",
+          "text": "Systematic machine learning techniques were applied to seek convergence before pushing the fundamental architectural limits. A custom min-max normalisation was applied to map each of the variables to a domain of $[-1, 1]$:"
+        },
+        {
+          "type": "equation",
+          "number": "4",
+          "label": "Equation (4)",
+          "latex": "x_{\\mathrm{norm}} = 2\\left(\\frac{x - x_{\\min}}{x_{\\max} - x_{\\min}}\\right) - 1",
+          "caption": "Min–max normalisation mapping physical input coordinates and fields to [-1, 1]."
+        },
+        {
+          "type": "paragraph",
+          "text": "where $x_{\\min}$ and $x_{\\max}$ denote the physical bounds of the given parameter space."
+        },
+        {
+          "type": "paragraph",
+          "text": "Figure 6 shows that normalisation removes the spectral bias and significantly minimises the peak absolute error (0.04 from 0.15). However, the network still exhibited high localised errors along the complex domain walls. To resolve this, a curriculum learning approach was introduced [12]. By default, data is randomly sampled across the entire, spatial grid, resulting in bias towards the uniform bulk, neglecting the details at the boundaries. To mitigate this, sampling priority was biased toward coordinates with high spatial energy gradients, forcing the network to first focus on learning the intense boundary demagnetisation. A visualisation of the exchange energy density map and curriculum sampling probability for SP4 is provided in appendix B."
+        },
+        {
+          "type": "figure",
+          "id": "fig-6",
+          "number": "6",
+          "label": "Figure 6",
+          "caption": "Normalised MLP prediction for SP4’s $m_x$ component, compared with the MuMax3 ground truth. The min-max normalisation eliminates the striated artefacts, achieving a cosine similarity of 0.9999, and spatial relative $L_2$ error of 1.73%. The peak absolute error (0.05) remains localised at the geometric boundaries.",
+          "src": "./assets/works/mphys_thesis/fig-6.png",
+          "width": 662,
+          "height": 623,
+          "page": 5
+        },
+        {
+          "type": "paragraph",
+          "text": "These systematic optimisations resulted in a successful data-driven neural prototype. As shown in Fig. 7, the curriculum-trained, normalised MLP captured both the S-state curvature and intense boundary demagnetisation fields with a maximum absolute error of 0.003, $L_2$ error of 0.0011, and cosine similarity of 1.0000 across the spatial domain. This demonstrates that a coordinate-based MLP can predict the micromagnetic energy landscape, and further steps can be taken to test their viability across a continuous range of input parameters."
+        },
+        {
+          "type": "figure",
+          "id": "fig-7",
+          "number": "7",
+          "label": "Figure 7",
+          "caption": "Curriculum-trained MLP prediction for SP4’s $m_x$ component, compared with the MuMax3 ground truth. Strong demagnetisation fields at geometric boundaries are better resolved. The model achieves a cosine similarity of 1.000, spatial relative $L_2$ error of 0.11%, and peak absolute error of 0.003.",
+          "src": "./assets/works/mphys_thesis/fig-7.png",
+          "width": 679,
+          "height": 624,
+          "page": 6
+        }
+      ]
+    },
+    {
+      "id": "sec-4-incremental-mlp",
+      "number": "4",
+      "title": "Incremental MLP",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "In this section, the baseline MLP prototype is scaled from memorising a single static geometry to learning a continuous parametric space. An iterative learning approach is utilised on the SP4 ground truth data factory, with validation measured via interpolation. Subsequently, the methodology for combining the SP3 and SP4 datasets into a unified training pipeline is discussed. This gradual expansion seeks to evaluate the intrinsic mathematical capacity of coordinate-based networks to resolve multiple topologies."
+        }
+      ]
+    },
+    {
+      "id": "sec-4-1-method",
+      "number": "4.1",
+      "title": "Method",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Rather than exposing the model to the complete SP4 ground truth data parameter space simultaneously, an incremental training sweep was performed. Independent networks were trained on subsets of data, where the geometric complexity (N) was varied from 1 to 68. Each dataset comprised approximately 4500 data points. Every network underwent 5000 training epochs before being evaluated against an unseen interpolation geometry to assess its generalisation capacity."
+        },
+        {
+          "type": "paragraph",
+          "text": "Having developed an MLP capable of interpolating across spatial ($L_x$ and $L_y$) and magnetic ($B_x$) parameters, the next step is multi-topology generalisation. Fifteen SP3 and SP4 datasets each were chosen at random, and the MLP was trained for 3000 epochs. To accommodate the 3D nature of SP3, the cubic data was divided into a number of discrete 2D layers along the z-axis. This meant the input layer of the MLP architecture was expanded to accept a 6-dimensional input vector (x, y, z, $L_x$, $L_y$, $B_x$), mapping to the corresponding output magnetic state. This tests whether a coordinate-based MLP can simultaneously untangle and universally map distinct topological regimes without problem-specific retraining."
+        }
+      ]
+    },
+    {
+      "id": "sec-4-2-results",
+      "number": "4.2",
+      "title": "Results",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "As illustrated in Fig. 8, the generalisation capacity of the standard MLP was mapped as a function of the training dataset size (N). This was successful for the majority of test cases, depicted by the low $L_2$ error and high cosine similarity. However, there are notable failed attempts predicting physically invalid output fields, as seen by the $L_2$ spikes and the cosine similarity dips."
+        },
+        {
+          "type": "figure",
+          "id": "fig-8",
+          "number": "8",
+          "label": "Figure 8",
+          "caption": "Quantitative success metrics of an MLP as a function of geometric complexity (N) from 1 to 68. The network is able to resolve the majority of the parameter space, characterised by low relative $L_2$ error (solid red line) and near-unity cosine similarity (dashed blue line). However, sharp spikes in error and corresponding dips in similarity highlight critical breakdown points where the coordinate-based architecture fails unpredictably.",
+          "src": "./assets/works/mphys_thesis/fig-8.png",
+          "width": 742,
+          "height": 366,
+          "page": 6
+        },
+        {
+          "type": "paragraph",
+          "text": "The majority of the failures manifested as the network sought to predict an unphysical ‘average’ between two different meta-stable configurations. Figure 9 showcases the specific failure case for $N = 65$. The true target data is a typical S-state, which the network correctly predicts at the extreme boundaries; however, the bulk material is incorrectly predicted from an alternative stable state."
+        },
+        {
+          "type": "figure",
+          "id": "fig-9",
+          "number": "9",
+          "label": "Figure 9",
+          "caption": "Unsuccessful MLP interpolation for SP4 ($N = 65$) with parameters $L_x = 485\\ \\mathrm{nm}$, $L_y = 151\\ \\mathrm{nm}$, $B_x = -15.6\\ \\mathrm{mT}$. The S-state curvature is resolved at the geometric boundaries, but fails in the bulk material, resulting in a cosine similarity of -0.4053 and spatial relative $L_2$ error of 202.94%.",
+          "src": "./assets/works/mphys_thesis/fig-9.png",
+          "width": 693,
+          "height": 641,
+          "page": 7
+        },
+        {
+          "type": "paragraph",
+          "text": "Conversely, a visualisation of a successful interpolation case, $N = 63$, is provided in appendix C for comparison. A simple, brute-force solution to the MLP’s breakdown is to increase the number of layers and neurons in the architecture. Whilst initially this may prove successful, it merely postpones the emergence of errors and does not address the fundamental limitation of coordinate-based MLPs, hence deemed an unviable long-term solution [7] [10]."
+        },
+        {
+          "type": "paragraph",
+          "text": "The incremental sweep revealed critical insights into the computational scaling of neural surrogates. The training process was computationally intensive, scaling approximately linearly from 4 minutes for $N = 1$ (4,500 data points) to 11 hours for $N = 68$ (320,000 data points). However, this represents a one-time upfront cost, removing the need for problem specific retraining. Once the network weights are fixed, the forward-pass inference time increases marginally, from 1.3 seconds for $N = 1$ to 2.3 seconds for $N = 68$. This represents a roughly three orders of magnitude speedup over MuMax3. This acceleration is achieved at the expense of a 1 to 2% relative spatial error compared to the ground truth, an acceptable discrepancy for many applications."
+        },
+        {
+          "type": "paragraph",
+          "text": "Despite the instabilities in the incremental sweep, the unified multi-topology MLP network performed effectively, demonstrating high-level separation capabilities. The network successfully reproduced the 3D curling vortex, seen in Fig. 10, and the 2D field-aligned S-state, seen in Fig. 11, without retraining."
+        },
+        {
+          "type": "figure",
+          "id": "fig-10",
+          "number": "10",
+          "label": "Figure 10",
+          "caption": "Multi-topology unified MLP prediction for SP3, evaluated at the $z = 25.0\\ \\mathrm{nm}$ plane for a cube of size $L = 100.1\\ \\mathrm{nm}$. Trained simultaneously on both SP3 and SP4 datasets, the vortex topology is interpolated with a cosine similarity of 1.0000 and spatial relative $L_2$ error of 0.13%. However, the absolute error highlights a ‘cloudy ring’ of peak error surrounding the core, coinciding with the region of highest exchange energy gradient.",
+          "src": "./assets/works/mphys_thesis/fig-10.png",
+          "width": 740,
+          "height": 647,
+          "page": 7
+        },
+        {
+          "type": "figure",
+          "id": "fig-11",
+          "number": "11",
+          "label": "Figure 11",
+          "caption": "Multi-topology unified MLP prediction for SP4 with parameters $L_x = 401\\ \\mathrm{nm}$, $L_y = 146\\ \\mathrm{nm}$, $B_x = 23.8\\ \\mathrm{mT}$. Trained simultaneously on both SP3 and SP4 datasets, the S-state topology is resolved with a cosine similarity of 0.9993 and spatial relative $L_2$ error of 2.76%. However, the peak absolute error (0.18) remains concentrated at the regions of high exchange energy gradient.",
+          "src": "./assets/works/mphys_thesis/fig-11.png",
+          "width": 675,
+          "height": 625,
+          "page": 8
+        },
+        {
+          "type": "paragraph",
+          "text": "However, a further rigorous visual inspection of the errors shows a critical limitation. In both topological regimes, the error is overwhelmingly concentrated at the regions of high exchange energy density, the ‘cloudy ring’ of error for SP3 and the peak error for SP4 occurring at the boundary regions. This reveals the inherent architectural flaw of the coordinate-based MLP: input data is processed pointwise. The network maps an isolated spatial coordinate directly to a magnetisation vector and is therefore blind to the neighbouring coordinates [6]. While MLPs can memorise local energy minima, they lack the spatial inductive bias to compute the long-range demagnetisation fields necessary to resolve physical boundaries."
+        }
+      ]
+    },
+    {
+      "id": "sec-5-neural-operators",
+      "number": "5",
+      "title": "Neural Operators",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "In this section, the architectural paradigm shift towards operator learning is outlined. This is fundamental to overcome the spatial limitations of the MLP. Specifically, a Fourier Neural Operator (FNO) is implemented and evaluated under the same benchmarks as the MLP."
+        }
+      ]
+    },
+    {
+      "id": "sec-5-1-method",
+      "number": "5.1",
+      "title": "Method",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Unlike the MLP where 1D input vectors are mapped to isolated spatial coordinates, the FNO operates on multi-channel 2D spatial grids [13]. The FNO fundamentally alters the learning process by applying a discrete Fast Fourier Transform (FFT) to map the input data into the frequency domain. Within this spectral representation, the network learns continuous global convolution operators as computationally efficient, point-wise multiplications [13]."
+        },
+        {
+          "type": "paragraph",
+          "text": "To manage complexity and enforce structural regularisation, a spectral truncation hyperparameter was applied, restricting the network to learn from only the 12 lowest-frequency modes. The network evaluated the micromagnetic vector field holistically, as the retained Fourier basis functions possess global support across the entire spatial domain. This effectively grants the FNO a global receptive field, making it inherently suitable to calculate long-range demagnetisation interactions."
+        },
+        {
+          "type": "paragraph",
+          "text": "To ensure a rigorous test against the baseline MLP, the FNO’s ability to resolve the same unified, multi-topology dataset was evaluated. To accommodate the grid-based nature of the FNO architecture, the data had to be pre-processed with the input parameters being reshaped into uniform $64 \\times 64$ constant grids. This isolated the architectural shift as the sole independent variable, allowing for a definitive assessment of the FNO’s potential to serve as a universal micromagnetic surrogate."
+        }
+      ]
+    },
+    {
+      "id": "sec-5-2-results",
+      "number": "5.2",
+      "title": "Results",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "As with the MLP, the FNO’s efficacy was established by evaluating against the isolated SP4 dataset, with results shown in Fig. 12."
+        },
+        {
+          "type": "figure",
+          "id": "fig-12",
+          "number": "12",
+          "label": "Figure 12",
+          "caption": "FNO prediction for SP4 with parameters $L_x = 506\\ \\mathrm{nm}$, $L_y = 141\\ \\mathrm{nm}$, $B_x = -9.2\\ \\mathrm{mT}$. Complex boundary demagnetisation is interpolated without curriculum learning, quantified by a cosine similarity of 1.0000 and spatial relative $L_2$ error of 1.17%. While the $m_z$ heatmap appears visually saturated, this is merely an artefact of the infinitesimal scaling arising from numerical floating-point limitations.",
+          "src": "./assets/works/mphys_thesis/fig-12.png",
+          "width": 676,
+          "height": 626,
+          "page": 8
+        },
+        {
+          "type": "paragraph",
+          "text": "Even without curriculum learning, the application of a global receptive field allowed the network to compute the long-range demagnetisation interactions at the complex geometric boundary regions [13]. Consequently, the FNO successfully interpolated the SP4 test case with a maximum absolute error of 0.03."
+        },
+        {
+          "type": "paragraph",
+          "text": "The unified, multi-topology test also produced positive results. Using a single set of network weights, the FNO successfully separated and interpolated the two distinct micromagnetic regimes, as shown in Fig. 13 and Fig. 14. The FNO architecture demonstrated the highest computational efficiency of the evaluated models. The unified FNO completed training in under 5 minutes (compared with several hours for the MLP), directly attributable to the efficiency of the FFT. The FNO maintained a forward-pass inference time of under 2 seconds. This preserves the roughly three orders of magnitude acceleration over MuMax3. As with the MLP, this acceleration is achieved at the expense of a roughly 2% relative spatial error."
+        },
+        {
+          "type": "figure",
+          "id": "fig-13",
+          "number": "13",
+          "label": "Figure 13",
+          "caption": "Multi-topology unified FNO prediction for SP3, evaluated at the $z = 25.0\\ \\mathrm{nm}$ plane for a cube of size $L = 100.1\\ \\mathrm{nm}$. Trained simultaneously on both SP3 and SP4 datasets, the vortex topology is resolved with a cosine similarity of 0.9999 and spatial relative $L_2$ error of 1.29%. The absolute error map exhibits a periodic pattern across the grid, Gibbs ringing arising from FFT truncation.",
+          "src": "./assets/works/mphys_thesis/fig-13.png",
+          "width": 737,
+          "height": 648,
+          "page": 9
+        },
+        {
+          "type": "figure",
+          "id": "fig-14",
+          "number": "14",
+          "label": "Figure 14",
+          "caption": "Multi-topology unified FNO prediction for SP4 with parameters $L_x = 401\\ \\mathrm{nm}$, $L_y = 132\\ \\mathrm{nm}$, $B_x = 6.0\\ \\mathrm{mT}$. Trained simultaneously on both SP3 and SP4 datasets, the S-state topology is resolved with a cosine similarity of 0.9998 and spatial relative $L_2$ error of 2.25%. The saturated $m_z$ heatmap is an artefact of the infinitesimal scale. The absolute error retains the checkerboard pattern, depicting Gibbs ringing.",
+          "src": "./assets/works/mphys_thesis/fig-14.png",
+          "width": 679,
+          "height": 625,
+          "page": 9
+        },
+        {
+          "type": "paragraph",
+          "text": "These results reveal a new, architecture-specific limitation. The absolute error in the FNO predictions for both SP3 and SP4 exhibits a checkerboard pattern. This is known as Gibbs ringing and arises as a mathematical consequence of Fourier spectral truncation [13]. The input parameters describe sharp geometric boundaries."
+        },
+        {
+          "type": "paragraph",
+          "text": "In the frequency domain, reconstructing such discontinuous transitions requires an infinite spectrum of high-frequency Fourier modes. However, the FNO explicitly truncates the spectrum to the 12 lowest-frequency modes as defined by the model’s hyperparameters. This truncation in Fourier space manifests as Gibbs ringing, the unauthentic, periodic oscillations that leak from the geometric boundaries into the bulk of the simulated material."
+        }
+      ]
+    },
+    {
+      "id": "sec-6-conclusion",
+      "number": "6",
+      "title": "Conclusion",
+      "level": 2,
+      "blocks": []
+    },
+    {
+      "id": "sec-6-1-key-project-achievements",
+      "number": "6.1",
+      "title": "Key Project Achievements",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The primary objective of this project was to address the computational bottleneck inherent to classical micromagnetic solvers and evaluate the viability of physics-informed neural networks as a solution. By utilising NVIDIA PhysicsNeMo as a framework, MLP and FNO architectures were trained on SP3 and SP4 datasets generated with MuMax3. These models demonstrated the ability to predict static micromagnetic equilibrium states. Whilst the initial training process remained computationally expensive, the converged networks bypassed the need for femtosecond time-evolution dynamics, enabling rapid forward-pass inference without retraining."
+        },
+        {
+          "type": "paragraph",
+          "text": "A critical evaluation of these models revealed distinct physical capabilities and limitations. While MLPs can memorise local energy minima, their coordinate-based nature lacks spatial inductive bias. Thus, they struggle to resolve the non-local demagnetisation fields governing complex boundary regions. The transition to operator learning addressed this limitation. By processing the spatial domain as a unified grid and utilising a discrete FFT to achieve a global receptive field, the FNO could predict the micromagnetic output vector field across distinct topologies (SP3 and SP4)."
+        }
+      ]
+    },
+    {
+      "id": "sec-6-2-significance-to-the-wider-field",
+      "number": "6.2",
+      "title": "Significance to the Wider Field",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "For the experimental physics community, geometrically aware neural solvers provide a clear direction for accelerating numerical simulations. By reducing the computational cost of forward-pass inference by several orders of magnitude, these models offer promising utility for iterative hardware design cycles [4]. This project specifically evaluated the LLG equation, yet the fundamental principles demonstrated are applicable to other computationally intensive physical systems, such as Navier-Stokes fluid dynamics in aerodynamic testing."
+        }
+      ]
+    },
+    {
+      "id": "sec-6-3-future-directions",
+      "number": "6.3",
+      "title": "Future Directions",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "While this project accelerated the prediction of static equilibria, transient dynamics were omitted. Future models may incorporate time as an input variable, seeking to predict the entire precessional trajectory of the field."
+        },
+        {
+          "type": "paragraph",
+          "text": "To mitigate the Gibbs ringing observed in the multi-topology FNO predictions, geometric masking or signed distance functions may be used [13]. These techniques provide the network with explicit spatial gradients, establishing hard physical boundaries that suppress unstable, high-frequency artefacts. An alternative approach involves transformer-based surrogate models such as Transolvers [14]. By utilising self-attention mechanisms to dynamically calculate global spatial interactions, these architectures retain the global receptive benefits of the FNO, while avoiding the Fourier-based spectral limitations."
+        },
+        {
+          "type": "paragraph",
+          "text": "To achieve greater experimental realism, future directions may consider moving away from regular Cartesian grid representations. Whilst sufficient for the standard problems addressed here, physical devices typically involve irregular geometries. Structural approaches, such as Graph Neural Networks, offer a solution [6], treating the continuous magnetic material as a point cloud of nodes."
+        },
+        {
+          "type": "paragraph",
+          "text": "The progression of this research extends beyond forward-pass inference toward the development of a universal inverse operator. By inputting a target micromagnetic configuration, such as a specific S-state, the inverse operator could infer the geometric dimensions and external magnetic field required to achieve it. The development of such an inverse model would represent a promising tool for the optimisation and design of future hardware."
+        }
+      ]
+    },
+    {
+      "id": "appendix-a",
+      "number": "Appendix A",
+      "title": "Appendix A",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "figure",
+          "id": "fig-a1",
+          "number": "A.1",
+          "label": "Figure A.1",
+          "caption": "Hysteresis response of magnetisation components for micromagnetics SP1 solved using MuMax3. The longitudinal component $m_x$ exhibits a switching transition under the influence of a varying external field. The peaks in the transverse component $m_y$ depict the rotation of the magnetisation during the reversal process, while the negligible $m_z$ response confirms the dynamics are constrained to the 2D-plane.",
+          "src": "./assets/works/mphys_thesis/fig-a1.png",
+          "width": 717,
+          "height": 507,
+          "page": 11
+        },
+        {
+          "type": "figure",
+          "id": "fig-a2",
+          "number": "A.2",
+          "label": "Figure A.2",
+          "caption": "Remanent magnetisation components as a function of reduced dimension d for micromagnetics SP2 solved using MuMax3. The panels depict a scaling-induced transition in the magnetic equilibrium state at approximately $d = 10\\ l_{\\mathrm{ex}}$, where the saturation of the longitudinal component $m_x$ yields to the transverse component $m_y$. The gradual decrease of the out-of-plane component $m_z$ depicts the increasing influence of shape anisotropy and geometric confinement as strip width increases.",
+          "src": "./assets/works/mphys_thesis/fig-a2.png",
+          "width": 1340,
+          "height": 486,
+          "page": 11
+        },
+        {
+          "type": "figure",
+          "id": "fig-a3",
+          "number": "A.3",
+          "label": "Figure A.3",
+          "caption": "Time evolution of magnetisation components for micromagnetics SP5 solved using MuMax3. The panels illustrate the damped precessional trajectories of the longitudinal component $m_x$ and transverse component $m_y$ as the system relaxes toward a steady-state. The out-of-plane component $m_z$ represents the localised precession of the vortex core.",
+          "src": "./assets/works/mphys_thesis/fig-a3.png",
+          "width": 1465,
+          "height": 466,
+          "page": 12
+        },
+        {
+          "type": "figure",
+          "id": "fig-a4",
+          "number": "A.4",
+          "label": "Figure A.4",
+          "caption": "Equilibrium magnetisation configuration for micromagnetics SP5 in a $100 \\times 100 \\times 10\\ \\mathrm{nm}^3$ thin film. The central localised peak in the out-of-plane component $m_z$ identifies the vortex core, while the black arrows depict the accompanying in-plane-flux-closure. This relaxed state demonstrates the energy-minimising competition between exchange energy that forces the core magnetisation out of the plane to avoid a singularity, and magnetostatic energy that drives the circular in-plane alignment.",
+          "src": "./assets/works/mphys_thesis/fig-a4.png",
+          "width": 649,
+          "height": 504,
+          "page": 12
+        }
+      ]
+    },
+    {
+      "id": "appendix-b",
+      "number": "Appendix B",
+      "title": "Appendix B",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "figure",
+          "id": "fig-b",
+          "number": "B",
+          "label": "Figure B",
+          "caption": "Visualisation of curriculum learning implementation. (a) Spatial distribution of the exchange energy density for the default micromagnetics SP4 configuration. The high-intensity regions indicate locations of high magnetisation gradients, representing the most non-trivial regions of the solution space. (b) Derived probability distribution used for priority sampling. Notably, this ensures there are no regions where the sampling probability vanishes to 0 while prioritising high-gradient features of the entire magnetic environment.",
+          "src": "./assets/works/mphys_thesis/fig-b.png",
+          "width": 1370,
+          "height": 556,
+          "page": 13
+        }
+      ]
+    },
+    {
+      "id": "appendix-c",
+      "number": "Appendix C",
+      "title": "Appendix C",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "figure",
+          "id": "fig-c",
+          "number": "C",
+          "label": "Figure C",
+          "caption": "Successful MLP interpolation for SP4 ($N = 63$) with parameters $L_x = 442\\ \\mathrm{nm}$, $L_y = 169\\ \\mathrm{nm}$, $B_x = -59\\ \\mathrm{mT}$. The model demonstrates high-fidelity reconstruction of the magnetisation state with a cosine similarity of 1.0000 and spatial relative $L_2$ error of 0.48%.",
+          "src": "./assets/works/mphys_thesis/fig-c.png",
+          "width": 635,
+          "height": 622,
+          "page": 13
+        }
+      ]
+    }
+  ],
+  "acknowledgements": [
+    "The author acknowledges the use of computing resources provided by STFC Scientific Computing Department’s SCARF cluster.",
+    "Google Gemini 3.1 was used to assist in writing code for the implementation of NVIDIA PhysicsNeMo libraries and the post-processing of output data into figures."
+  ],
+  "references": [
+    {
+      "number": "1",
+      "text": "A. Vansteenkiste et al., “The design and verification of MuMax3,” AIP Adv. 4, 107133 (2014)."
+    },
+    {
+      "number": "2",
+      "text": "T. L. Gilbert, “A phenomenological theory of damping in ferromagnetic materials,” IEEE Trans. Magn. 40, 3443-3464 (2004)."
+    },
+    {
+      "number": "3",
+      "text": "J. J. Joos et al., “Tutorial: Simulating modern magnetic material systems in mumax3,” J. Appl. Phys. 134, 171101 (2023)."
+    },
+    {
+      "number": "4",
+      "text": "S. Bhatti et al., “Spintronics based random access memory: a review,” Mater. Today 20, 530-548 (2017)."
+    },
+    {
+      "number": "5",
+      "text": "P. Baqué et al., “Geodesic convolutional shape optimization,” Proc. 35th Int. Conf. Mach. Learn., 80, 472-481 (2018)."
+    },
+    {
+      "number": "6",
+      "text": "G. E. Karniadakis et al., “Physics-informed machine learning,” Nat. Rev. Phys. 3, 422440 (2021)."
+    },
+    {
+      "number": "7",
+      "text": "M. Raissi, P. Perdikaris and G. E. Karniadakis, “Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations,” J. Comput. Phys. 378, 686-707 (2019)."
+    },
+    {
+      "number": "8",
+      "text": "NVIDIA Corporation, “NVIDIA PhysicsNeMo framework,” (2026). https://docs.nvidia.com/physicsnemo/."
+    },
+    {
+      "number": "9",
+      "text": "Micromagnetic Modeling Activity Group (muMAG), “Micromagnetic standard problems,” National Institute of Standards and Technology. https://www.ctcms.nist.gov/~rdm/mumag.org.html."
+    },
+    {
+      "number": "10",
+      "text": "A. J. Nonaka et al., “MagneX: A High-Performance, GPU-Enabled, Data-Driven Micromagnetics Solver for Spintronic Systems,” APS Global Phys. Summit (2025)."
+    },
+    {
+      "number": "11",
+      "text": "K. Hornik, M. Stinchcombe and H. White, “Multilayer feedforward networks are universal approximators,” Neural Networks 2, 359-366 (1989)."
+    },
+    {
+      "number": "12",
+      "text": "Y. Bengio, J. Louradour, R. Collobert and J. Weston, “Curriculum learning,” Proc. 26th Int. Conf. Mach. Learn., 41-48 (2009)."
+    },
+    {
+      "number": "13",
+      "text": "Z. Li et al., “Neural operator for parametric PDEs,” Int. Conf. Learn. Represent. (2021)."
+    },
+    {
+      "number": "14",
+      "text": "H. Wu et al., “Transolver: A fast transformer solver for PDEs on general geometries,” Proc. 41st Int. Conf. Mach. Learn. 235, 53681-53705 (2024)."
+    }
+  ],
+  "figures": [
+    {
+      "type": "figure",
+      "id": "fig-1",
+      "number": "1",
+      "label": "Figure 1",
+      "caption": "Total energy density as a function of cube length L for SP3. The approximately linear decrease from 8.0 to $9.0\\ l_{\\mathrm{ex}}$ indicates the energetic trend leading into the vortex regime.",
+      "src": "./assets/works/mphys_thesis/fig-1.png",
+      "width": 587,
+      "height": 413,
+      "page": 3
+    },
+    {
+      "type": "figure",
+      "id": "fig-2",
+      "number": "2",
+      "label": "Figure 2",
+      "caption": "2D slice of a relaxed vortex state for a SP3 cube of size $L = 8.50\\ l_{\\mathrm{ex}}$ at $z = 0$. The heatmap represents $m_z$, localised at the core, while the overlaid vectors depict the flux-closure curling of $m_x$ and $m_y$.",
+      "src": "./assets/works/mphys_thesis/fig-2.png",
+      "width": 566,
+      "height": 405,
+      "page": 3
+    },
+    {
+      "type": "figure",
+      "id": "fig-3",
+      "number": "3",
+      "label": "Figure 3",
+      "caption": "Time evolution of magnetisation components for SP4. The trajectories depict the precessional switching of $m_x$ under a transverse external field ($B_x = -24.6\\ \\mathrm{mT}$). The decaying oscillations of $m_y$ and $m_z$ represent the damped time-relaxation dynamics toward equilibrium.",
+      "src": "./assets/works/mphys_thesis/fig-3.png",
+      "width": 634,
+      "height": 477,
+      "page": 4
+    },
+    {
+      "type": "figure",
+      "id": "fig-4",
+      "number": "4",
+      "label": "Figure 4",
+      "caption": "Equilibrium state for the SP4 thin-film. The system exhibits a characteristic S-state, where the bulk of the magnetisation is aligned along the +x direction, with a symmetric flux-closure curling at the edges. The out-of-plane component is negligible, confirming a fully in-plane relaxation.",
+      "src": "./assets/works/mphys_thesis/fig-4.png",
+      "width": 736,
+      "height": 229,
+      "page": 4
+    },
+    {
+      "type": "figure",
+      "id": "fig-5",
+      "number": "5",
+      "label": "Figure 5",
+      "caption": "Baseline MLP prediction for SP4’s $m_x$ component, compared with the MuMax3 ground truth. The overall field structure is captured, but striated artefacts remain, particularly away from the origin. A high peak absolute error of 0.15 is observed at the rightmost geometric boundary.",
+      "src": "./assets/works/mphys_thesis/fig-5.png",
+      "width": 667,
+      "height": 624,
+      "page": 5
+    },
+    {
+      "type": "figure",
+      "id": "fig-6",
+      "number": "6",
+      "label": "Figure 6",
+      "caption": "Normalised MLP prediction for SP4’s $m_x$ component, compared with the MuMax3 ground truth. The min-max normalisation eliminates the striated artefacts, achieving a cosine similarity of 0.9999, and spatial relative $L_2$ error of 1.73%. The peak absolute error (0.05) remains localised at the geometric boundaries.",
+      "src": "./assets/works/mphys_thesis/fig-6.png",
+      "width": 662,
+      "height": 623,
+      "page": 5
+    },
+    {
+      "type": "figure",
+      "id": "fig-7",
+      "number": "7",
+      "label": "Figure 7",
+      "caption": "Curriculum-trained MLP prediction for SP4’s $m_x$ component, compared with the MuMax3 ground truth. Strong demagnetisation fields at geometric boundaries are better resolved. The model achieves a cosine similarity of 1.000, spatial relative $L_2$ error of 0.11%, and peak absolute error of 0.003.",
+      "src": "./assets/works/mphys_thesis/fig-7.png",
+      "width": 679,
+      "height": 624,
+      "page": 6
+    },
+    {
+      "type": "figure",
+      "id": "fig-8",
+      "number": "8",
+      "label": "Figure 8",
+      "caption": "Quantitative success metrics of an MLP as a function of geometric complexity (N) from 1 to 68. The network is able to resolve the majority of the parameter space, characterised by low relative $L_2$ error (solid red line) and near-unity cosine similarity (dashed blue line). However, sharp spikes in error and corresponding dips in similarity highlight critical breakdown points where the coordinate-based architecture fails unpredictably.",
+      "src": "./assets/works/mphys_thesis/fig-8.png",
+      "width": 742,
+      "height": 366,
+      "page": 6
+    },
+    {
+      "type": "figure",
+      "id": "fig-9",
+      "number": "9",
+      "label": "Figure 9",
+      "caption": "Unsuccessful MLP interpolation for SP4 ($N = 65$) with parameters $L_x = 485\\ \\mathrm{nm}$, $L_y = 151\\ \\mathrm{nm}$, $B_x = -15.6\\ \\mathrm{mT}$. The S-state curvature is resolved at the geometric boundaries, but fails in the bulk material, resulting in a cosine similarity of -0.4053 and spatial relative $L_2$ error of 202.94%.",
+      "src": "./assets/works/mphys_thesis/fig-9.png",
+      "width": 693,
+      "height": 641,
+      "page": 7
+    },
+    {
+      "type": "figure",
+      "id": "fig-10",
+      "number": "10",
+      "label": "Figure 10",
+      "caption": "Multi-topology unified MLP prediction for SP3, evaluated at the $z = 25.0\\ \\mathrm{nm}$ plane for a cube of size $L = 100.1\\ \\mathrm{nm}$. Trained simultaneously on both SP3 and SP4 datasets, the vortex topology is interpolated with a cosine similarity of 1.0000 and spatial relative $L_2$ error of 0.13%. However, the absolute error highlights a ‘cloudy ring’ of peak error surrounding the core, coinciding with the region of highest exchange energy gradient.",
+      "src": "./assets/works/mphys_thesis/fig-10.png",
+      "width": 740,
+      "height": 647,
+      "page": 7
+    },
+    {
+      "type": "figure",
+      "id": "fig-11",
+      "number": "11",
+      "label": "Figure 11",
+      "caption": "Multi-topology unified MLP prediction for SP4 with parameters $L_x = 401\\ \\mathrm{nm}$, $L_y = 146\\ \\mathrm{nm}$, $B_x = 23.8\\ \\mathrm{mT}$. Trained simultaneously on both SP3 and SP4 datasets, the S-state topology is resolved with a cosine similarity of 0.9993 and spatial relative $L_2$ error of 2.76%. However, the peak absolute error (0.18) remains concentrated at the regions of high exchange energy gradient.",
+      "src": "./assets/works/mphys_thesis/fig-11.png",
+      "width": 675,
+      "height": 625,
+      "page": 8
+    },
+    {
+      "type": "figure",
+      "id": "fig-12",
+      "number": "12",
+      "label": "Figure 12",
+      "caption": "FNO prediction for SP4 with parameters $L_x = 506\\ \\mathrm{nm}$, $L_y = 141\\ \\mathrm{nm}$, $B_x = -9.2\\ \\mathrm{mT}$. Complex boundary demagnetisation is interpolated without curriculum learning, quantified by a cosine similarity of 1.0000 and spatial relative $L_2$ error of 1.17%. While the $m_z$ heatmap appears visually saturated, this is merely an artefact of the infinitesimal scaling arising from numerical floating-point limitations.",
+      "src": "./assets/works/mphys_thesis/fig-12.png",
+      "width": 676,
+      "height": 626,
+      "page": 8
+    },
+    {
+      "type": "figure",
+      "id": "fig-13",
+      "number": "13",
+      "label": "Figure 13",
+      "caption": "Multi-topology unified FNO prediction for SP3, evaluated at the $z = 25.0\\ \\mathrm{nm}$ plane for a cube of size $L = 100.1\\ \\mathrm{nm}$. Trained simultaneously on both SP3 and SP4 datasets, the vortex topology is resolved with a cosine similarity of 0.9999 and spatial relative $L_2$ error of 1.29%. The absolute error map exhibits a periodic pattern across the grid, Gibbs ringing arising from FFT truncation.",
+      "src": "./assets/works/mphys_thesis/fig-13.png",
+      "width": 737,
+      "height": 648,
+      "page": 9
+    },
+    {
+      "type": "figure",
+      "id": "fig-14",
+      "number": "14",
+      "label": "Figure 14",
+      "caption": "Multi-topology unified FNO prediction for SP4 with parameters $L_x = 401\\ \\mathrm{nm}$, $L_y = 132\\ \\mathrm{nm}$, $B_x = 6.0\\ \\mathrm{mT}$. Trained simultaneously on both SP3 and SP4 datasets, the S-state topology is resolved with a cosine similarity of 0.9998 and spatial relative $L_2$ error of 2.25%. The saturated $m_z$ heatmap is an artefact of the infinitesimal scale. The absolute error retains the checkerboard pattern, depicting Gibbs ringing.",
+      "src": "./assets/works/mphys_thesis/fig-14.png",
+      "width": 679,
+      "height": 625,
+      "page": 9
+    },
+    {
+      "type": "figure",
+      "id": "fig-a1",
+      "number": "A.1",
+      "label": "Figure A.1",
+      "caption": "Hysteresis response of magnetisation components for micromagnetics SP1 solved using MuMax3. The longitudinal component $m_x$ exhibits a switching transition under the influence of a varying external field. The peaks in the transverse component $m_y$ depict the rotation of the magnetisation during the reversal process, while the negligible $m_z$ response confirms the dynamics are constrained to the 2D-plane.",
+      "src": "./assets/works/mphys_thesis/fig-a1.png",
+      "width": 717,
+      "height": 507,
+      "page": 11
+    },
+    {
+      "type": "figure",
+      "id": "fig-a2",
+      "number": "A.2",
+      "label": "Figure A.2",
+      "caption": "Remanent magnetisation components as a function of reduced dimension d for micromagnetics SP2 solved using MuMax3. The panels depict a scaling-induced transition in the magnetic equilibrium state at approximately $d = 10\\ l_{\\mathrm{ex}}$, where the saturation of the longitudinal component $m_x$ yields to the transverse component $m_y$. The gradual decrease of the out-of-plane component $m_z$ depicts the increasing influence of shape anisotropy and geometric confinement as strip width increases.",
+      "src": "./assets/works/mphys_thesis/fig-a2.png",
+      "width": 1340,
+      "height": 486,
+      "page": 11
+    },
+    {
+      "type": "figure",
+      "id": "fig-a3",
+      "number": "A.3",
+      "label": "Figure A.3",
+      "caption": "Time evolution of magnetisation components for micromagnetics SP5 solved using MuMax3. The panels illustrate the damped precessional trajectories of the longitudinal component $m_x$ and transverse component $m_y$ as the system relaxes toward a steady-state. The out-of-plane component $m_z$ represents the localised precession of the vortex core.",
+      "src": "./assets/works/mphys_thesis/fig-a3.png",
+      "width": 1465,
+      "height": 466,
+      "page": 12
+    },
+    {
+      "type": "figure",
+      "id": "fig-a4",
+      "number": "A.4",
+      "label": "Figure A.4",
+      "caption": "Equilibrium magnetisation configuration for micromagnetics SP5 in a $100 \\times 100 \\times 10\\ \\mathrm{nm}^3$ thin film. The central localised peak in the out-of-plane component $m_z$ identifies the vortex core, while the black arrows depict the accompanying in-plane-flux-closure. This relaxed state demonstrates the energy-minimising competition between exchange energy that forces the core magnetisation out of the plane to avoid a singularity, and magnetostatic energy that drives the circular in-plane alignment.",
+      "src": "./assets/works/mphys_thesis/fig-a4.png",
+      "width": 649,
+      "height": 504,
+      "page": 12
+    },
+    {
+      "type": "figure",
+      "id": "fig-b",
+      "number": "B",
+      "label": "Figure B",
+      "caption": "Visualisation of curriculum learning implementation. (a) Spatial distribution of the exchange energy density for the default micromagnetics SP4 configuration. The high-intensity regions indicate locations of high magnetisation gradients, representing the most non-trivial regions of the solution space. (b) Derived probability distribution used for priority sampling. Notably, this ensures there are no regions where the sampling probability vanishes to 0 while prioritising high-gradient features of the entire magnetic environment.",
+      "src": "./assets/works/mphys_thesis/fig-b.png",
+      "width": 1370,
+      "height": 556,
+      "page": 13
+    },
+    {
+      "type": "figure",
+      "id": "fig-c",
+      "number": "C",
+      "label": "Figure C",
+      "caption": "Successful MLP interpolation for SP4 ($N = 63$) with parameters $L_x = 442\\ \\mathrm{nm}$, $L_y = 169\\ \\mathrm{nm}$, $B_x = -59\\ \\mathrm{mT}$. The model demonstrates high-fidelity reconstruction of the magnetisation state with a cosine similarity of 1.0000 and spatial relative $L_2$ error of 0.48%.",
+      "src": "./assets/works/mphys_thesis/fig-c.png",
+      "width": 635,
+      "height": 622,
+      "page": 13
+    }
+  ]
+}
