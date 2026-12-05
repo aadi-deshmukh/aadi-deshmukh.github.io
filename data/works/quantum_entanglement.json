@@ -1,0 +1,1572 @@
+{
+  "slug": "quantum_entanglement",
+  "title": "Beyond Classical Physics: Investigating Quantum Entanglement and Single-Photon Interference",
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "date": "2024",
+  "year": "2024",
+  "venue": "Department of Physics, University of Oxford",
+  "supervisors": "",
+  "category": "Quantum Optics",
+  "sublabel": "Entanglement & Photons",
+  "abstractLabel": "ABSTRACT",
+  "readingTime": "32 min read",
+  "wordCount": 6805,
+  "tags": [
+    "Quantum Optics",
+    "SPDC Entanglement",
+    "CHSH Bell Inequality",
+    "Photon Antibunching",
+    "Single-Photon Interference"
+  ],
+  "metrics": [
+    {
+      "label": "Antibunching",
+      "value": "g⁽²⁾(0) = 0.009 ± 0.003",
+      "detail": "Confirms discrete quanta (< 1)"
+    },
+    {
+      "label": "Bell Parameter",
+      "value": "|S| = 2.15 ± 0.04",
+      "detail": "Violates classical bound |S| ≤ 2"
+    },
+    {
+      "label": "Interference",
+      "value": "λ = 760 ± 50 nm",
+      "detail": "Heralded Mach–Zehnder fringes"
+    },
+    {
+      "label": "Photon Source",
+      "value": "Type-II SPDC",
+      "detail": "405 nm pump → 810 nm pairs"
+    }
+  ],
+  "abstract": "This work investigates fundamental quantum optical phenomena: testing the discrete nature of light by measuring second-order coherence, verifying quantum entanglement through violating Bell’s inequality, and demonstrating wave-particle duality of a single photon via Mach–Zehnder interferometry. The measured value of $g^{(2)}(0) = 0.009 \\pm 0.003 < 1$ confirms photon antibunching, a uniquely quantum effect indicating the emission of light as individual photons. Additionally, the Bell parameter $|S| = 2.15 \\pm 0.04 > 2$ exceeds the classical bound, confirming quantum nonlocality and entanglement. Together, these results reinforce the validity of quantum mechanics and lay the groundwork for emerging quantum technologies.",
+  "referencesSectionNumber": "X",
+  "toc": [
+    {
+      "id": "section-abstract",
+      "number": "",
+      "title": "Abstract",
+      "level": 2
+    },
+    {
+      "id": "sec-i-introduction",
+      "number": "I",
+      "title": "Introduction",
+      "level": 2
+    },
+    {
+      "id": "sec-i-i-aim",
+      "number": "I.I",
+      "title": "Aim",
+      "level": 3
+    },
+    {
+      "id": "sec-i-ii-wider-significance",
+      "number": "I.II",
+      "title": "Wider Significance",
+      "level": 3
+    },
+    {
+      "id": "sec-i-iii-structure",
+      "number": "I.III",
+      "title": "Structure",
+      "level": 3
+    },
+    {
+      "id": "sec-ii-spontaneous-parametric-down-conversion-spdc",
+      "number": "II",
+      "title": "Spontaneous Parametric Down-Conversion (SPDC)",
+      "level": 2
+    },
+    {
+      "id": "sec-iii-apparatus",
+      "number": "III",
+      "title": "Apparatus",
+      "level": 2
+    },
+    {
+      "id": "sec-iii-i-components",
+      "number": "III.I",
+      "title": "Components",
+      "level": 3
+    },
+    {
+      "id": "sec-iii-ii-quantum-efficiencies",
+      "number": "III.II",
+      "title": "Quantum Efficiencies",
+      "level": 3
+    },
+    {
+      "id": "sec-iv-coincidence-rates",
+      "number": "IV",
+      "title": "Coincidence Rates",
+      "level": 2
+    },
+    {
+      "id": "sec-iv-i-theory",
+      "number": "IV.I",
+      "title": "Theory",
+      "level": 3
+    },
+    {
+      "id": "sec-iv-ii-background-noise",
+      "number": "IV.II",
+      "title": "Background Noise",
+      "level": 3
+    },
+    {
+      "id": "sec-iv-iii-time-window-dependence",
+      "number": "IV.III",
+      "title": "Time Window Dependence",
+      "level": 3
+    },
+    {
+      "id": "sec-v-granularity-of-the-photon",
+      "number": "V",
+      "title": "Granularity of the Photon",
+      "level": 2
+    },
+    {
+      "id": "sec-v-i-second-order-coherence",
+      "number": "V.I",
+      "title": "Second-Order Coherence",
+      "level": 3
+    },
+    {
+      "id": "sec-v-ii-quantum-violation",
+      "number": "V.II",
+      "title": "Quantum Violation",
+      "level": 3
+    },
+    {
+      "id": "sec-vi-violation-of-bell-s-inequality",
+      "number": "VI",
+      "title": "Violation of Bell’s Inequality",
+      "level": 2
+    },
+    {
+      "id": "sec-vi-i-bell-s-theorem",
+      "number": "VI.I",
+      "title": "Bell’s Theorem",
+      "level": 3
+    },
+    {
+      "id": "sec-vi-ii-experimental-verification",
+      "number": "VI.II",
+      "title": "Experimental Verification",
+      "level": 3
+    },
+    {
+      "id": "sec-vii-single-photon-interference",
+      "number": "VII",
+      "title": "Single-Photon Interference",
+      "level": 2
+    },
+    {
+      "id": "sec-vii-i-method",
+      "number": "VII.I",
+      "title": "Method",
+      "level": 3
+    },
+    {
+      "id": "sec-vii-ii-results",
+      "number": "VII.II",
+      "title": "Results",
+      "level": 3
+    },
+    {
+      "id": "sec-vii-iii-analysis",
+      "number": "VII.III",
+      "title": "Analysis",
+      "level": 3
+    },
+    {
+      "id": "sec-viii-further-considerations",
+      "number": "VIII",
+      "title": "Further Considerations",
+      "level": 2
+    },
+    {
+      "id": "sec-viii-i-loopholes",
+      "number": "VIII.I",
+      "title": "Loopholes",
+      "level": 3
+    },
+    {
+      "id": "sec-viii-ii-experimental-assumptions",
+      "number": "VIII.II",
+      "title": "Experimental Assumptions",
+      "level": 3
+    },
+    {
+      "id": "sec-ix-conclusion",
+      "number": "IX",
+      "title": "Conclusion",
+      "level": 2
+    },
+    {
+      "id": "section-references",
+      "number": "X",
+      "title": "References",
+      "level": 2
+    },
+    {
+      "id": "appendix-a",
+      "number": "Appendix A",
+      "title": "Appendix A — Experimental Violation of Bell’s Inequality",
+      "level": 2
+    },
+    {
+      "id": "appendix-b",
+      "number": "Appendix B",
+      "title": "Appendix B — Single-Photon Interference Measurements",
+      "level": 2
+    },
+    {
+      "id": "appendix-c",
+      "number": "Appendix C",
+      "title": "Appendix C — Python Analysis Code",
+      "level": 2
+    },
+    {
+      "id": "appendix-d",
+      "number": "Appendix D",
+      "title": "Appendix D — Laboratory Risk Assessment",
+      "level": 2
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-i-introduction",
+      "number": "I",
+      "title": "Introduction",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Quantum optics is the field of physics that explores the behaviour of light at a quantum level, where classical predictions break down, often against physical human intuition. The overarching principle is that light is treated as a continuous electromagnetic wave classically; however, quantum mechanical experiments confirm that light also behaves as discrete packets of energy in the form of photons [3]. Depending on the particular form of the experiment, light can behave as either a wave or a particle, leading to remarkable phenomena such as single-particle interference and quantum entanglement. The experiments conducted in this report seek to explore this granular nature, and its non-trivial consequences."
+        }
+      ]
+    },
+    {
+      "id": "sec-i-i-aim",
+      "number": "I.I",
+      "title": "Aim",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The primary objective of this experiment is to investigate the quantum nature of light through three key phenomena. First, we seek to demonstrate the granularity of the photon, proving that light can be modelled as comprising of discrete, indivisible quanta. Second, we investigate Bell’s theorem, through the CHSH inequality as devised by Clauser, Horne, Shimony, and Holt [7]. This was initially proposed as a thought experiment challenging the concept of local realism, thus providing strong evidence for quantum nonlocality and ultimately quantum entanglement. Finally, we examine single-photon interference, a classically impossible effect, revealing the fundamental nature of quantum superposition; a single photon interfering with itself [6]. Together, these experiments provide a conclusive understanding of quantum mechanics and reinforce its distinctions from classical predictions."
+        }
+      ]
+    },
+    {
+      "id": "sec-i-ii-wider-significance",
+      "number": "I.II",
+      "title": "Wider Significance",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These experiments marked significant milestones in technological advancements, extending far beyond conceptual proof of theoretical concepts. They provide direct experimental support for the quantum nature of reality, disproving naively accepted notions about determinism and locality. Historically, the Einstein-Podolsky-Rosen (EPR) paradox [8] posed a thought experiment initially questioning the completeness of quantum mechanics and famously referring to entanglement as “spooky action at a distance.” Bell’s theorem [4] responded with another thought experiment backed by a mathematical framework to test this paradox. Almost two decades later, experiments such as those conducted by Alain Aspect, John Clauser, and Anton Zeilinger provided clear violations of Bell’s inequality, thus confirming quantum entanglement. The importance of these is further highlighted by the awarding of the 2022 Nobel Prize in Physics for the same experiments [2] [7] [5]. Beyond the fundamental physics importance, these principles have been essential in underpinning emergent quantum technologies in the modern era, close to a century after they were first hypothesised [13]. To name a few, quantum cryptography leverages the inherent physical properties of entanglement to enable secure communication through protocols such as quantum key distribution and the BB84 protocol. Similarly, quantum computing exploits the two properties of superposition and entanglement to perform ultra-parallelised computations that are simply infeasible on an appropriate time scale for classical computers. Further, quantum information science is undergoing a revolution by employing techniques such as quantum teleportation to produce new forms of communication and information science. The results in this report are key in verifying the effects making the above advancements possible [5]."
+        }
+      ]
+    },
+    {
+      "id": "sec-i-iii-structure",
+      "number": "I.III",
+      "title": "Structure",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "This report covers three fundamental quantum mechanical concepts. It begins with an introduction to quantum optics, outlines the motivation for each experiment and their broader significance to modern technologies, presents the theoretical derivation, method, and results for each, as well as then analysing causes for errors and how to improve them in future considerations."
+        }
+      ]
+    },
+    {
+      "id": "sec-ii-spontaneous-parametric-down-conversion-spdc",
+      "number": "II",
+      "title": "Spontaneous Parametric Down-Conversion (SPDC)",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "SPDC is a second-order, nonlinear, optical process through which a high-energy photon is spontaneously converted into two lower-energy photons upon interacting with a birefringent nonlinear crystal [1]. Depending on the phase-matching conditions and the specific configuration, the resulting photon pair may be entangled in degrees of freedom such as polarisation, momentum, or energy-time. Entanglement here refers to the quantum correlation between two photons, such that their joint quantum state cannot be factorised into independent states of each photon [8]. This process relies on the principles of energy and momentum conservation as follows:"
+        },
+        {
+          "type": "equation",
+          "number": "1",
+          "label": "Equation (1) · SPDC Energy Conservation",
+          "latex": "\\hbar\\omega_p = \\hbar\\omega_1 + \\hbar\\omega_2",
+          "caption": "Conservation of photon energy between the pump (p) and down-converted signal and idler photons."
+        },
+        {
+          "type": "equation",
+          "number": "2",
+          "label": "Equation (2) · Phase-Matching Momentum Conservation",
+          "latex": "\\hbar\\vec{k}_p = \\hbar\\vec{k}_1 + \\hbar\\vec{k}_2",
+          "caption": "Phase-matching condition governing emission geometry of the entangled photon pair."
+        },
+        {
+          "type": "paragraph",
+          "text": "where the subscript ‘p’ refers to the pump (incident photon), energy is given by $E_i = \\hbar\\omega_i$ for angular frequencies $\\omega_i$, and momentum is given by $\\vec{p}_i = \\hbar\\vec{k}_i$ for wavevectors $\\vec{k}_i$ such that"
+        },
+        {
+          "type": "equation",
+          "number": "3",
+          "label": "Equation (3) · Dispersion Relation",
+          "latex": "k_i = \\frac{\\omega_i n_i}{c}",
+          "caption": "Wavevector magnitude inside the birefringent crystal for refractive index $n_i$."
+        },
+        {
+          "type": "paragraph",
+          "text": "for corresponding refractive index $n_i$. Hence, Equation (2) is known as the condition for phase-matching and establishes the direction in which the pair of entangled photons are emitted. From Equation (3), the generated photons have non-collinearity with the pump because the refractive indices for the pump and generated photons are different due to the crystal’s birefringent properties. There are two types of SPDC; the first in which both resulting photons have the same polarisation, and the second in which photons have orthogonal polarisations [12]. We will be considering the second type, as this enables the creation of polarisation-entangled states by ensuring the photons are indistinguishable in all other properties other than orthogonal polarisation. This is illustrated in Figure 1. The refractive index for a nonlinear birefringent crystal varies for different polarisations. The efficiency of the SPDC process is dependent upon the phase-matching conditions, requiring exact alignment of the crystal’s optic axis with the incoming pump beam’s polarisation. This leads to the emitted photons being polarisation-entangled and distributed along a down-conversion cone, the shape of which is determined by the geometry of the crystal."
+        },
+        {
+          "type": "figure",
+          "id": "fig-1",
+          "number": "1",
+          "label": "Figure 1",
+          "caption": "Artists’ impression of the type-II SPDC down-conversion cone, where generated photons have orthogonal polarisations [12]. Edited to match the $405\\ \\mathrm{nm}$ blue pump beam down-converted into $810\\ \\mathrm{nm}$ infrared photon pairs.",
+          "src": "./assets/works/quantum_entanglement/fig-1.png",
+          "width": 719,
+          "height": 918,
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "sec-iii-apparatus",
+      "number": "III",
+      "title": "Apparatus",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The experimental setup of this experiment is designed to measure coincidence events and generate/detect entangled photon pairs."
+        },
+        {
+          "type": "figure",
+          "id": "fig-2a",
+          "number": "2A",
+          "label": "Figure 2A",
+          "caption": "Photograph of the apparatus with the following components: 1 – pump laser, 2 – aligning mirrors, 3 – laser interlock, 4 – waveplates, 5 – crystal, 6 – photon detectors, 7 – alignment laser, 8 – piezoelectric controller, 9 – coincidence counting electronics.",
+          "src": "./assets/works/quantum_entanglement/fig-2a.png",
+          "width": 726,
+          "height": 426,
+          "page": 3
+        },
+        {
+          "type": "figure",
+          "id": "fig-2b",
+          "number": "2B",
+          "label": "Figure 2B",
+          "caption": "Schematic representation of the beam path and optical components [1].",
+          "src": "./assets/works/quantum_entanglement/fig-2b.png",
+          "width": 726,
+          "height": 518,
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "sec-iii-i-components",
+      "number": "III.I",
+      "title": "Components",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The blue pump laser generates entangled photons via the SPDC process. A nonlinear birefringent crystal facilitates this down-conversion process. Optical components including beam splitters, waveplates, and mirrors, are used throughout to control the polarisation and pathways of photons to the detectors. Single-photon detectors register individual photon events, and these are combined via coincidence counting electronics to measure correlations between detected photons. Throughout this experiment, precise alignment is critical to ensure that the generated pair of photons reach the correct detectors. These are produced in the infrared regime, invisible to the human eye, and hence cannot be directly used for alignment. To get around this, a low-power red laser is propagated backwards through the optical setup towards the crystal. The array of mirrors and fibre couplings are adjusted iteratively until the visible laser retraces the expected IR photon paths."
+        }
+      ]
+    },
+    {
+      "id": "sec-iii-ii-quantum-efficiencies",
+      "number": "III.II",
+      "title": "Quantum Efficiencies",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Single-photon detectors each have independent quantum efficiencies that measure how effectively they convert photons into charge carriers (electrons), that can be detected as electronic signals. The efficiency of each detector is determined individually using coincidence measurements from SPDC photon pairs. The efficiency of the $i^{\\mathrm{th}}$ detector is:"
+        },
+        {
+          "type": "equation",
+          "number": "4",
+          "label": "Equation (4) · Detector Quantum Efficiency",
+          "latex": "\\eta_i = \\frac{R_{ij}}{R_j}",
+          "caption": "Lower-bound quantum efficiency estimate for detector $i$ from coincidence count $R_{ij}$ and single count $R_j$."
+        },
+        {
+          "type": "paragraph",
+          "text": "where $R_{ij}$ is the coincidence count between the $i^{\\mathrm{th}}$ and $j^{\\mathrm{th}}$ detectors, and $R_j$ is the total count at detector $j$. These efficiencies provide an approximation of the effective detection probability of detector $i$, assuming negligible dark counts at detector $j$, and no other optical losses in the transmission path. In practice, this value represents a lower bound on the true quantum efficiency due to unaccounted losses and residual dark counts. These are found using a counting time interval of $110\\ \\mathrm{ns}$ to minimise statistical uncertainties and result in the following quantum efficiencies:"
+        },
+        {
+          "type": "table",
+          "caption": "Table 1: Measured quantum efficiencies of each single-photon detector.",
+          "headers": [
+            "Detector",
+            "Quantum Efficiency (%)"
+          ],
+          "rows": [
+            [
+              "A",
+              "11.1 ± 0.5"
+            ],
+            [
+              "B",
+              "18.6 ± 0.8"
+            ],
+            [
+              "C",
+              "11.5 ± 0.3"
+            ],
+            [
+              "D",
+              "15.6 ± 0.6"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "These are relatively low efficiencies for silicon avalanche photodiodes (Si-APDs) as used here but will vary depending on the type of detector. Si-APDs have an intrinsic quantum efficiency limit that varies with wavelength and is typically limited around 20% for the given setup [3]. These are low for a number of reasons. Firstly, the possibility of a false negative ($R_j$ click without corresponding $R_{ij}$ coincidence) is significantly greater than the possibility of a false positive ($R_{ij}$ coincidence without a $R_j$ click). These are known as thermal noise and dark counts and vary on the order of $0.5\\ \\mathrm{kHz}$. Additionally, there are losses in optical fibre coupling that can lead to significant photon losses, as well as limitations in the detector material itself."
+        }
+      ]
+    },
+    {
+      "id": "sec-iv-coincidence-rates",
+      "number": "IV",
+      "title": "Coincidence Rates",
+      "level": 2,
+      "blocks": []
+    },
+    {
+      "id": "sec-iv-i-theory",
+      "number": "IV.I",
+      "title": "Theory",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Photon detection in quantum optics depends on the statistical nature of the incident light source. For coherent radiation such as lasers, photon arrival events (clicks) occur statistically randomly and independently with a Poissonian distribution. In this case, the probability of observing $n$ photons within a given time window $\\Delta t$ is given by:"
+        },
+        {
+          "type": "equation",
+          "number": "5",
+          "label": "Equation (5) · Poisson Photon Statistics",
+          "latex": "P(n) = \\frac{1}{n!}\\mu^n e^{-\\mu}",
+          "caption": "Probability of detecting $n$ photons within time window $\\Delta t$ for mean count $\\mu = r \\cdot \\Delta t$."
+        },
+        {
+          "type": "paragraph",
+          "text": "where $\\mu = r \\cdot \\Delta t$ is the mean number of photons per window and $r$ is the count rate (in Hz). Contrastingly for thermal light, e.g., blackbody radiation, photon statistics follow a Bose-Einstein distribution and results in photon bunching. This is where the variance exceeds the mean, such that there is a higher likelihood of detecting photons in pairs or bursts. In this experiment, the coherence time of the thermal source is negligible relative to the time window. This means the detection statistics are smeared out, such that a Poissonian approximation remains sufficient. Coincidence counting is achieved by an electronic system, with switches to select which detector pair is monitored for coincidence. This is essential to confirm the simultaneous detection of photon pairs. A coincidence circuit records events from the pair of detectors within a predefined time window, set to be $10 \\pm 1\\ \\mathrm{ns}$ for this experiment unless stated otherwise. This window allows us to distinguish true coincidence events such as production of a pair of photons in correlated processes, from accidental coincidences due to random detections. The electronics setup is detailed in Figure 3."
+        },
+        {
+          "type": "figure",
+          "id": "fig-3",
+          "number": "3",
+          "label": "Figure 3",
+          "caption": "Schematic of the electronics setup. Signals from the detectors are sent into digital counters and a coincidence module, with switches determining which one of Alice and Bob’s two detectors are chosen for coincidence counting [1].",
+          "src": "./assets/works/quantum_entanglement/fig-3.png",
+          "width": 726,
+          "height": 243,
+          "page": 4
+        }
+      ]
+    },
+    {
+      "id": "sec-iv-ii-background-noise",
+      "number": "IV.II",
+      "title": "Background Noise",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "To investigate this quantitatively, we devise a simple investigation with a white light source (incandescent desk lamp) to illuminate 2 photon detectors simultaneously and observe the resulting coincidence rate. The desk lamp, emitting broadband thermal radiation, serves as a classical light source to establish a baseline for coincidence rates from incoherent and non-entangled photons. The resulting single-photon count rate is $r = 1.5 \\pm 0.2\\ \\mathrm{kHz}$, such that the theoretically predicted coincidence count rate from Poisson statistics and assuming uncorrelated photons is given by:"
+        },
+        {
+          "type": "equation",
+          "number": "6",
+          "label": "Equation (6) · Accidental Coincidence Rate",
+          "latex": "N_C = r_1 r_2 \\Delta t",
+          "caption": "Theoretical accidental coincidence rate for uncorrelated photon count rates $r_1, r_2$ within window $\\Delta t$."
+        },
+        {
+          "type": "paragraph",
+          "text": "For time window $\\Delta t$ = $10 \\pm 1\\ \\mathrm{ns}$ and $r_1 = r_2 = 1.5 \\pm 0.2\\ \\mathrm{kHz}$, this yields $N_{C(\\mathrm{Theoretical})} = 2.3 \\times 10^{-2} \\pm 0.8 \\times 10^{-2}$ coincidence counts per second. The experimental result obtained is $N_{C(\\mathrm{Experimental})} = 1 \\times 10^{-1} \\pm 1 \\times 10^{-1}$ coincidence counts per second. This agrees with the theoretical value and is limited by the resolution of the coincidence counting hardware. However, since thermal light exhibits photon bunching with $g^{(2)}(0) = 2$, the actual background coincidence rate should in principle be twice this value. That said, the time window is much longer than the coherence time of thermal light (femtoseconds to picoseconds), such that the effect of bunching is not resolvable in this setup. Consequently, we conclude the background coincidence event rate is negligible and can safely be neglected for the course of this experiment."
+        }
+      ]
+    },
+    {
+      "id": "sec-iv-iii-time-window-dependence",
+      "number": "IV.III",
+      "title": "Time Window Dependence",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "To further investigate the relation given in Equation (6), the dependence on $\\Delta t$ is now explicitly measured. The method detailed above is repeated with $r_1 = 70 \\pm 5\\ \\mathrm{kHz}$, and $r_2 = 89 \\pm 10\\ \\mathrm{kHz}$, and $\\Delta t$ incrementing in steps of $10\\ \\mathrm{ns}$. This yields a strong linear fit, as theoretically predicted and shown in Figure 4, with a correlation coefficient of 0.9984, and the linear relation $N_C = A\\Delta t + B$, for $N_C$ given in Hertz $(\\mathrm{Hz})$."
+        },
+        {
+          "type": "figure",
+          "id": "fig-4",
+          "number": "4",
+          "label": "Figure 4",
+          "caption": "Coincidence count rate $N_C$ as a function of time window $\\Delta t$. The red line represents the best-fit linear relation obtained from experimental data, while the blue shaded region indicates the theoretical prediction bounds from Poisson statistics. The linear correlation coefficient of $0.9984$ confirms the expected linear dependence.",
+          "src": "./assets/works/quantum_entanglement/fig-4.png",
+          "width": 726,
+          "height": 543,
+          "page": 5
+        },
+        {
+          "type": "equation",
+          "number": "7–10",
+          "label": "Equations (7)–(10) · Linear Window Fit Coefficients",
+          "latex": "\\begin{aligned} A_{\\mathrm{Theoretical}} &= 6.2 \\pm 1.1 \\\\ A_{\\mathrm{Experimental}} &= 7.3 \\pm 0.3 \\\\ B_{\\mathrm{Theoretical}} &= 0 \\\\ B_{\\mathrm{Experimental}} &= 35 \\pm 7 \\end{aligned}",
+          "caption": "Linear regression gradient $A$ and zero-window intercept $B$ (in Hz) comparing Poisson theory against experiment."
+        },
+        {
+          "type": "paragraph",
+          "text": "The gradient coefficient is concordant within uncertainties and is affected by the inherent random nature of single photon clicks from a light source of near constant power. This agreement suggests the dependence of coincidence rate on time window follows the expected Poisson statistics trend assumed [6]. However, a systematic error is observed in the non-zero B coefficient value observed, differing from theoretical prediction as one would expect no coincidence events in a time range of $\\Delta t = 0$."
+        },
+        {
+          "type": "paragraph",
+          "text": "The light source used here is a thermal emitter, and thus its photon statistics follow a Bose-Einstein distribution exhibiting photon bunching. While this theoretically would lead to a doubling of the theoretically predicted coincidence rate from Poisson statistics, its effect is unresolvable owing to the relatively large time window. Having already discussed the background noise-related dark counts, these are negligible in comparison to the systematic offset observed and may occur for a number of factors. For example, the electronic hardware within the coincidence counting system consists of imperfections such as jitters that may result in misattributing uncorrelated detections as coincidences, as well as the effects of afterpulsing. This is where a single photon can cause a secondary spurious detection within the specified time window, causing a false coincidence. The detectors themselves also have different quantum efficiencies and so do not detect photons with perfect accuracy. All of these factors together contribute towards the $35 \\pm 7\\ \\mathrm{Hz}$ coincidence count rate extrapolated at $\\Delta t = 0$."
+        }
+      ]
+    },
+    {
+      "id": "sec-v-granularity-of-the-photon",
+      "number": "V",
+      "title": "Granularity of the Photon",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "One of the most fundamental predictions of quantum mechanics is that light is composed of discrete, indivisible quanta, known as photons. This distinction is tested experimentally by measuring the second-order coherence function $g^{(2)}(0)$, which quantifies the probability of detecting two photons simultaneously [1]."
+        }
+      ]
+    },
+    {
+      "id": "sec-v-i-second-order-coherence",
+      "number": "V.I",
+      "title": "Second-Order Coherence",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Within a classical picture, light is considered an electromagnetic wave with intensity $I \\propto \\text{power } P$. The probability $p$ that a single-photon detector registers a click within a given time interval is thus proportional to the power incident on the detector with a proportionality coefficient such that:"
+        },
+        {
+          "type": "equation",
+          "number": "11",
+          "label": "Equation (11) · Classical Click Probability",
+          "latex": "p = \\varepsilon P \\Delta t",
+          "caption": "Single-photon detector click probability proportional to incident power $P$ and coincidence window $\\Delta t$."
+        },
+        {
+          "type": "paragraph",
+          "text": "for proportionality coefficient:"
+        },
+        {
+          "type": "equation",
+          "number": "12",
+          "label": "Equation (12) · Detection Proportionality Coefficient",
+          "latex": "\\varepsilon = \\frac{\\eta}{h f}",
+          "caption": "Proportionality coefficient relating incident optical power to photon detection probability."
+        },
+        {
+          "type": "paragraph",
+          "text": "for efficiency $\\eta$, Planck’s constant $h$, and photon frequency $f$. As outlined in Equation (3) of Reference [1], this yields the ratio known as second-order coherence to be:"
+        },
+        {
+          "type": "equation",
+          "number": "13",
+          "label": "Equation (13) · Classical Second-Order Coherence",
+          "latex": "g^{(2)}(0) := \\frac{N_{AC}}{N_A N_C} = N \\sum_{i=1}^{N} P_i^2 \\bigg/ \\left(\\sum_{i=1}^{N} P_i\\right)^2",
+          "caption": "Second-order coherence function expressed in terms of classical intensity fluctuations $P_i$."
+        },
+        {
+          "type": "paragraph",
+          "text": "Note that this definition of second-order coherence requires an on-demand single photon source such as utilising quantum dots. This is not possible with an SPDC setup, and so we exploit the use of a heralded source requiring 3 detectors to simulate a single-photon source as outlined in section V.II. This expression is reliant on light being treated as a classical continuous wave due to the dependence of intensity on the square of amplitude, and hence the dependence of $\\langle N_{AC} \\rangle \\propto P_i^2$. Hence assuming that amplitude must vary smoothly and deterministically according to classical statistical fluctuations. Recalling the fact that $\\sum_{i=1}^{N} P_i = 1$, Equation (13) simplifies to:"
+        },
+        {
+          "type": "equation",
+          "number": "14",
+          "label": "Equation (14) · Normalised Coherence Expression",
+          "latex": "g^{(2)}(0) = N \\sum_{i=1}^{N} P_i^2",
+          "caption": "Simplified second-order coherence using normalisation $\\sum_{i=1}^{N} P_i = 1$."
+        },
+        {
+          "type": "paragraph",
+          "text": "By considering the Cauchy-Schwarz inequality:"
+        },
+        {
+          "type": "equation",
+          "number": "15",
+          "label": "Equation (15) · Classical Cauchy–Schwarz Lower Bound",
+          "latex": "\\frac{1}{N}\\sum_{i=1}^{N} P_i^2 \\ge \\left(\\frac{1}{N}\\sum_{i=1}^{N} P_i\\right)^2 \\implies \\sum_{i=1}^{N} P_i^2 \\ge \\frac{1}{N} \\implies g^{(2)}(0) \\ge 1",
+          "caption": "Universal classical lower bound satisfied by all classical continuous-wave light sources."
+        },
+        {
+          "type": "paragraph",
+          "text": "Note that this result is universal for all classical light sources, even in cases of unequal detector efficiencies or asymmetric beam splitting."
+        }
+      ]
+    },
+    {
+      "id": "sec-v-ii-quantum-violation",
+      "number": "V.II",
+      "title": "Quantum Violation",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Contrastingly, when a quantum mechanical picture is considered, this allows for the possibility of photon antibunching [6]; where photons are detected singularly, and thus never appear simultaneously at two detectors. This is achieved with a heralded photon source whereby a click at detector A must necessitate a photon being emitted in the other channel towards detectors B and D. To analyse this behaviour, we redefine Equation (13) by considering only those time intervals in which detector B clicks. Utilising a Bayes’ conditional probability approach, we find [1]:"
+        },
+        {
+          "type": "equation",
+          "number": "16",
+          "label": "Equation (16) · Heralded Second-Order Coherence",
+          "latex": "\\begin{aligned} p_A^{\\mathrm{Conditional}} &= \\frac{n_{AB}}{n_B}, \\qquad p_C^{\\mathrm{Conditional}} = \\frac{n_{BC}}{n_B} \\\\ n_{AC}^{\\mathrm{Conditional}} &= \\frac{n_{ABC}}{n_B} \\\\ g^{(2)}(0) &= \\frac{r_{ABC} r_B}{r_{AB} r_{BC}} \\end{aligned}",
+          "caption": "Bayes-conditioned heralding probabilities and experimental count-rate estimator for $g^{(2)}(0)$."
+        },
+        {
+          "type": "paragraph",
+          "text": "for ‘r’ representing the detected photon counts (or coincidence counts) for all corresponding indices in a given time interval. The quantities $n_i$ are difficult to measure directly, hence we use $r_i$ which is linearly related. The values were measured using the coincidence counting electronics as:"
+        },
+        {
+          "type": "table",
+          "caption": "Table 2: Measured coincidence count rates for corresponding detector combinations.",
+          "headers": [
+            "Count Rate",
+            "Measured Rate (Hz)"
+          ],
+          "rows": [
+            [
+              "$r_{ABC}$",
+              "0.0015 ± 0.0005"
+            ],
+            [
+              "$r_B$",
+              "49.1 ± 0.5"
+            ],
+            [
+              "$r_{AB}$",
+              "0.98 ± 0.02"
+            ],
+            [
+              "$r_{BC}$",
+              "2.85 ± 0.04"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "resulting in $g^{(2)}(0) = 0.009 \\pm 0.003 < 1$, and hence directly contradicting the classical inequality and confirming the granularity of the photon. The errors are small and random, arising as a result of the Poisson-nature of photon detection and electronic timing jitter as before. This effect is known as the Hanbury Brown-Twiss (HBT) [6] effect and follows from their explanation in 1954 of photon bunching and antibunching. In their experiment, HBT used the light from Sirius, the brightest star in the night sky. This behaves analogously to an incandescent lamp, both being blackbody radiators that emit chaotic, incoherent, broadband radiation. By investigating photon bunching in thermal light, HBT found a value of $g^{(2)}(0) = 2$, confirming thermal light exhibits statistically correlated photon arrivals and does not follow Poissonian statistics. Despite this fact, the bunching behaviour remains unresolvable in this setup due to the short coherence time. The same theory can be applied to elucidate photon antibunching, and hence the granularity of the photon resulting from a value $g^{(2)}(0) \\approx 0$."
+        }
+      ]
+    },
+    {
+      "id": "sec-vi-violation-of-bell-s-inequality",
+      "number": "VI",
+      "title": "Violation of Bell’s Inequality",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Bell’s theorem provides yet another intrinsic test of quantum mechanics [4]. If local realism were true, the correlations between entangled particles would obey a fixed upper bound known as Bell’s inequality. However, quantum mechanics predicts stronger correlations that violate this bound."
+        }
+      ]
+    },
+    {
+      "id": "sec-vi-i-bell-s-theorem",
+      "number": "VI.I",
+      "title": "Bell’s Theorem",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The EPR paradox proposed in 1935 [8] argued in defence of local realism, assuming quantum mechanics must be incomplete by suggesting hidden variables that carry quantum correlations whilst preserving local realism. In 1964, Bell deduced that if measurements are performed independently on the two separated particles of an entangled pair, then a mathematical constraint can be facilitated to check whether or not the outcomes depended upon hidden variables within each half. These mathematical constraints became known as Bell’s inequality, and the most amenable to experimental validation is known as the CHSH inequality [7]. Consider the thought experiment as follows. A pair of entangled particles are produced where one is sent to observer A and the other to observer B. Each can choose to measure one of two quantities of their particle, arbitrarily denoted $a_0$ and $a_1$, and similarly for $b$. Each quantity is binary, such that it can be ±1, however due to the process of measurement, only one quantity can be measured once per particle. We apply this to the mathematical expression"
+        },
+        {
+          "type": "equation",
+          "number": "17",
+          "label": "Equation (17) · Algebraic CHSH Identity",
+          "latex": "a_0 b_0 + a_0 b_1 + a_1 b_0 - a_1 b_1 = (a_0 + a_1) b_0 + (a_0 - a_1) b_1",
+          "caption": "Factorisation for local binary hidden-variable outcomes $a_i, b_j \\in \\{\\pm 1\\}$."
+        },
+        {
+          "type": "paragraph",
+          "text": "One of the two terms in brackets must be equal to 0, and the other equal to 2. Thus, the magnitude of this expression is independent of the actual values measured and is equal to 2. As we can only do one set of measurements per pair of particles, we consider an average over a sufficiently large number of trials, leading to the CHSH inequality:"
+        },
+        {
+          "type": "equation",
+          "number": "18",
+          "label": "Equation (18) · CHSH Bell Inequality",
+          "latex": "\\begin{aligned} |S| &= |\\langle a_0 b_0 \\rangle + \\langle a_0 b_1 \\rangle + \\langle a_1 b_0 \\rangle - \\langle a_1 b_1 \\rangle| \\\\ |S| &\\le 2 \\end{aligned}",
+          "caption": "Upper bound imposed by local hidden-variable realism."
+        },
+        {
+          "type": "paragraph",
+          "text": "This inequality is key as it depends on two assumptions. Firstly, the underlying physical properties of the four quantities exist independently of observation (realism) [11]. Secondly, observer A’s choice of quantity to measure is independent of observer B’s result (locality) [10]. However, when the same expression is considered quantum mechanically, by preparing not a pair of classical particles, but rather a pair of qubits in a Bell state, a different result is observed. The expectation value $E(a_i, b_j)$ corresponding to each term in Equation (18) [1] is defined by summing over the joint detection probabilities, where each outcome is assigned a Boolean value of ±1. Specifically, detector combinations $AB$ and $CD$ correspond to outcomes (+1, +1) and (−1, −1) respectively, while $AD$ and $BC$ correspond to mixed-sign outcomes. The correlation function is then the expectation value of the product of outcomes over all events:"
+        },
+        {
+          "type": "equation",
+          "number": "19",
+          "label": "Equation (19) · Correlation Expectation Value",
+          "latex": "E(a_i, b_j) := \\langle a_i b_j \\rangle = pr_{AB} - pr_{AD} - pr_{CB} + pr_{CD}",
+          "caption": "Joint-detection correlation estimator over coincident detector pairs."
+        },
+        {
+          "type": "paragraph",
+          "text": "To eliminate systematic errors that may arise from unequal detector quantum efficiencies, we measure only with detectors A and B, while varying their waveplate angles to simulate detectors C and D respectively. For example, for Alice to measure angle setting $a_i$, we set that waveplate to $\\frac{a_i}{2}$ and $\\frac{a_i}{2} + \\frac{\\pi}{4}$ to measure the rates of detector A and C respectively. Thus, the individual probabilities can be computed by:"
+        },
+        {
+          "type": "equation",
+          "number": "20",
+          "label": "Equation (20) · Waveplate-Normalised Probability",
+          "latex": "pr_{AB}\\!\\left(\\frac{a_i}{2}, \\frac{b_j}{2}\\right) = \\frac{r_{AB}\\!\\left(\\frac{a_i}{2}, \\frac{b_j}{2}\\right)}{r_{AB}\\!\\left(\\frac{a_i}{2}, \\frac{b_j}{2}\\right) + r_{AB}\\!\\left(\\frac{a_i}{2}, \\frac{b_j}{2} + \\frac{\\pi}{4}\\right) + r_{AB}\\!\\left(\\frac{a_i}{2} + \\frac{\\pi}{4}, \\frac{b_j}{2}\\right) + r_{AB}\\!\\left(\\frac{a_i}{2} + \\frac{\\pi}{4}, \\frac{b_j}{2} + \\frac{\\pi}{4}\\right)}",
+          "caption": "Normalised joint detection probability eliminating unequal detector efficiency bias."
+        },
+        {
+          "type": "paragraph",
+          "text": "In the quantum regime, we replace classical observables with Hermitian operators acting on a shared entangled state."
+        },
+        {
+          "type": "paragraph",
+          "text": "Consider the system prepared in the maximally entangled Bell state:"
+        },
+        {
+          "type": "equation",
+          "number": "21",
+          "label": "Equation (21) · Maximally Entangled Bell State",
+          "latex": "|\\psi\\rangle = \\frac{1}{\\sqrt{2}}\\big(|01\\rangle - |10\\rangle\\big)",
+          "caption": "Singlet polarisation-entangled state prepared via Type-II SPDC."
+        },
+        {
+          "type": "paragraph",
+          "text": "The measurement settings for Alice and Bob are represented by Pauli operators where:"
+        },
+        {
+          "type": "equation",
+          "number": "22",
+          "label": "Equation (22) · Optimal Measurement Operators",
+          "latex": "\\begin{aligned} A_0 &= \\sigma_z; \\quad A_1 = \\sigma_x \\\\ B_0 &= -\\frac{1}{\\sqrt{2}}(\\sigma_x + \\sigma_z); \\quad B_1 = \\frac{1}{\\sqrt{2}}(\\sigma_x - \\sigma_z) \\end{aligned}",
+          "caption": "Pauli observable bases maximising quantum CHSH violation."
+        },
+        {
+          "type": "paragraph",
+          "text": "Using the Born rule, we can now calculate the quantum correlations:"
+        },
+        {
+          "type": "equation",
+          "number": "23",
+          "label": "Equation (23) · Born-Rule Quantum Correlations",
+          "latex": "\\begin{aligned} E(a_0, b_0) = E(a_0, b_1) = E(a_1, b_0) &= \\frac{1}{\\sqrt{2}} \\\\ E(a_1, b_1) &= -\\frac{1}{\\sqrt{2}} \\end{aligned}",
+          "caption": "Quantum expectation values yielding Tsirelson's bound $|S| = 2\\sqrt{2} > 2$."
+        },
+        {
+          "type": "paragraph",
+          "text": "Substituting into the CHSH expression, this results in $|S| = 2\\sqrt{2} > 2$. This theoretical prediction provides a definitive benchmark for identifying quantum entanglement and supports the nonlocal nature of the world."
+        }
+      ]
+    },
+    {
+      "id": "sec-vi-ii-experimental-verification",
+      "number": "VI.II",
+      "title": "Experimental Verification",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Over the past century, there have been numerous experiments testing Bell’s inequality and a version of this can be conducted with our system setup. We employ the CHSH inequality with the setup depicted in Figure 2B, only using detectors A and B as discussed. Under idealised conditions where the system is prepared as a pure entangled state outlined by Equation (21), Bell’s inequality would be maximally violated by the configuration:"
+        },
+        {
+          "type": "equation",
+          "number": "24",
+          "label": "Equation (24) · Ideal Pure-State Angles",
+          "latex": "a_0 = 0^\\circ;\\quad a_1 = 45^\\circ;\\quad b_0 = 22.5^\\circ;\\quad b_1 = 67.5^\\circ",
+          "caption": "Theoretical angle configuration for maximal Bell violation."
+        },
+        {
+          "type": "paragraph",
+          "text": "where maximally violated refers to yielding a value of $|S| = 2\\sqrt{2}$. However, the entangled state we are working with is not a pure state [1], and thus we will instead use:"
+        },
+        {
+          "type": "equation",
+          "number": "25",
+          "label": "Equation (25) · Experimental Angle Configuration",
+          "latex": "a_0 = 0^\\circ;\\quad a_1 = 45^\\circ;\\quad b_0 = 14^\\circ;\\quad b_1 = 76^\\circ",
+          "caption": "Optimised experimental polariser settings for the mixed SPDC state."
+        },
+        {
+          "type": "paragraph",
+          "text": "The full table of results measured is given in Appendix A, which yields an experimental value of $|S| = 2.15 \\pm 0.04$. Though this is significantly lower than the theoretical $2\\sqrt{2}$ predicted, it is crucially > 2, confirming a violation of Bell’s inequality. The discrepancy arises as a consequence of experimental limitations, such as imperfect detector alignment/quantum inefficiencies, time resolution limitations, and low entanglement fidelity among others."
+        }
+      ]
+    },
+    {
+      "id": "sec-vii-single-photon-interference",
+      "number": "VII",
+      "title": "Single-Photon Interference",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "In a classical wave model, interference occurs when two (or more) coherent waves interact at a particular point in space with a fixed phase difference. Remarkably, quantum mechanics predicts that light can interfere with itself even when reduced to the single-photon level [3]. This is an effect that occurs as a consequence of a single photon existing in a coherent superposition of multiple paths. The observation of such interference fringes thus serves as direct evidence for quantum superposition and wave-particle duality [4]."
+        }
+      ]
+    },
+    {
+      "id": "sec-vii-i-method",
+      "number": "VII.I",
+      "title": "Method",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "This experiment utilises a Mach-Zehnder style interferometer to create constructive and destructive interference using entangled photon pairs produced by our SPDC setup. Although two photons are produced, only one travels through the interferometer as given in the schematic of Figure 2B. The other serves only as a herald. The optical path difference is varied by applying a voltage to a piezoelectric controlled mirror, allowing very fine changes to the optical path length. A 50:50 beam splitter is used to coherently split and recombine the incident photon’s wavefunction, hence resulting in interference as a function of this phase difference. The key relation to note is that the path difference accrues a phase shift of $e^{i\\varphi}$ in one path with respect to the other. This is such that the phase-dependent probability of detecting a photon is given by:"
+        },
+        {
+          "type": "equation",
+          "number": "26",
+          "label": "Equation (26) · Single-Photon Interference Probability",
+          "latex": "pr(\\varphi) = \\frac{1 + \\cos(\\varphi)}{2}",
+          "caption": "Mach–Zehnder detection probability as a function of relative optical phase $\\varphi$."
+        },
+        {
+          "type": "paragraph",
+          "text": "The phase difference $\\varphi$ is linearly related to the path difference (mirror displacement), which in turn is linearly controlled by the voltage applied to the piezoelectric mirror:"
+        },
+        {
+          "type": "equation",
+          "number": "27",
+          "label": "Equation (27) · Piezoelectric Phase Scaling",
+          "latex": "\\varphi \\propto \\Delta L \\propto V",
+          "caption": "Linear proportionality between optical phase shift, mirror displacement $\\Delta L$, and drive voltage $V$."
+        },
+        {
+          "type": "paragraph",
+          "text": "for displacement $\\Delta L$, and piezoelectric applied voltage $V$."
+        }
+      ]
+    },
+    {
+      "id": "sec-vii-ii-results",
+      "number": "VII.II",
+      "title": "Results",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Firstly, we seek to find the constant of proportionality between displacement $\\Delta L$ and voltage $V$. This calibration is done using the red alignment laser with known wavelength $\\lambda = 633\\ \\mathrm{nm}$. From the voltage spacing between successive minima/maxima, this is found to be $\\Delta V = 39 \\pm 2\\ \\mathrm{V}$. Hence, we conclude the scaling factor to be:"
+        },
+        {
+          "type": "equation",
+          "number": "28",
+          "label": "Equation (28) · Voltage-to-Displacement Calibration",
+          "latex": "S.F = \\frac{633\\ \\mathrm{nm}}{39\\ \\mathrm{V}} = 16.2 \\pm 0.8\\ \\mathrm{nm/V}",
+          "caption": "Piezo calibration factor obtained using the $633\\ \\mathrm{nm}$ alignment laser."
+        },
+        {
+          "type": "paragraph",
+          "text": "The half waveplate used for polarisation is manufactured for $810\\ \\mathrm{nm}$, whereas the alignment beam’s wavelength is significantly different. This may not change the polarisation as ideally expected, which may lead to minor inaccuracies in the scaling factor deduced. We then repeat the procedure using SPDC-generated NIR photons at ${\\sim}810\\ \\mathrm{nm}$. The raw data, plotted in Figure 5, depicts a damped oscillatory trend, clearly allowing for the observation of interference fringes. The decaying nature of the raw data can be attributed to phase drift and gradual optical misalignment but is independent of the wavelength and so does not pose any further errors or concerns. To isolate the periodicity of interference fringes more explicitly, we approximate the damping to be linear with a gradient of $-0.206\\ \\mathrm{Hz/V}$. This gradient is then subtracted from the raw data, yielding a strong sinusoidal interference pattern as shown in Figure 6. The full table of recorded and corrected data is provided in Appendix B. From this data, the voltage difference can be found from the sinusoidal fit as follows:"
+        },
+        {
+          "type": "figure",
+          "id": "fig-5",
+          "number": "5",
+          "label": "Figure 5",
+          "caption": "Coincidence rate as a function of applied piezoelectric voltage, exhibiting single-photon interference. Error bars represent statistical uncertainties arising from Poisson fluctuations in photon detection. The data exhibits a decaying interference pattern due to phase drift and gradual optical misalignment.",
+          "src": "./assets/works/quantum_entanglement/fig-5.png",
+          "width": 726,
+          "height": 510,
+          "page": 9
+        },
+        {
+          "type": "figure",
+          "id": "fig-6",
+          "number": "6",
+          "label": "Figure 6",
+          "caption": "Corrected interference pattern after subtracting linear decay from raw data with sinusoidal fitting. This trend confirms the phase-dependent single-photon interference fringe pattern. Line of best fit is modelled using $\\mathrm{coincidence} = A \\cdot \\cos(B \\cdot V + C) + D$, where $A, D$ are linear functions of $V$, and $B, C$ are fixed constants.",
+          "src": "./assets/works/quantum_entanglement/fig-6.png",
+          "width": 726,
+          "height": 509,
+          "page": 9
+        },
+        {
+          "type": "equation",
+          "number": "29",
+          "label": "Equation (29) · Damped Sinusoidal Fit Model",
+          "latex": "\\mathrm{coincidence} = A \\cdot \\cos(B \\cdot V + C) + D",
+          "caption": "Modulated cosine model with linear drift terms $A(V)$ and $D(V)$."
+        },
+        {
+          "type": "paragraph",
+          "text": "with coefficients found as:"
+        },
+        {
+          "type": "equation",
+          "number": "30–33",
+          "label": "Equations (30)–(33) · Fitted Fringe Parameters",
+          "latex": "\\begin{aligned} A &= -0.061 V + 8.3 \\\\ B &= 0.134 \\\\ C &= -2.25 \\\\ D &= 0.018 V + 64 \\end{aligned}",
+          "caption": "Non-linear least-squares fit parameters extracted from the decay-corrected interference fringes."
+        },
+        {
+          "type": "paragraph",
+          "text": "This allows us to then find the half-wavelength in terms of voltage as:"
+        },
+        {
+          "type": "equation",
+          "number": "34",
+          "label": "Equation (34) · Fringe Voltage Period",
+          "latex": "\\Delta V_{\\mathrm{quantum}} = \\frac{2\\pi}{B} = 47 \\pm 2\\ \\mathrm{V}",
+          "caption": "Fitted voltage spacing across one interference fringe period."
+        },
+        {
+          "type": "paragraph",
+          "text": "Using the scaling factor calculated previously, this corresponds to an effective wavelength of:"
+        },
+        {
+          "type": "equation",
+          "number": "35",
+          "label": "Equation (35) · Measured SPDC Photon Wavelength",
+          "latex": "\\begin{aligned} \\lambda_{\\mathrm{SPDC}} &= (47 \\pm 2) \\times (16.2 \\pm 0.8)\\ \\mathrm{nm} \\\\ &= 760 \\pm 50\\ \\mathrm{nm} \\end{aligned}",
+          "caption": "Reconstructed single-photon wavelength consistent with $810\\ \\mathrm{nm}$ NIR down-converted photons."
+        },
+        {
+          "type": "paragraph",
+          "text": "This value is in very strong agreement with the expected wavelength of the SPDC photons ${\\sim}810\\ \\mathrm{nm}$, hence validating the interpretation of the interference pattern arising from single-photon interference."
+        },
+        {
+          "type": "paragraph",
+          "text": "Interestingly, even when observing only the individual count rates at detectors $A$ and $B$, it remains possible to detect interference-like behaviour. Applying a slight mechanical pressure to the calcite prism acts as a perturbation to the optical path and hence the relative phase between polarisation components. This causes observable fluctuations in the individual count rates, appearing as a consequence of quantum interference emerging from the entangled nature of the photon pairs. This is a signature of quantum interference, as in classical physics a phase shift would not modulate the marginal probabilities. Hence, providing another subtle yet powerful confirmation of quantum coherence in the system."
+        }
+      ]
+    },
+    {
+      "id": "sec-vii-iii-analysis",
+      "number": "VII.III",
+      "title": "Analysis",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "There are a number of errors to account for that give rise to relative uncertainties. Chief among these is the Poisson nature of photon counts, leading to continual fluctuations and an error $\\sigma_N \\propto \\sqrt{N}$ [9], for number of coincidence counts $N$. This introduces uncertainties in each data point, more significantly for the low-count regions of the interference pattern. Further, the piezoelectric motor is assumed to have a linear response, which is not perfectly the case and hence leads to deviations from a perfect oscillatory response, as well as a non-constant voltage-to-phase shift conversion [6]. Another key error to account for is the gradual drift out of phase. As the experiment proceeds, the optical components drift out of alignment, combined with a phase drift which reduces the observed fringe contrast over time. These errors were minimised as much as possible by conducting repeated measurements in both directions and taking the sum-weighted average as final data points. The data shows a clear oscillatory trend, and the observation of single-photon interference fringes confirm that individual photons exist in a superposition of multiple paths until measured. This provides direct experimental evidence of wave-particle duality, a key prediction of quantum mechanics [4]."
+        }
+      ]
+    },
+    {
+      "id": "sec-viii-further-considerations",
+      "number": "VIII",
+      "title": "Further Considerations",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "While the experiments conducted through this report have successfully demonstrated key principles of quantum optics, several limitations and assumptions remain unconsidered. This section discusses these in more depth, and how the experiment could be improved by addressing these."
+        }
+      ]
+    },
+    {
+      "id": "sec-viii-i-loopholes",
+      "number": "VIII.I",
+      "title": "Loopholes",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "An assumption in testing for Bell’s inequality is that measurement choices at one detector are independent of the other’s settings. This means there cannot be any information transfer between the two within the light cone, as this would allow for the possibility of quantum correlations to be explained by local hidden variable theory [7]. This is known as the locality loophole. This is an unresolved issue in this experiment as the two detectors were close to each other, such that information can feasibly be transmitted at much lesser speeds than $c = 3 \\times 10^8\\ \\mathrm{m\\,s}^{-1}$, over a time range of $10 \\pm 1\\ \\mathrm{ns}$. To conclusively dismiss local hidden variables, the measurement settings must be chosen randomly and fast enough that no signal can communicate between detectors before the measurement is complete. This would require increasing physical distance between detectors and introducing faster, randomised measurement settings. For example, by using a rapid random number generator to select polariser angles in real-time, as was used in the 2017 Vienna experiment [9]. Alternatively, as demonstrated by the 2015 Delft experiment [10], distant superconducting qubits with space-like separation can also be used to close this loophole. Another possible loophole is detection. Even in an idealised Bell test, the detection efficiency must be sufficiently high to ensure a fair sampling of all entangled photon pairs [5]. If a significant fraction of photons are lost, as was the case with the Si-APDs in this experiment having quantum efficiencies of < 20%, it is possible that the observed results are biased. To solve this, we would need to use a different technology of single-photon detectors with higher efficiencies, or by using significantly higher brightness SPDC sources to ensure more entangled pairs are successfully detected. One possible such technology is to use superconducting nanowire single-photon detectors (SNSPDs) which achieve ~90% quantum efficiency as demonstrated by the 2015 NIST experiment [11]. Similarly, transition-edge sensors (TES) can achieve even higher efficiencies ~95% at the cost of operating at cryogenic temperatures."
+        }
+      ]
+    },
+    {
+      "id": "sec-viii-ii-experimental-assumptions",
+      "number": "VIII.II",
+      "title": "Experimental Assumptions",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The experiment assumed perfect phase matching within the SPDC crystal, but in reality there are deviations due to environmental factors such as temperature fluctuations and non-uniformity of the crystal’s geometry. This reduces the visibility of quantum interference and also lowers the possible maximum of the Bell parameter $|S|$. To improve this aspect, we can either utilise an environmentally controlled chamber to ensure the crystal is unaffected, or by performing spectral filtering to only select well-matched entangled photon pairs."
+        }
+      ]
+    },
+    {
+      "id": "sec-ix-conclusion",
+      "number": "IX",
+      "title": "Conclusion",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Through the course of this experiment, we have investigated and demonstrated the granular nature of light, the violation of Bell’s inequality, and single-photon interference. Through the use of the SPDC process, entangled photon pairs were generated and subjected to tests in order to provide direct experimental evidence of quantum nonlocality, superposition, and wave-particle duality. The granular nature of photons was proved by a value of second-order coherence wherein $g^{(2)}(0) = 0.009 \\pm 0.003 < 1$. This is consistent with photon antibunching theory, as demonstrated by the HBT effect. Quantum nonlocality was proved by violating Bell’s inequality with $|S| = 2.15 \\pm 0.04 > 2$. And finally, single-photon interference was demonstrated using a Mach-Zehnder interferometer where a clear sinusoidal dependence was observed, highlighting the wave-like behaviour and probabilistic nature of individual photons. Whilst verifying these foundational effects, we also considered numerous experimental limitations and how to address them, as have been done over the past few decades, leading to the 2022 Nobel Prize in Physics. As quantum technologies continue progressing towards the imminent inception of quantum cryptography, computing, and communication, the experimental validation of these fundamental effects remain crucial."
+        }
+      ]
+    },
+    {
+      "id": "appendix-a",
+      "number": "Appendix A",
+      "title": "Appendix A — Experimental Violation of Bell’s Inequality",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "table",
+          "variant": "compact",
+          "caption": "Experimental CHSH Bell inequality measurements across all 16 half-waveplate configurations ($S = 2.1480 \\pm 0.04$, $|S| = 2.15 \\pm 0.04 > 2$).",
+          "headers": [
+            "$\\alpha$ (°)",
+            "$\\beta$ (°)",
+            "$\\mathrm{HWP}_A$ (°)",
+            "$\\mathrm{HWP}_B$ (°)",
+            "$r_{AB} \\pm \\Delta r_{AB}$",
+            "$\\Sigma r_{AB}$",
+            "$pr \\pm \\Delta pr$",
+            "$E(\\alpha_A, \\alpha_B)$"
+          ],
+          "rows": [
+            [
+              "0",
+              "14",
+              "0",
+              "7",
+              "2.53 ± 0.02",
+              "6.75 ± 0.06",
+              "0.375 ± 0.004",
+              "0.86 ± 0.010"
+            ],
+            [
+              "0",
+              "14",
+              "0",
+              "52",
+              "0.21 ± 0.01",
+              "6.75 ± 0.06",
+              "0.031 ± 0.001",
+              "0.86 ± 0.010"
+            ],
+            [
+              "0",
+              "14",
+              "45",
+              "7",
+              "0.27 ± 0.01",
+              "6.75 ± 0.06",
+              "0.040 ± 0.001",
+              "0.86 ± 0.010"
+            ],
+            [
+              "0",
+              "14",
+              "45",
+              "52",
+              "3.74 ± 0.02",
+              "6.75 ± 0.06",
+              "0.554 ± 0.003",
+              "0.86 ± 0.010"
+            ],
+            [
+              "0",
+              "76",
+              "0",
+              "38",
+              "0.23 ± 0.01",
+              "6.89 ± 0.07",
+              "0.033 ± 0.001",
+              "−0.83 ± 0.010"
+            ],
+            [
+              "0",
+              "76",
+              "0",
+              "83",
+              "2.52 ± 0.02",
+              "6.89 ± 0.07",
+              "0.366 ± 0.003",
+              "−0.83 ± 0.010"
+            ],
+            [
+              "0",
+              "76",
+              "45",
+              "38",
+              "3.77 ± 0.03",
+              "6.89 ± 0.07",
+              "0.547 ± 0.004",
+              "−0.83 ± 0.010"
+            ],
+            [
+              "0",
+              "76",
+              "45",
+              "83",
+              "0.37 ± 0.01",
+              "6.89 ± 0.07",
+              "0.054 ± 0.001",
+              "−0.83 ± 0.010"
+            ],
+            [
+              "45",
+              "14",
+              "22.5",
+              "7",
+              "1.56 ± 0.01",
+              "6.46 ± 0.04",
+              "0.241 ± 0.002",
+              "0.13 ± 0.007"
+            ],
+            [
+              "45",
+              "14",
+              "22.5",
+              "52",
+              "1.86 ± 0.01",
+              "6.46 ± 0.04",
+              "0.288 ± 0.002",
+              "0.13 ± 0.007"
+            ],
+            [
+              "45",
+              "14",
+              "67.5",
+              "7",
+              "0.94 ± 0.01",
+              "6.46 ± 0.04",
+              "0.146 ± 0.002",
+              "0.13 ± 0.007"
+            ],
+            [
+              "45",
+              "14",
+              "67.5",
+              "52",
+              "2.10 ± 0.01",
+              "6.46 ± 0.04",
+              "0.325 ± 0.002",
+              "0.13 ± 0.007"
+            ],
+            [
+              "45",
+              "76",
+              "22.5",
+              "38",
+              "2.60 ± 0.02",
+              "6.34 ± 0.05",
+              "0.410 ± 0.005",
+              "0.33 ± 0.009"
+            ],
+            [
+              "45",
+              "76",
+              "22.5",
+              "83",
+              "0.81 ± 0.01",
+              "6.34 ± 0.05",
+              "0.128 ± 0.002",
+              "0.33 ± 0.009"
+            ],
+            [
+              "45",
+              "76",
+              "67.5",
+              "38",
+              "1.31 ± 0.01",
+              "6.34 ± 0.05",
+              "0.207 ± 0.002",
+              "0.33 ± 0.009"
+            ],
+            [
+              "45",
+              "76",
+              "67.5",
+              "83",
+              "1.62 ± 0.01",
+              "6.34 ± 0.05",
+              "0.256 ± 0.002",
+              "0.33 ± 0.009"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appendix-b",
+      "number": "Appendix B",
+      "title": "Appendix B — Single-Photon Interference Measurements",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "table",
+          "caption": "Recorded and linear-decay-corrected single-photon interference coincidence counts across piezoelectric voltage steps.",
+          "headers": [
+            "Voltage (V)",
+            "Raw Data",
+            "Corrected for Decay"
+          ],
+          "rows": [
+            [
+              "10.12",
+              "0.082",
+              "0.082"
+            ],
+            [
+              "15.16",
+              "0.079",
+              "0.080"
+            ],
+            [
+              "20.21",
+              "0.071",
+              "0.073"
+            ],
+            [
+              "25.27",
+              "0.068",
+              "0.071"
+            ],
+            [
+              "30.30",
+              "0.066",
+              "0.070"
+            ],
+            [
+              "35.35",
+              "0.062",
+              "0.067"
+            ],
+            [
+              "40.38",
+              "0.059",
+              "0.065"
+            ],
+            [
+              "45.43",
+              "0.056",
+              "0.063"
+            ],
+            [
+              "50.47",
+              "0.050",
+              "0.058"
+            ],
+            [
+              "55.51",
+              "0.050",
+              "0.059"
+            ],
+            [
+              "60.55",
+              "0.052",
+              "0.062"
+            ],
+            [
+              "65.58",
+              "0.053",
+              "0.064"
+            ],
+            [
+              "70.63",
+              "0.056",
+              "0.068"
+            ],
+            [
+              "75.62",
+              "0.052",
+              "0.065"
+            ],
+            [
+              "80.71",
+              "0.049",
+              "0.064"
+            ],
+            [
+              "85.75",
+              "0.045",
+              "0.061"
+            ],
+            [
+              "90.79",
+              "0.046",
+              "0.063"
+            ],
+            [
+              "95.83",
+              "0.043",
+              "0.061"
+            ],
+            [
+              "100.87",
+              "0.040",
+              "0.059"
+            ],
+            [
+              "105.91",
+              "0.043",
+              "0.063"
+            ],
+            [
+              "110.95",
+              "0.046",
+              "0.067"
+            ],
+            [
+              "115.98",
+              "0.048",
+              "0.070"
+            ],
+            [
+              "121.01",
+              "0.048",
+              "0.071"
+            ],
+            [
+              "126.05",
+              "0.042",
+              "0.066"
+            ],
+            [
+              "131.11",
+              "0.040",
+              "0.065"
+            ],
+            [
+              "136.12",
+              "0.041",
+              "0.067"
+            ],
+            [
+              "141.16",
+              "0.042",
+              "0.069"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appendix-c",
+      "number": "Appendix C",
+      "title": "Appendix C — Python Analysis Code",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "code",
+          "language": "python",
+          "label": "Python · Quantum Optics Analysis Script",
+          "code": "============================================================================\n\n============================================================================\n# This script performs linear regression analysis, calculates experimental\nuncertainties, and compares theoretical vs experimental data for various\nquantum optics measurements.\n============================================================================\n\ndef linear_regression(x, y, xerr, yerr, rounding, title, xlabel, ylabel):\n    \"\"\"\n    Perform a linear regression on given data points, including error\npropagation.\n\n    Parameters:\n    x (list or np.array): Independent variable values\n    y (list or np.array): Dependent variable values\n    xerr (list or np.array): Uncertainty in x-values\n    yerr (list or np.array): Uncertainty in y-values\n    rounding (int): Number of decimal places for output values\n    title (str): Title of the plot\n    xlabel (str): X-axis label\n    ylabel (str): Y-axis label\n\n    Returns:\n    tuple: (slope, uncertainty in slope)\n    \"\"\"\n    # Reshape x-values for sklearn model\n    x_reshaped = np.array(x).reshape(-1, 1)\n\n    # Fit linear model using sklearn\n    model = LinearRegression()\n    model.fit(x_reshaped, y)\n\n    # Fit linear model using numpy for error estimation\n    p, covariance_matrix = np.polyfit(x, y, 1, cov=True)\n\n    # Extract slope and intercept with uncertainties\n    slope = round(p[0], rounding)\n    intercept = round(p[1], rounding)\n    slope_error = round(np.sqrt(covariance_matrix[0][0]), rounding)\n    intercept_error = round(np.sqrt(covariance_matrix[1][1]), rounding)\n    r_squared = round(model.score(x_reshaped, y), 4)\n\n    # Print regression parameters\n    print(f\"Slope: {slope} ± {slope_error}\")\n    print(f\"Intercept: {intercept} ± {intercept_error}\")\n\n    print(f\"Correlation coefficient (r²): {r_squared}\")\n\n    # Plot data with error bars\n    plt.figure(figsize=(6.4, 4))\n    plt.scatter(x, y, color='red', s=12, label=\"Experimental Data\")\n    plt.errorbar(x, y, xerr=xerr, yerr=yerr, fmt='o', ecolor='black',\ncapsize=5, ls='none')\n    plt.plot(x, model.predict(x_reshaped), color=\"blue\", label=\"Linear Fit\")\n    plt.grid(alpha=0.25, which='both')\n    plt.title(title)\n    plt.xlabel(xlabel)\n    plt.ylabel(ylabel)\n    plt.legend()\n\n    return slope, slope_error\n\n# SECTION 1.2.4: PHOTON DETECTORS\n#===========================================================================\n\nC = 70 # kHz\nerror_C = 5 # kHz\nD = 89 # kHz\nerror_D = 10 # kHz\nerror_resolution = 0.5 # ns\n\n# Resolution values (from the table)\nresolution = np.array([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110])\n\n# Compute theoretical values\ntheoretical = C * D * resolution * 1e-6\n\n# Compute error in theoretical values (including resolution error)\nerror_theoretical = np.sqrt(\n    (error_C * resolution * 1e-9 * D * 1000) ** 2 +\n    (error_D * resolution * 1e-9 * C * 1000) ** 2 +\n    (0.01 * 1e-9 * C * 1000 * D * 1000) ** 2\n)\n\n# Compute shaded region bounds\ntheoretical_upper = theoretical + error_theoretical\ntheoretical_lower = theoretical - error_theoretical\n\n# Experimental data\ncoincidence = np.array([0.105, 0.173, 0.245, 0.325, 0.41, 0.49, 0.55, 0.62,\n0.69, 0.77, 0.82])\nerror_coincidence = np.array([0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01,\n0.005, 0.005, 0.005, 0.005])\n\n# Plot\nplt.figure(figsize=(8, 6))\n\n# Fill between for error region (light gray for subtle shading)\nplt.fill_between(resolution, theoretical_lower, theoretical_upper,\n    color='lightblue', alpha=0.5, label=\"Theoretical Error Range\")\n\n# Scatter plot for theoretical points (x markers, blue)\nplt.plot(resolution, theoretical, color='blue', marker='x',\nlabel=\"Theoretical Data\")\n\n# Error bars for experimental data (black 'x' markers, connected by red\nline)\nplt.errorbar(resolution, coincidence, xerr=error_resolution,\n    yerr=error_coincidence, fmt='kx', capsize=5, label=\"Experimental Data\")\n\n# Perform linear regression on experimental data\nLINEAR_REGRESSION(resolution, coincidence, error_resolution,\nerror_coincidence, rounding=4,\n                  title=\"Theoretical vs Experimental Coincidence Rates\",\nxlabel=\"Resolution (ns)\", ylabel=\"Rate (kHz)\")\n\n# Formatting\nplt.xlabel(\"Resolution (ns)\")\nplt.ylabel(\"Coincidence Rate (kHz)\")\nplt.title(\"Theoretical vs Experimental Coincidence Rates\")\nplt.legend()\nplt.grid(True)\n\n# Show plot\nplt.show()\n\n'''Section 2.1 GRANULARITY OF THE PHOTON'''\n\n#Setting Alice's HWP to π/8 such that Alice's HWP + PBS acts as a symmetric\nbeam splitter\n\ndef g2_0(r_abc, r_b, r_ab, r_bc):\n  return ((r_abc*r_b)/(r_ab*r_bc))\n\ncount_A = 17\nerror_A = 1\n\ncount_B = 49\nerror_B = 1\n\ncount_C = 17\nerror_C = 1\n\n#Coincidence rates\n\nr_AB_1 = 3.01\n\nerr_r_AB_1 = 0.01\n\nr_BC_1 = 2.86\nerr_r_BC_1 = 0.01\n\n#Rearranging cables to extract value of g^2(0)\n\nr_B = 49.1\nerr_r_B = 0.5\n\nr_AB = 2.98\nerr_r_AB = 0.02\n\nr_BC = 2.85\nerr_r_BC = 0.04\n\nr_ABC = 0.0015\nerr_r_ABC = 0.0005\n\ng2_val = g2_0(r_ABC, r_B, r_AB, r_BC)\nerror_g2 = (err_r_B/r_B + err_r_AB/r_AB + err_r_BC/r_BC + err_r_ABC/r_ABC) *\ng2_val\n\nprint(f\"g^2(0) value is found experimentally as {g2_val:.5f} ± {error_g2:.5f}\")\n\n'''SECTION 1.3 QUANTUM EFFICIENCIES'''\n\nevents_A = 30\nerr_A = 1\nevents_B = 50\nerr_B = 2\n\ncoinc_AB = 5.54\nerr_AB = 0.04\n\nevents_C = 34\nerr_C = 1\nevents_D = 46\nerr_D = 1\n\ncoinc_CD = 5.29\nerr_CD = 0.03\n\neff_A = coinc_AB/events_B\nerr_eff_A = (err_AB/coinc_AB + err_B/events_B) * eff_A\n\neff_B = coinc_AB/events_A\nerr_eff_B = (err_AB/coinc_AB + err_A/events_A) * eff_B\n\neff_C = coinc_CD/events_D\nerr_eff_C = (err_CD/coinc_CD + err_D/events_D) * eff_C\n\neff_D = coinc_CD/events_C\nerr_eff_D = (err_CD/coinc_CD + err_C/events_C) * eff_D\n\nprint(f\"Efficiency A: {eff_A*100:.2f} ± {err_eff_A*100:.2f}%\")\nprint(f\"Efficiency B: {eff_B*100:.2f} ± {err_eff_B*100:.2f}%\")\nprint(f\"Efficiency C: {eff_C*100:.2f} ± {err_eff_C*100:.2f}%\")\nprint(f\"Efficiency D: {eff_D*100:.2f} ± {err_eff_D*100:.2f}%\")\n\n'''SECTION 5 SINGLE-PHOTON INTERFERENCE'''\n\nvoltages = [10.12, 15.16, 20.21, 25.27, 30.30, 35.35, 40.38, 45.43, 50.47,\n    55.51, 60.55, 65.58, 70.63, 75.62, 80.71, 85.75, 90.79, 95.83, 100.87,\n105.91, 110.95, 115.98, 121.01, 126.05, 131.11, 136.12, 141.16]\ncoincidences_1 = [0.071, 0.068, 0.066, 0.062, 0.059, 0.056, 0.050, 0.050,\n    0.052, 0.053, 0.056, 0.052, 0.049, 0.045, 0.046, 0.043, 0.040, 0.043, 0.046,\n0.048, 0.048, 0.042, 0.040, 0.041, 0.042, 0.038, 0.039]\ncoincidences_1 = [10**3 * x for x in coincidences_1]\n\nerror_voltages = [0.02] * len(voltages)\nerror_coincidences_1 = [np.sqrt(x)/6 for x in coincidences_1]\n\n# Plot\nplt.errorbar(voltages, coincidences_1,\n    xerr=error_voltages, yerr=error_coincidences_1,\n             fmt='kx', ecolor='blue', capsize=3, linewidth=0.8, label='Raw Data')\n\nplt.title(\"Coincidences vs Voltage\")\nplt.xlabel(\"Voltage (V)\")\nplt.ylabel(\"Coincidence Rate (Hz)\")\nplt.grid(True)\nplt.legend()\nplt.tight_layout()\nplt.show()\n\ncoincidences_2 = [coincidences_1[i] + 0.2056895364 * voltages[i] for i in\nrange(len(coincidences_1))]\nerror_coincidences_2 = [np.sqrt(x)/6 for x in coincidences_2]\n\n# Plot\nplt.errorbar(voltages, coincidences_2,\n    xerr=error_voltages, yerr=error_coincidences_2,\n             fmt='kx', ecolor='blue', capsize=2, linewidth=0.8,\nlabel='Corrected for Decay')\n\nplt.title(\"Coincidences vs Voltage\")\nplt.xlabel(\"Voltage (V)\")\n\nplt.ylabel(\"Coincidence Rate (Hz)\")\nplt.grid(True)\nplt.legend()\nplt.tight_layout()\nplt.show()\n\n# Define the model\ndef modulated_cosine(x, a1, a0, B, C, d1, d0):\n    A = a1 * x + a0\n    D = d1 * x + d0\n    return A * np.cos(B * x + C) + D\n\n# Initial guesses\na1_guess = 0\na0_guess = A_guess\nd1_guess = 0\nd0_guess = D_guess\ninitial_guess = [a1_guess, a0_guess, B_guess, C_guess, d1_guess, d0_guess]\n\n# Fit the model\nparams, _ = curve_fit(modulated_cosine, voltages, coincidences_2,\np0=initial_guess, maxfev=10000)\na1, a0, B, C, d1, d0 = params\n\n# Generate fit curve\nx_fit = np.linspace(min(voltages), max(voltages), 500)\ny_fit = modulated_cosine(x_fit, a1, a0, B, C, d1, d0)\n\n# Plotting\nplt.errorbar(voltages, coincidences_2, yerr=[np.sqrt(x)/6 for x in\n    coincidences_2],\n             fmt='kx', capsize=3, ecolor='blue', linewidth=0.8,\nlabel='Data')\nplt.plot(x_fit, y_fit, 'r-', label='Damped Cosine Fit')\nplt.title(\"Cosine Fit with Voltage-Dependent Amplitude and Offset\")\nplt.xlabel(\"Voltage (V)\")\nplt.ylabel(\"Coincidence Rate (Hz)\")\nplt.legend()\nplt.grid(True)\nplt.tight_layout()\nplt.show()\n\n# Print fitted equation\nprint(f\"Fitted equation: y = ({a1:.10f}*x + {a0:.10f}) * cos({B:.10f}*x +\n{C:.10f}) + ({d1:.10f}*x + {d0:.10f})\")\n\n# Calculate and print wavelength in volts\nwavelength = 2 * np.pi / B\nprint(f\"Estimated wavelength (in voltage): {wavelength:.2f} V\")"
+        }
+      ]
+    },
+    {
+      "id": "appendix-d",
+      "number": "Appendix D",
+      "title": "Appendix D — Laboratory Risk Assessment",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "table",
+          "variant": "wrap",
+          "caption": "Optical bench and single-photon detector laboratory risk assessment.",
+          "headers": [
+            "Potential Hazard",
+            "People at Risk",
+            "Existing Measures",
+            "Likelihood",
+            "Severity",
+            "Residual Risk",
+            "Further Action"
+          ],
+          "rows": [
+            [
+              "Class 2 laser, accidental eye risks",
+              "All within room",
+              "Clear labelling of laser, warning to not look into beam",
+              "Low",
+              "Low",
+              "Low",
+              "None"
+            ],
+            [
+              "Class 3B laser, accidental eye risks",
+              "All within room",
+              "Laser interlock, warning to not look into beam and to remove watches, use safety goggles if beam is exposed",
+              "Low",
+              "Medium",
+              "Low",
+              "None"
+            ],
+            [
+              "Low ambient lighting exacerbates day-to-day risks of lab working",
+              "All within room",
+              "Corridors have separate lighting, with regular breaks advised during experiment, general tidiness is recommended to minimise accidental risks",
+              "High",
+              "Low",
+              "Low",
+              "None"
+            ],
+            [
+              "High-voltage supply, risk of electrocution",
+              "Anyone using power supply",
+              "Minimal access to front-end of power supply, with coverings and marked warnings where necessary",
+              "Low",
+              "Low",
+              "Low",
+              "None"
+            ],
+            [
+              "Exposing photon detectors to ambient lighting can easily cause damage",
+              "Anyone using photon detectors",
+              "Devices are interlocked with the room light, note to only operate with protective cap or red filter",
+              "Medium",
+              "Medium",
+              "Low",
+              "None"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "acknowledgements": [],
+  "references": [
+    {
+      "number": "1",
+      "text": "AL, University of Oxford \"OP38 Lab Script: Quantum Entanglement\" (University of Oxford, 2024)."
+    },
+    {
+      "number": "2",
+      "text": "A. Aspect, J. Dalibard, and G. Roger, Phys. Rev. Lett. 49, 1804 (1982)."
+    },
+    {
+      "number": "3",
+      "text": "M. Beck, Quantum Mechanics: Theory and Experiment (Oxford University Press, New York, 2012)."
+    },
+    {
+      "number": "4",
+      "text": "J. S. Bell, Physics, 1, 195 (1964)."
+    },
+    {
+      "number": "5",
+      "text": "D. Bouwmeester et al., Nature 390, 575 (1997)."
+    },
+    {
+      "number": "6",
+      "text": "R. Hanbury Brown and R. Q. Twiss, Nature 177, 27 (1956)."
+    },
+    {
+      "number": "7",
+      "text": "S. J. Freedman and J. F. Clauser, Phys. Rev. Lett. 28, 938 (1972)."
+    },
+    {
+      "number": "8",
+      "text": "A. Einstein, B. Podolsky, and N. Rosen, Phys. Rev. Lett. 47, 777 (1935)."
+    },
+    {
+      "number": "9",
+      "text": "J. Handsteiner et al., Phys. Rev. Lett. 118, 060401 (2017)."
+    },
+    {
+      "number": "10",
+      "text": "B. Hensen et al., Nature 526, 682 (2015)."
+    },
+    {
+      "number": "11",
+      "text": "L. K. Shalm et al., Phys. Rev. Lett. 115, 250402 (2015)."
+    },
+    {
+      "number": "12",
+      "text": "Spontaneous Parametric Down Conversion, Wikipedia, https://en.wikipedia.org/wiki/Spontaneous_parametric_down-conversion (accessed 2025)."
+    },
+    {
+      "number": "13",
+      "text": "Y. Yu and Y.Yue, J. Phys.: Conf. Ser. 1978, 012022 (2021)."
+    }
+  ],
+  "figures": [
+    {
+      "type": "figure",
+      "id": "fig-1",
+      "number": "1",
+      "label": "Figure 1",
+      "caption": "Artists’ impression of the type-II SPDC down-conversion cone, where generated photons have orthogonal polarisations [12]. Edited to match the $405\\ \\mathrm{nm}$ blue pump beam down-converted into $810\\ \\mathrm{nm}$ infrared photon pairs.",
+      "src": "./assets/works/quantum_entanglement/fig-1.png",
+      "width": 719,
+      "height": 918,
+      "page": 2
+    },
+    {
+      "type": "figure",
+      "id": "fig-2a",
+      "number": "2A",
+      "label": "Figure 2A",
+      "caption": "Photograph of the apparatus with the following components: 1 – pump laser, 2 – aligning mirrors, 3 – laser interlock, 4 – waveplates, 5 – crystal, 6 – photon detectors, 7 – alignment laser, 8 – piezoelectric controller, 9 – coincidence counting electronics.",
+      "src": "./assets/works/quantum_entanglement/fig-2a.png",
+      "width": 726,
+      "height": 426,
+      "page": 3
+    },
+    {
+      "type": "figure",
+      "id": "fig-2b",
+      "number": "2B",
+      "label": "Figure 2B",
+      "caption": "Schematic representation of the beam path and optical components [1].",
+      "src": "./assets/works/quantum_entanglement/fig-2b.png",
+      "width": 726,
+      "height": 518,
+      "page": 3
+    },
+    {
+      "type": "figure",
+      "id": "fig-3",
+      "number": "3",
+      "label": "Figure 3",
+      "caption": "Schematic of the electronics setup. Signals from the detectors are sent into digital counters and a coincidence module, with switches determining which one of Alice and Bob’s two detectors are chosen for coincidence counting [1].",
+      "src": "./assets/works/quantum_entanglement/fig-3.png",
+      "width": 726,
+      "height": 243,
+      "page": 4
+    },
+    {
+      "type": "figure",
+      "id": "fig-4",
+      "number": "4",
+      "label": "Figure 4",
+      "caption": "Coincidence count rate $N_C$ as a function of time window $\\Delta t$. The red line represents the best-fit linear relation obtained from experimental data, while the blue shaded region indicates the theoretical prediction bounds from Poisson statistics. The linear correlation coefficient of $0.9984$ confirms the expected linear dependence.",
+      "src": "./assets/works/quantum_entanglement/fig-4.png",
+      "width": 726,
+      "height": 543,
+      "page": 5
+    },
+    {
+      "type": "figure",
+      "id": "fig-5",
+      "number": "5",
+      "label": "Figure 5",
+      "caption": "Coincidence rate as a function of applied piezoelectric voltage, exhibiting single-photon interference. Error bars represent statistical uncertainties arising from Poisson fluctuations in photon detection. The data exhibits a decaying interference pattern due to phase drift and gradual optical misalignment.",
+      "src": "./assets/works/quantum_entanglement/fig-5.png",
+      "width": 726,
+      "height": 510,
+      "page": 9
+    },
+    {
+      "type": "figure",
+      "id": "fig-6",
+      "number": "6",
+      "label": "Figure 6",
+      "caption": "Corrected interference pattern after subtracting linear decay from raw data with sinusoidal fitting. This trend confirms the phase-dependent single-photon interference fringe pattern. Line of best fit is modelled using $\\mathrm{coincidence} = A \\cdot \\cos(B \\cdot V + C) + D$, where $A, D$ are linear functions of $V$, and $B, C$ are fixed constants.",
+      "src": "./assets/works/quantum_entanglement/fig-6.png",
+      "width": 726,
+      "height": 509,
+      "page": 9
+    }
+  ],
+  "placardLabel": "Quantum Optics · Entanglement",
+  "featured": false
+}

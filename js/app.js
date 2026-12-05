@@ -53,6 +53,10 @@
     // Station UIs
     worksUi: document.getElementById('works-ui'),
     worksPlacards: document.getElementById('works-placards'),
+    worksYearMarker: document.getElementById('works-year-marker'),
+    worksYearValue: document.getElementById('works-year-value'),
+    worksShelfStep: document.getElementById('works-shelf-step'),
+    worksDepthFill: document.getElementById('works-depth-fill'),
     worksPrevBtn: document.getElementById('works-prev-btn'),
     worksNextBtn: document.getElementById('works-next-btn'),
     worksMobileCounter: document.getElementById('works-mobile-counter'),
@@ -168,6 +172,33 @@
       if (!unique.includes(yr)) unique.push(yr);
     });
     return unique.length === 1 ? unique[0] : `${unique[0]} – ${unique[unique.length - 1]}`;
+  }
+
+  function extractChronoScore(work) {
+    if (!work) return 0;
+    const explicit = String(work.sortDate || '').trim();
+    const isoMatch = explicit.match(/^((?:19|20)\d{2})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
+    if (isoMatch) {
+      const y = parseInt(isoMatch[1], 10);
+      const m = isoMatch[2] ? parseInt(isoMatch[2], 10) : 0;
+      const d = isoMatch[3] ? parseInt(isoMatch[3], 10) : 0;
+      return y * 10000 + m * 100 + d;
+    }
+    const raw = `${work.year || ''} ${work.date || ''}`;
+    const years = raw.match(/\b(?:19|20)\d{2}\b/g);
+    if (years && years.length > 0) {
+      const maxYear = Math.max(...years.map((yr) => parseInt(yr, 10)));
+      return maxYear * 10000;
+    }
+    return 0;
+  }
+
+  function sortWorksChronologically(rawWorks) {
+    if (!Array.isArray(rawWorks)) return [];
+    return rawWorks
+      .map((work, origIdx) => ({ work, origIdx, score: extractChronoScore(work) }))
+      .sort((a, b) => (b.score !== a.score ? b.score - a.score : a.origIdx - b.origIdx))
+      .map((item) => item.work);
   }
 
   function clearArticleScrollMemory() {
@@ -423,7 +454,7 @@
   /* ------------------------------------------------------------------------
      Tier 1 — Ethereal Magnified Work Preview & Tier 2 Curtain Transition
      ------------------------------------------------------------------------ */
-  const PREVIEW_DURATION_MS = 520;
+  const PREVIEW_DURATION_MS = 560;
 
   function evalPreviewBezier(t) {
     if (t <= 0) return 0;
@@ -581,6 +612,7 @@
     const showFooter = showReadFull || showExternalCta || showSecondaryLinks;
 
     if (els.previewCard) {
+      els.previewCard.classList.toggle('work-preview-card--featured', Boolean(work.featured));
       els.previewCard.classList.toggle('work-preview-card--preview-only', previewOnly);
       els.previewCard.classList.toggle('work-preview-card--no-footer', !showFooter);
     }
@@ -724,7 +756,7 @@
       }
     }
     state.folioLastFocus = null;
-    announce('Returned to Works shelf');
+    announce('Returned to Works terrace');
   }
 
   function launchEditorialReader() {
@@ -787,7 +819,7 @@
     const left = Math.max(0, rect.left);
 
     els.editorialCurtain.classList.remove('is-expanding', 'is-active');
-    els.editorialCurtain.style.clipPath = `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round 16px)`;
+    els.editorialCurtain.style.clipPath = `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round 20px 20px 0px 0px)`;
     els.editorialCurtain.style.opacity = '0.92';
     void els.editorialCurtain.offsetWidth;
 
@@ -1347,12 +1379,12 @@
 
     if (els.worksPrevBtn) {
       els.worksPrevBtn.addEventListener('click', () => {
-        if (state.galleryController) state.galleryController.stepMobileWork(-1);
+        if (state.galleryController) state.galleryController.stepWorkGlide(-1);
       });
     }
     if (els.worksNextBtn) {
       els.worksNextBtn.addEventListener('click', () => {
-        if (state.galleryController) state.galleryController.stepMobileWork(1);
+        if (state.galleryController) state.galleryController.stepWorkGlide(1);
       });
     }
 
@@ -1371,6 +1403,12 @@
         contactEnvelopeActionsEl: els.contactEnvelopeActions,
         emailParts: state.emailParts,
         mobileCounterEl: els.worksMobileCounter,
+        yearMarkerEl: els.worksYearMarker,
+        yearValueEl: els.worksYearValue,
+        shelfStepEl: els.worksShelfStep,
+        depthFillEl: els.worksDepthFill,
+        prevBtnEl: els.worksPrevBtn,
+        nextBtnEl: els.worksNextBtn,
         prefersReducedMotion,
         onStationChange: (station) => {
           syncStationPanels(station);
@@ -1411,6 +1449,9 @@
       const response = await fetch('./content.json', { cache: 'no-cache' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
+      if (data && Array.isArray(data.works)) {
+        data.works = sortWorksChronologically(data.works);
+      }
       state.data = data;
 
       renderProfileAndHero(data);

@@ -305,11 +305,23 @@
 
   function renderTableBlock(block) {
     const wrap = createEl('div', 'article-table-wrap');
-    const table = createEl('table', 'article-table');
+    if (block.caption) {
+      const captionEl = createEl('div', 'article-table-caption');
+      renderMathTextInto(captionEl, block.caption);
+      wrap.append(captionEl);
+    }
+    const tableClass = block.variant === 'compact'
+      ? 'article-table article-table--compact'
+      : (block.variant === 'wrap' ? 'article-table article-table--wrap' : 'article-table');
+    const table = createEl('table', tableClass);
     if (Array.isArray(block.headers) && block.headers.length > 0) {
       const thead = createEl('thead');
       const tr = createEl('tr');
-      block.headers.forEach((h) => tr.append(createEl('th', '', h)));
+      block.headers.forEach((h) => {
+        const th = createEl('th');
+        renderMathTextInto(th, h);
+        tr.append(th);
+      });
       thead.append(tr);
       table.append(thead);
     }
@@ -328,6 +340,22 @@
     }
     wrap.append(table);
     return wrap;
+  }
+
+  function renderCodeBlock(block) {
+    const fig = createEl('figure', 'article-code-block');
+    const header = createEl('figcaption', 'article-code-header');
+    header.append(createEl('span', 'article-code-label', block.label || 'Code'));
+    if (block.language) {
+      header.append(createEl('span', 'article-code-lang', String(block.language).toUpperCase()));
+    }
+    fig.append(header);
+
+    const pre = createEl('pre', 'article-code-pre');
+    const code = createEl('code', '', block.code || '');
+    pre.append(code);
+    fig.append(pre);
+    return fig;
   }
 
   function renderBlocks(blocks) {
@@ -351,6 +379,8 @@
         frag.append(renderFigureBlock(block));
       } else if (block.type === 'table') {
         frag.append(renderTableBlock(block));
+      } else if (block.type === 'code') {
+        frag.append(renderCodeBlock(block));
       } else if (block.type === 'callout') {
         const callout = createEl('aside', 'article-callout');
         callout.append(createEl('div', 'article-callout-label', block.label || 'Note'));

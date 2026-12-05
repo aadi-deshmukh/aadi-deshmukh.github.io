@@ -41,6 +41,7 @@
       "year": "2026",
       "venue": "Department of Physics, University of Oxford",
       "status": "Featured",
+      "featured": true,
       "motif": "aero-pde",
       "summary": "Benchmarking Fourier Neural Operators and data-driven surrogate architectures for nonlinear partial differential equations while preserving physical structure and long-horizon stability.",
       "tags": [
@@ -71,6 +72,7 @@
       "year": "2026",
       "venue": "UK NQCC Quantum Hackathon 2026 · Tech Mahindra & Azure Pasqal",
       "status": "1st Place · 2026 UK Quantum Hackathon",
+      "featured": true,
       "motif": "quantum-bifurcation",
       "summary": "1st-Place winning solution at the 2026 UK Quantum Hackathon: neutral-atom Rydberg blockade and IBM Heron optimisation for low-carbon Radio Access Networks, achieving ~40% simulated energy reduction.",
       "tags": [
@@ -122,6 +124,7 @@
       "date": "2025",
       "venue": "Universal Quantum",
       "status": "",
+      "featured": false,
       "motif": "qec-lattice",
       "previewOnly": true,
       "hasFullArticle": false,
@@ -153,6 +156,45 @@
       "links": []
     },
     {
+      "id": "quantum-entanglement",
+      "slug": "quantum_entanglement",
+      "format": "article",
+      "title": "Beyond Classical Physics: Investigating Quantum Entanglement and Single-Photon Interference",
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "category": "Quantum Optics",
+      "sublabel": "Entanglement & Photons",
+      "date": "2024",
+      "year": "2024",
+      "venue": "Department of Physics, University of Oxford",
+      "supervisors": "",
+      "credits": "",
+      "award": "",
+      "abstractLabel": "ABSTRACT",
+      "readingTime": "32 min read",
+      "status": "",
+      "motif": "entangled-photons",
+      "summary": "Experimental tests of photon antibunching (g⁽²⁾(0) = 0.009 ± 0.003 < 1), CHSH Bell-inequality violation (|S| = 2.15 ± 0.04 > 2), and heralded single-photon Mach–Zehnder interference using Type-II SPDC.",
+      "tags": [
+        "Quantum Optics",
+        "SPDC Entanglement",
+        "CHSH Bell Inequality",
+        "Photon Antibunching",
+        "Single-Photon Interference"
+      ],
+      "abstract": "This work investigates fundamental quantum optical phenomena: testing the discrete nature of light by measuring second-order coherence, verifying quantum entanglement through violating Bell’s inequality, and demonstrating wave-particle duality of a single photon via Mach–Zehnder interferometry. The measured value of g⁽²⁾(0) = 0.009 ± 0.003 < 1 confirms photon antibunching, a uniquely quantum effect indicating the emission of light as individual photons. Additionally, the Bell parameter |S| = 2.15 ± 0.04 > 2 exceeds the classical bound, confirming quantum nonlocality and entanglement. Together, these results reinforce the validity of quantum mechanics and lay the groundwork for emerging quantum technologies.",
+      "hasFullArticle": true,
+      "previewOnly": false,
+      "articleDataUrl": "./data/works/quantum_entanglement.json",
+      "documentUrl": "",
+      "body": [],
+      "links": [],
+      "sortDate": "2024-11",
+      "placardLabel": "Quantum Optics · Entanglement",
+      "featured": false
+    },
+    {
       "id": "trapped-ions-hardware",
       "slug": "nqcc",
       "title": "Trapped-Ion Confinement & Chain Shuttling Control",
@@ -165,6 +207,7 @@
       "location": "Harwell, United Kingdom",
       "venue": "UKRI National Quantum Computing Centre (NQCC)",
       "status": "",
+      "featured": false,
       "motif": "trapped-ions",
       "previewOnly": true,
       "hasFullArticle": false,

@@ -1,0 +1,51 @@
+{
+  "title": "Beyond Classical Physics: Investigating Quantum Entanglement and Single-Photon Interference",
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "venue": "Department of Physics, University of Oxford",
+  "year": "2024",
+  "date": "2024",
+  "sortDate": "2024-11",
+  "category": "Quantum Optics",
+  "sublabel": "Entanglement & Photons",
+  "placardLabel": "Quantum Optics · Entanglement",
+  "motif": "entangled-photons",
+  "featured": false,
+  "status": "",
+  "hasFullArticle": true,
+  "previewOnly": false,
+  "abstractLabel": "ABSTRACT",
+  "summary": "Experimental tests of photon antibunching (g⁽²⁾(0) = 0.009 ± 0.003 < 1), CHSH Bell-inequality violation (|S| = 2.15 ± 0.04 > 2), and heralded single-photon Mach–Zehnder interference using Type-II SPDC.",
+  "abstractPlain": "This work investigates fundamental quantum optical phenomena: testing the discrete nature of light by measuring second-order coherence, verifying quantum entanglement through violating Bell’s inequality, and demonstrating wave-particle duality of a single photon via Mach–Zehnder interferometry. The measured value of g⁽²⁾(0) = 0.009 ± 0.003 < 1 confirms photon antibunching, a uniquely quantum effect indicating the emission of light as individual photons. Additionally, the Bell parameter |S| = 2.15 ± 0.04 > 2 exceeds the classical bound, confirming quantum nonlocality and entanglement. Together, these results reinforce the validity of quantum mechanics and lay the groundwork for emerging quantum technologies.",
+  "abstract": "This work investigates fundamental quantum optical phenomena: testing the discrete nature of light by measuring second-order coherence, verifying quantum entanglement through violating Bell’s inequality, and demonstrating wave-particle duality of a single photon via Mach–Zehnder interferometry. The measured value of $g^{(2)}(0) = 0.009 \\pm 0.003 < 1$ confirms photon antibunching, a uniquely quantum effect indicating the emission of light as individual photons. Additionally, the Bell parameter $|S| = 2.15 \\pm 0.04 > 2$ exceeds the classical bound, confirming quantum nonlocality and entanglement. Together, these results reinforce the validity of quantum mechanics and lay the groundwork for emerging quantum technologies.",
+  "tags": [
+    "Quantum Optics",
+    "SPDC Entanglement",
+    "CHSH Bell Inequality",
+    "Photon Antibunching",
+    "Single-Photon Interference"
+  ],
+  "metrics": [
+    {
+      "label": "Antibunching",
+      "value": "g⁽²⁾(0) = 0.009 ± 0.003",
+      "detail": "Confirms discrete quanta (< 1)"
+    },
+    {
+      "label": "Bell Parameter",
+      "value": "|S| = 2.15 ± 0.04",
+      "detail": "Violates classical bound |S| ≤ 2"
+    },
+    {
+      "label": "Interference",
+      "value": "λ = 760 ± 50 nm",
+      "detail": "Heralded Mach–Zehnder fringes"
+    },
+    {
+      "label": "Photon Source",
+      "value": "Type-II SPDC",
+      "detail": "405 nm pump → 810 nm pairs"
+    }
+  ]
+}

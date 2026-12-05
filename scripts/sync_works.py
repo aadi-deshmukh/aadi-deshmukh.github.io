@@ -23,6 +23,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -100,7 +101,7 @@ if let cDate = attrs[PDFDocumentAttribute.creationDateAttribute] as? Date {
 }
 
 var pagesOut: [PageItem] = []
-let figRegex = try! NSRegularExpression(pattern: "^Figure\\s+(?:[0-9]+|[A-Z](?:\\.[0-9]+)?)\\s*:", options: [])
+let figRegex = try! NSRegularExpression(pattern: "^(?:\\((?:TOP|BOTTOM)\\)\\s*)?Figure\\s+(?:[0-9]+[A-Z]?|[A-Z](?:\\.[0-9]+)?)\\s*:", options: [.caseInsensitive])
 
 for i in 0..<doc.pageCount {
     guard let page = doc.page(at: i) else { continue }
@@ -214,6 +215,7 @@ KEEP_HYPHEN_PREFIXES = {
     "curriculum", "coordinate", "transformer", "fourier", "quasi", "first",
     "second", "well", "full", "all", "mid", "sub", "inter", "re", "co", "de",
     "meta", "field", "flux", "near", "zero", "far", "over", "under",
+    "phase", "polarisation", "wave", "transition", "ultra",
 }
 KEEP_HYPHEN_SUFFIXES = {
     "driven", "linear", "range", "difference", "plane", "topology", "informed",
@@ -1229,6 +1231,8 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
         }
         if placard_label_str:
             article_doc["placardLabel"] = placard_label_str
+        if "featured" in meta_override:
+            article_doc["featured"] = bool(meta_override["featured"])
         if external_links:
             article_doc["externalLinks"] = external_links
             if external_links_label:
@@ -1257,6 +1261,8 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
         }
         if placard_label_str:
             content_entry_patch["placardLabel"] = placard_label_str
+        if "featured" in meta_override:
+            content_entry_patch["featured"] = bool(meta_override["featured"])
         if external_links:
             content_entry_patch["externalLinks"] = external_links
             if external_links_label:
@@ -2107,6 +2113,8 @@ def parse_dossier_work(
     }
     if placard_label_str:
         article_doc["placardLabel"] = placard_label_str
+    if "featured" in meta_override:
+        article_doc["featured"] = bool(meta_override["featured"])
     if external_links:
         article_doc["externalLinks"] = external_links
         if external_links_label:
@@ -2135,12 +2143,1102 @@ def parse_dossier_work(
     }
     if placard_label_str:
         content_entry_patch["placardLabel"] = placard_label_str
+    if "featured" in meta_override:
+        content_entry_patch["featured"] = bool(meta_override["featured"])
     if external_links:
         content_entry_patch["externalLinks"] = external_links
         if external_links_label:
             content_entry_patch["externalLinksLabel"] = external_links_label
 
     return article_doc, content_entry_patch
+
+
+QE_MAJOR_HEADING_RE = re.compile(r"^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI)\.\s+(.+)$")
+QE_SUB_HEADING_RE = re.compile(r"^([IVX]+\.[IVX]+)\s+(.+)$")
+QE_ROMAN_REF_RE = re.compile(r"^(xiii|xii|xi|x|ix|viii|vii|vi|iv|v|iii|ii|i)\.\s*(.+)$", re.I)
+
+ROMAN_TO_INT = {
+    "i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7,
+    "viii": 8, "ix": 9, "x": 10, "xi": 11, "xii": 12, "xiii": 13,
+}
+
+
+def clean_qe_inline_math(text: str) -> str:
+    """Clean Cambria-Math and PDFKit inline symbol artifacts into crisp KaTeX $...$ expressions."""
+    urls: list[str] = []
+
+    def mask_url(m: re.Match[str]) -> str:
+        urls.append(m.group(0))
+        return f"__URL_{len(urls) - 1}__"
+
+    text = re.sub(r"https?://\S+", mask_url, text)
+
+    # Fix multi-token Cambria-Math corrupted runs first (longest/most specific to shortest)
+    exact_replacements = [
+        ("𝑔(\")(0) = 0.009 ± 0.003 < 1", r"$g^{(2)}(0) = 0.009 \pm 0.003 < 1$"),
+        ("𝑔(\")(0) = 2", r"$g^{(2)}(0) = 2$"),
+        ("𝑔(\")(0) ≈ 0", r"$g^{(2)}(0) \approx 0$"),
+        ("𝑔(\")(0)", r"$g^{(2)}(0)$"),
+        ("|𝑆| = 2.15 ± 0.04 > 2", r"$|S| = 2.15 \pm 0.04 > 2$"),
+        ("|𝑆| = 2.15 ± 0.04", r"$|S| = 2.15 \pm 0.04$"),
+        ("|𝑆| = 2√2", r"$|S| = 2\sqrt{2}$"),
+        ("2√2", r"$2\sqrt{2}$"),
+        ("|𝑆|", r"$|S|$"),
+        ("𝐸& = ℏ𝜔&", r"$E_i = \hbar\omega_i$"),
+        ("𝜔&", r"$\omega_i$"),
+        ("𝑝 ⃗ & = ℏ𝑘 6⃗ &", r"$\vec{p}_i = \hbar\vec{k}_i$"),
+        ("𝑝 & = ℏ𝑘 &", r"$\vec{p}_i = \hbar\vec{k}_i$"),
+        ("𝑝 & = ℏ𝑘", r"$\vec{p}_i = \hbar\vec{k}_i$"),
+        ("for wavevectors 𝑘'", r"for wavevectors $\vec{k}_i$"),
+        ("for wavevectors $k$'", r"for wavevectors $\vec{k}_i$"),
+        ("𝑘'", r"$\vec{k}_i$"),
+        ("𝑛&", r"$n_i$"),
+        ("𝑖()", r"$i^{\mathrm{th}}$"),
+        ("𝑗()", r"$j^{\mathrm{th}}$"),
+        ("𝑅&*", r"$R_{ij}$"),
+        ("𝑅*", r"$R_j$"),
+        ("110 𝑛𝑠", r"$110\ \mathrm{ns}$"),
+        ("0.5 𝑘𝐻𝑧", r"$0.5\ \mathrm{kHz}$"),
+        ("10 ± 1 𝑛𝑠", r"$10 \pm 1\ \mathrm{ns}$"),
+        ("10 ± 𝑛𝑠", r"$10 \pm 1\ \mathrm{ns}$"),
+        ("∆𝑡 = 0", r"$\Delta t = 0$"),
+        ("∆𝑡", r"$\Delta t$"),
+        ("𝜇 = 𝑟 ∙ ∆𝑡", r"$\mu = r \cdot \Delta t$"),
+        ("𝑟 = 1.5 ± 0.2 𝑘𝐻𝑧", r"$r = 1.5 \pm 0.2\ \mathrm{kHz}$"),
+        ("𝑟% = 𝑟\" = 1.5 ± 0.2 𝑘𝐻𝑧", r"$r_1 = r_2 = 1.5 \pm 0.2\ \mathrm{kHz}$"),
+        ("𝑁/(0)1231(&456) = 2.3 × 10-\" ± 0.8 × 10-\"", r"$N_{C(\mathrm{Theoretical})} = 2.3 \times 10^{-2} \pm 0.8 \times 10^{-2}$"),
+        ("𝑁/(78$13&91+(56) = 1 × 10-% ± 1 × 10-%", r"$N_{C(\mathrm{Experimental})} = 1 \times 10^{-1} \pm 1 \times 10^{-1}$"),
+        ("𝑟% = 70 ± 5 𝑘𝐻𝑧, and 𝑟\" = 89 ± 10 𝑘𝐻𝑧", r"$r_1 = 70 \pm 5\ \mathrm{kHz}$, and $r_2 = 89 \pm 10\ \mathrm{kHz}$"),
+        ("10 𝑛𝑠", r"$10\ \mathrm{ns}$"),
+        ("𝑁/ = 𝐴∆𝑡 + 𝐵", r"$N_C = A\Delta t + B$"),
+        ("𝑁/", r"$N_C$"),
+        ("(𝐻𝑧)", r"$(\mathrm{Hz})$"),
+        ("35 ± 7 𝐻𝑧", r"$35 \pm 7\ \mathrm{Hz}$"),
+        ("𝐼 ∝ power 𝑃", r"$I \propto \text{power } P$"),
+        ("〈𝑁</〉 ∝ 𝑃& \"", r"$\langle N_{AC} \rangle \propto P_i^2$"),
+        ("〈𝑁</〉 ∝ 𝑃&", r"$\langle N_{AC} \rangle \propto P_i^2$"),
+        ("∑ 𝑃& = 1 &>% ,", r"$\sum_{i=1}^{N} P_i = 1$,"),
+        ("∑ 𝑃& = 1", r"$\sum_{i=1}^{N} P_i = 1$"),
+        ("𝑛&", r"$n_i$"),
+        ("𝑟&", r"$r_i$"),
+        ("𝑎A 𝑎𝑛𝑑 𝑎%", r"$a_0$ and $a_1$"),
+        ("𝐸g𝑎&, 𝑏*i", r"$E(a_i, b_j)$"),
+        ("5$ \" and 5$ \" + C D", r"$\frac{a_i}{2}$ and $\frac{a_i}{2} + \frac{\pi}{4}$"),
+        ("5$ and 5$ +", r"$\frac{a_i}{2}$ and $\frac{a_i}{2} + \frac{\pi}{4}$"),
+        ("5$ and 5$", r"$\frac{a_i}{2}$ and $\frac{a_i}{2} + \frac{\pi}{4}$"),
+        ("𝑎&", r"$a_i$"),
+        ("𝑒&G", r"$e^{i\varphi}$"),
+        ("Δ𝑉 =", r"$\Delta V =$"),
+        ("39 ± 2 𝑉", r"$39 \pm 2\ \mathrm{V}$"),
+        ("−0.206 𝐻𝑧/𝑉", r"$-0.206\ \mathrm{Hz/V}$"),
+        ("𝜆 = 633𝑛𝑚", r"$\lambda = 633\ \mathrm{nm}$"),
+        ("633𝑛𝑚", r"$633\ \mathrm{nm}$"),
+        ("~810𝑛𝑚", r"${\sim}810\ \mathrm{nm}$"),
+        ("810𝑛𝑚", r"$810\ \mathrm{nm}$"),
+        ("𝑐𝑜𝑖𝑛𝑐𝑖𝑑𝑒𝑛𝑐𝑒 = 𝐴 ∙ 𝑐𝑜𝑠(𝐵 ∗ 𝑉 + 𝐶) + 𝐷", r"$\mathrm{coincidence} = A \cdot \cos(B \cdot V + C) + D$"),
+        ("𝜎= ∝ √𝑁", r"$\sigma_N \propto \sqrt{N}$"),
+        ("𝑐 = 3 × 10Q 𝑚𝑠-%", r"$c = 3 \times 10^8\ \mathrm{m\,s}^{-1}$"),
+        ("EQUATION (", "Equation ("),
+        ("FIGURE ", "Figure "),
+        ("REFERENCE [", "Reference ["),
+        ("APPENDIX ", "Appendix "),
+    ]
+    for old, new in exact_replacements:
+        text = text.replace(old, new)
+
+    # Individual mathematical italic letters from Cambria Math (Unicode Mathematical Alphanumeric Symbols)
+    single_math_map = [
+        (r"𝐴𝐵\s+and\s+𝐶𝐷", r"$AB$ and $CD$"),
+        (r"𝐴𝐷\s+and\s+𝐵𝐶", r"$AD$ and $BC$"),
+        (r"detectors\s+𝐴\s+and\s+𝐵", r"detectors $A$ and $B$"),
+        (r"where\s+𝐴,𝐷\s+are\s+linear\s+functions\s+of\s+𝑉,\s+and\s+𝐵,C\s+are", r"where $A, D$ are linear functions of $V$, and $B, C$ are"),
+        (r"detector\s+𝑖,", r"detector $i$,"),
+        (r"detector\s+𝑗,", r"detector $j$,"),
+        (r"detector\s+𝑗\.", r"detector $j$."),
+        (r"\bprobability\s+𝑝\b", r"probability $p$"),
+        (r"\bfor\s+𝑏\.", r"for $b$."),
+        (r"\befficiency\s+𝜂,\s+Planck’s\s+constant\s+ℎ,\s+and\s+frequency\s+of\s+photon\s+𝑓\.", r"efficiency $\eta$, Planck’s constant $h$, and photon frequency $f$."),
+        (r"\bobserving\s+𝑛\s+photons\b", r"observing $n$ photons"),
+        (r"\band\s+𝑟\s+is\s+the\s+count\s+rate\b", r"and $r$ is the count rate"),
+        (r"\bfor\s+displacement\s+Δ𝐿,\s+and\s+piezoelectric\s+applied\s+voltage\s+𝑉\.", r"for displacement $\Delta L$, and piezoelectric applied voltage $V$."),
+        (r"\bdisplacement\s+Δ𝐿\s+and\s+voltage\s+𝑉\.", r"displacement $\Delta L$ and voltage $V$."),
+        (r"\bphase\s+difference\s+𝜑\b", r"phase difference $\varphi$"),
+        (r"\bcounts\s+𝑁\.", r"counts $N$."),
+    ]
+    for pat, repl in single_math_map:
+        text = re.sub(pat, lambda _m, r=repl: r, text)
+
+    # Clean remaining stray Cambria italic letters outside $...$
+    segments = re.split(r"(\$[^$]+\$)", text)
+    math_unicode_map = {
+        "𝐴": "A", "𝐵": "B", "𝐶": "C", "𝐷": "D", "𝐸": "E", "𝐹": "F",
+        "𝐼": "I", "𝐿": "L", "𝑁": "N", "𝑃": "P", "𝑅": "R", "𝑆": "S",
+        "𝑉": "V", "𝑎": "a", "𝑏": "b", "𝑐": "c", "𝑓": "f", "𝑔": "g",
+        "ℎ": "h", "𝑖": "i", "𝑗": "j", "𝑘": "k", "𝑛": "n", "𝑝": "p",
+        "𝑟": "r", "𝑡": "t", "𝜂": "\\eta", "𝜆": "\\lambda", "𝜇": "\\mu",
+        "𝜎": "\\sigma", "𝜑": "\\varphi", "𝜔": "\\omega",
+    }
+    rebuilt: list[str] = []
+    for seg in segments:
+        if seg.startswith("$") and seg.endswith("$"):
+            rebuilt.append(seg)
+            continue
+        for uch, rep in math_unicode_map.items():
+            if uch in seg:
+                seg = seg.replace(uch, f"${rep}$" if not rep.startswith("\\") else f"${rep}$")
+        # Merge adjacent $...$ $...$ only if identical wrapper isn't needed; clean "$$" artifacts
+        seg = seg.replace("$$", " ")
+        rebuilt.append(seg)
+
+    text = "".join(rebuilt)
+    text = text.replace("$\\mu$ = $r$ ∙ $\\Delta t$", "$\\mu = r \\cdot \\Delta t$")
+    text = text.replace("$N_C$ = $A$$\\Delta t$ + $B$", "$N_C = A\\Delta t + B$")
+    text = text.replace("$|S| = 2\\sqrt{2}$ > 2", "$|S| = 2\\sqrt{2} > 2$")
+    text = text.replace("$\\Delta V =$ $39 \\pm 2\\ \\mathrm{V}$", "$\\Delta V = 39 \\pm 2\\ \\mathrm{V}$")
+    text = text.replace(
+        "and hence the \". Hence assuming that dependence of $\\langle N_{AC} \\rangle \\propto P_i^2$ amplitude must vary",
+        "and hence the dependence of $\\langle N_{AC} \\rangle \\propto P_i^2$. Hence assuming that amplitude must vary",
+    )
+    text = text.replace("∙", "$\\cdot$")
+    text = clean_inline_artifacts(text)
+
+    for idx, url in enumerate(urls):
+        text = text.replace(f"__URL_{idx}__", url)
+
+    return text
+
+
+def qe_crop_figures(pages: list[dict[str, Any]], slug: str) -> dict[str, dict[str, Any]]:
+    """Crop the 7 high-DPI figures for Beyond Classical Physics.pdf."""
+    assets_out_dir = ASSETS_WORKS_DIR / slug
+    assets_out_dir.mkdir(parents=True, exist_ok=True)
+    for old_fig in assets_out_dir.glob("fig-*.png"):
+        old_fig.unlink()
+
+    pages_by_num = {p["pageNumber"]: p for p in pages}
+    specs = [
+        {
+            "key": "1",
+            "page": 2,
+            "crop": (308.0, 275.0, 548.0, 585.0),
+            "label": "Figure 1",
+            "caption": "Artists’ impression of the type-II SPDC down-conversion cone, where generated photons have orthogonal polarisations [12]. Edited to match the $405\\ \\mathrm{nm}$ blue pump beam down-converted into $810\\ \\mathrm{nm}$ infrared photon pairs.",
+        },
+        {
+            "key": "2A",
+            "page": 3,
+            "crop": (48.0, 50.0, 290.0, 192.0),
+            "label": "Figure 2A",
+            "caption": "Photograph of the apparatus with the following components: 1 – pump laser, 2 – aligning mirrors, 3 – laser interlock, 4 – waveplates, 5 – crystal, 6 – photon detectors, 7 – alignment laser, 8 – piezoelectric controller, 9 – coincidence counting electronics.",
+        },
+        {
+            "key": "2B",
+            "page": 3,
+            "crop": (48.0, 192.5, 290.0, 365.0),
+            "label": "Figure 2B",
+            "caption": "Schematic representation of the beam path and optical components [1].",
+        },
+        {
+            "key": "3",
+            "page": 4,
+            "crop": (48.0, 574.0, 290.0, 659.5),
+            "label": "Figure 3",
+            "caption": "Schematic of the electronics setup. Signals from the detectors are sent into digital counters and a coincidence module, with switches determining which one of Alice and Bob’s two detectors are chosen for coincidence counting [1].",
+        },
+        {
+            "key": "4",
+            "page": 5,
+            "crop": (48.0, 122.0, 290.0, 307.5),
+            "label": "Figure 4",
+            "caption": "Coincidence count rate $N_C$ as a function of time window $\\Delta t$. The red line represents the best-fit linear relation obtained from experimental data, while the blue shaded region indicates the theoretical prediction bounds from Poisson statistics. The linear correlation coefficient of $0.9984$ confirms the expected linear dependence.",
+        },
+        {
+            "key": "5",
+            "page": 9,
+            "crop": (48.0, 50.0, 290.0, 220.0),
+            "label": "Figure 5",
+            "caption": "Coincidence rate as a function of applied piezoelectric voltage, exhibiting single-photon interference. Error bars represent statistical uncertainties arising from Poisson fluctuations in photon detection. The data exhibits a decaying interference pattern due to phase drift and gradual optical misalignment.",
+        },
+        {
+            "key": "6",
+            "page": 9,
+            "crop": (48.0, 291.5, 290.0, 465.5),
+            "label": "Figure 6",
+            "caption": "Corrected interference pattern after subtracting linear decay from raw data with sinusoidal fitting. This trend confirms the phase-dependent single-photon interference fringe pattern. Line of best fit is modelled using $\\mathrm{coincidence} = A \\cdot \\cos(B \\cdot V + C) + D$, where $A, D$ are linear functions of $V$, and $B, C$ are fixed constants.",
+        },
+    ]
+
+    figures: dict[str, dict[str, Any]] = {}
+    for sp in specs:
+        page = pages_by_num.get(sp["page"])
+        if not page:
+            continue
+        render_path = page.get("renderedImagePath")
+        if not render_path or not Path(render_path).exists():
+            continue
+        page_img = Image.open(render_path)
+        x0, y0, x1, y1 = sp["crop"]
+        fig_norm = fig_id_to_slug(sp["key"])
+        out_name = f"fig-{fig_norm}.png"
+        out_path = assets_out_dir / out_name
+        w, h = crop_and_trim_figure(page_img, x0, y0, x1, y1, page["width"], page["height"], out_path)
+        figures[sp["key"]] = {
+            "type": "figure",
+            "id": f"fig-{fig_norm}",
+            "number": sp["key"],
+            "label": sp["label"],
+            "caption": sp["caption"],
+            "src": f"./assets/works/{slug}/{out_name}",
+            "width": w,
+            "height": h,
+            "page": sp["page"],
+        }
+    return figures
+
+
+def qe_build_appendix_a() -> dict[str, Any]:
+    """Structured Bell inequality measurement table from Page 11 (verified verbatim against PDF)."""
+    return {
+        "type": "table",
+        "variant": "compact",
+        "caption": "Experimental CHSH Bell inequality measurements across all 16 half-waveplate configurations ($S = 2.1480 \\pm 0.04$, $|S| = 2.15 \\pm 0.04 > 2$).",
+        "headers": [
+            "$\\alpha$ (°)",
+            "$\\beta$ (°)",
+            "$\\mathrm{HWP}_A$ (°)",
+            "$\\mathrm{HWP}_B$ (°)",
+            "$r_{AB} \\pm \\Delta r_{AB}$",
+            "$\\Sigma r_{AB}$",
+            "$pr \\pm \\Delta pr$",
+            "$E(\\alpha_A, \\alpha_B)$",
+        ],
+        "rows": [
+            ["0", "14", "0", "7", "2.53 ± 0.02", "6.75 ± 0.06", "0.375 ± 0.004", "0.86 ± 0.010"],
+            ["0", "14", "0", "52", "0.21 ± 0.01", "6.75 ± 0.06", "0.031 ± 0.001", "0.86 ± 0.010"],
+            ["0", "14", "45", "7", "0.27 ± 0.01", "6.75 ± 0.06", "0.040 ± 0.001", "0.86 ± 0.010"],
+            ["0", "14", "45", "52", "3.74 ± 0.02", "6.75 ± 0.06", "0.554 ± 0.003", "0.86 ± 0.010"],
+            ["0", "76", "0", "38", "0.23 ± 0.01", "6.89 ± 0.07", "0.033 ± 0.001", "−0.83 ± 0.010"],
+            ["0", "76", "0", "83", "2.52 ± 0.02", "6.89 ± 0.07", "0.366 ± 0.003", "−0.83 ± 0.010"],
+            ["0", "76", "45", "38", "3.77 ± 0.03", "6.89 ± 0.07", "0.547 ± 0.004", "−0.83 ± 0.010"],
+            ["0", "76", "45", "83", "0.37 ± 0.01", "6.89 ± 0.07", "0.054 ± 0.001", "−0.83 ± 0.010"],
+            ["45", "14", "22.5", "7", "1.56 ± 0.01", "6.46 ± 0.04", "0.241 ± 0.002", "0.13 ± 0.007"],
+            ["45", "14", "22.5", "52", "1.86 ± 0.01", "6.46 ± 0.04", "0.288 ± 0.002", "0.13 ± 0.007"],
+            ["45", "14", "67.5", "7", "0.94 ± 0.01", "6.46 ± 0.04", "0.146 ± 0.002", "0.13 ± 0.007"],
+            ["45", "14", "67.5", "52", "2.10 ± 0.01", "6.46 ± 0.04", "0.325 ± 0.002", "0.13 ± 0.007"],
+            ["45", "76", "22.5", "38", "2.60 ± 0.02", "6.34 ± 0.05", "0.410 ± 0.005", "0.33 ± 0.009"],
+            ["45", "76", "22.5", "83", "0.81 ± 0.01", "6.34 ± 0.05", "0.128 ± 0.002", "0.33 ± 0.009"],
+            ["45", "76", "67.5", "38", "1.31 ± 0.01", "6.34 ± 0.05", "0.207 ± 0.002", "0.33 ± 0.009"],
+            ["45", "76", "67.5", "83", "1.62 ± 0.01", "6.34 ± 0.05", "0.256 ± 0.002", "0.33 ± 0.009"],
+        ],
+    }
+
+
+def qe_build_appendix_b(page12: dict[str, Any]) -> dict[str, Any]:
+    """Extract the 27-row single-photon interference table directly from Page 12."""
+    lines = [
+        l for l in page12["cleanLines"]
+        if l["yTop"] > 135.0
+    ]
+    rows_by_y: list[list[dict[str, Any]]] = []
+    for l in sorted(lines, key=lambda item: (item["yTop"], item["x"])):
+        if not rows_by_y or abs(l["yTop"] - rows_by_y[-1][0]["yTop"]) > 6.0:
+            rows_by_y.append([l])
+        else:
+            rows_by_y[-1].append(l)
+
+    rows: list[list[str]] = []
+    for grp in rows_by_y:
+        grp.sort(key=lambda item: item["x"])
+        vals = [g["text"].strip() for g in grp if g["text"].strip()]
+        if len(vals) == 3:
+            rows.append(vals)
+    return {
+        "type": "table",
+        "caption": "Recorded and linear-decay-corrected single-photon interference coincidence counts across piezoelectric voltage steps.",
+        "headers": ["Voltage (V)", "Raw Data", "Corrected for Decay"],
+        "rows": rows,
+    }
+
+
+def qe_build_appendix_c(pages_13_to_18: list[dict[str, Any]]) -> dict[str, Any]:
+    """Reconstruct the Python analysis script cleanly from Pages 13–18."""
+    code_lines: list[str] = []
+    for page in pages_13_to_18:
+        plines = sorted(page["cleanLines"], key=lambda item: (item["yTop"], item["x"]))
+        # Merge fragments that share a baseline (e.g. plt.plot(x_fit, y_fit, 'r-' + ', label='Damped Cosine Fit'))
+        merged: list[dict[str, Any]] = []
+        for l in plines:
+            t = l["text"].rstrip()
+            if not t.strip():
+                continue
+            if l["yTop"] < 98.0 and "Appendix C" in t:
+                continue
+            if merged and abs(l["yTop"] - merged[-1]["yTop"]) <= 3.0:
+                merged[-1]["text"] = merged[-1]["text"] + t.lstrip()
+            else:
+                merged.append({"text": t, "x": l["x"], "yTop": l["yTop"], "h": l["h"]})
+
+        prev_y: float | None = None
+        for item in merged:
+            txt = item["text"].strip()
+            if "# OP38 Mini Project Code:" in txt:
+                continue
+            if prev_y is not None and (item["yTop"] - prev_y) > 21.0:
+                code_lines.append("")
+            indent_spaces = max(0, round((item["x"] - 57.2) / 6.3))
+            indent = " " * indent_spaces
+            # Rejoin wrapped f-string/list lines cleanly
+            if code_lines and code_lines[-1].rstrip().endswith("±") and txt.startswith("{"):
+                code_lines[-1] = code_lines[-1] + " " + txt
+            elif code_lines and (
+                code_lines[-1].rstrip().endswith("fmt='kx', ecolor='blue', capsize=3, linewidth=0.8, label='Raw")
+                or (code_lines[-1].rstrip().endswith("label='Raw") and txt == "Data')")
+            ):
+                code_lines[-1] = code_lines[-1] + " " + txt
+            elif code_lines and code_lines[-1].lstrip().startswith("voltages = [") and re.match(r"^\d", txt):
+                code_lines.append("    " + txt)
+            elif code_lines and code_lines[-1].lstrip().startswith("coincidences_1 = [") and re.match(r"^\d", txt):
+                code_lines.append("    " + txt)
+            elif code_lines and "coincidences_1 = [coincidences_1[i]" in code_lines[-1] and txt.startswith("range("):
+                code_lines[-1] = code_lines[-1] + " " + txt
+            elif code_lines and "plt.fill_between" in code_lines[-1] and txt.startswith("color='lightblue'"):
+                code_lines.append("    " + txt)
+            elif code_lines and "plt.errorbar" in code_lines[-1] and txt.startswith(("xerr=", "yerr=", "fmt=", "coincidences_2")):
+                code_lines.append("    " + txt)
+            else:
+                code_lines.append(f"{indent}{txt}")
+            prev_y = item["yTop"]
+        code_lines.append("")
+
+    # Trim trailing blank lines
+    while code_lines and not code_lines[-1].strip():
+        code_lines.pop()
+
+    return {
+        "type": "code",
+        "language": "python",
+        "label": "Python · Quantum Optics Analysis Script",
+        "code": "\n".join(code_lines),
+    }
+
+
+def qe_build_appendix_d() -> dict[str, Any]:
+    """Structured laboratory risk assessment table from Page 19 (clean domain framing)."""
+    return {
+        "type": "table",
+        "variant": "wrap",
+        "caption": "Optical bench and single-photon detector laboratory risk assessment.",
+        "headers": [
+            "Potential Hazard",
+            "People at Risk",
+            "Existing Measures",
+            "Likelihood",
+            "Severity",
+            "Residual Risk",
+            "Further Action",
+        ],
+        "rows": [
+            [
+                "Class 2 laser, accidental eye risks",
+                "All within room",
+                "Clear labelling of laser, warning to not look into beam",
+                "Low",
+                "Low",
+                "Low",
+                "None",
+            ],
+            [
+                "Class 3B laser, accidental eye risks",
+                "All within room",
+                "Laser interlock, warning to not look into beam and to remove watches, use safety goggles if beam is exposed",
+                "Low",
+                "Medium",
+                "Low",
+                "None",
+            ],
+            [
+                "Low ambient lighting exacerbates day-to-day risks of lab working",
+                "All within room",
+                "Corridors have separate lighting, with regular breaks advised during experiment, general tidiness is recommended to minimise accidental risks",
+                "High",
+                "Low",
+                "Low",
+                "None",
+            ],
+            [
+                "High-voltage supply, risk of electrocution",
+                "Anyone using power supply",
+                "Minimal access to front-end of power supply, with coverings and marked warnings where necessary",
+                "Low",
+                "Low",
+                "Low",
+                "None",
+            ],
+            [
+                "Exposing photon detectors to ambient lighting can easily cause damage",
+                "Anyone using photon detectors",
+                "Devices are interlocked with the room light, note to only operate with protective cap or red filter",
+                "Medium",
+                "Medium",
+                "Low",
+                "None",
+            ],
+        ],
+    }
+
+
+def parse_quantum_entanglement_work(
+    slug: str,
+    pdf_path: Path,
+    meta_override: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Parse Roman-numeral quantum optics manuscript with Cambria Math equations, 7 figures, tables & code."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        raw_doc = run_swift_extractor(pdf_path, tmpdir, "figures")
+        pages = raw_doc["pages"]
+        for page in pages:
+            page_h = page["height"]
+            filtered = apply_page_annotations(page)
+            page["cleanLines"] = [
+                l for l in filtered
+                if l["yTop"] >= 50.0 and l["yTop"] <= page_h - 58.0
+                and not is_page_number_line(l, page["width"], page_h)
+            ]
+            page["twoCol"] = detect_page_columns(page["cleanLines"], page["width"], page_h)
+
+        figures_by_id = qe_crop_figures(pages, slug)
+
+    # Exact display equation zones (page, col, y0, y1, block_dict)
+    eq_zones: list[dict[str, Any]] = [
+        {"page": 2, "col": "left", "y0": 485, "y1": 508, "block": {
+            "type": "equation", "number": "1", "label": "Equation (1) · SPDC Energy Conservation",
+            "latex": r"\hbar\omega_p = \hbar\omega_1 + \hbar\omega_2",
+            "caption": "Conservation of photon energy between the pump (p) and down-converted signal and idler photons.",
+        }},
+        {"page": 2, "col": "left", "y0": 512, "y1": 542, "block": {
+            "type": "equation", "number": "2", "label": "Equation (2) · Phase-Matching Momentum Conservation",
+            "latex": r"\hbar\vec{k}_p = \hbar\vec{k}_1 + \hbar\vec{k}_2",
+            "caption": "Phase-matching condition governing emission geometry of the entangled photon pair.",
+        }},
+        {"page": 2, "col": "left", "y0": 606, "y1": 646, "block": {
+            "type": "equation", "number": "3", "label": "Equation (3) · Dispersion Relation",
+            "latex": r"k_i = \frac{\omega_i n_i}{c}",
+            "caption": "Wavevector magnitude inside the birefringent crystal for refractive index $n_i$.",
+        }},
+        {"page": 3, "col": "right", "y0": 192, "y1": 234, "block": {
+            "type": "equation", "number": "4", "label": "Equation (4) · Detector Quantum Efficiency",
+            "latex": r"\eta_i = \frac{R_{ij}}{R_j}",
+            "caption": "Lower-bound quantum efficiency estimate for detector $i$ from coincidence count $R_{ij}$ and single count $R_j$.",
+        }},
+        {"page": 4, "col": "left", "y0": 205, "y1": 238, "block": {
+            "type": "equation", "number": "5", "label": "Equation (5) · Poisson Photon Statistics",
+            "latex": r"P(n) = \frac{1}{n!}\mu^n e^{-\mu}",
+            "caption": "Probability of detecting $n$ photons within time window $\\Delta t$ for mean count $\\mu = r \\cdot \\Delta t$.",
+        }},
+        {"page": 4, "col": "right", "y0": 190, "y1": 216, "block": {
+            "type": "equation", "number": "6", "label": "Equation (6) · Accidental Coincidence Rate",
+            "latex": r"N_C = r_1 r_2 \Delta t",
+            "caption": "Theoretical accidental coincidence rate for uncorrelated photon count rates $r_1, r_2$ within window $\\Delta t$.",
+        }},
+        {"page": 4, "col": "right", "y0": 642, "y1": 706, "block": {
+            "type": "equation", "number": "7–10", "label": "Equations (7)–(10) · Linear Window Fit Coefficients",
+            "latex": r"\begin{aligned} A_{\mathrm{Theoretical}} &= 6.2 \pm 1.1 \\ A_{\mathrm{Experimental}} &= 7.3 \pm 0.3 \\ B_{\mathrm{Theoretical}} &= 0 \\ B_{\mathrm{Experimental}} &= 35 \pm 7 \end{aligned}",
+            "caption": "Linear regression gradient $A$ and zero-window intercept $B$ (in Hz) comparing Poisson theory against experiment.",
+        }},
+        {"page": 5, "col": "right", "y0": 218, "y1": 244, "block": {
+            "type": "equation", "number": "11", "label": "Equation (11) · Classical Click Probability",
+            "latex": r"p = \varepsilon P \Delta t",
+            "caption": "Single-photon detector click probability proportional to incident power $P$ and coincidence window $\\Delta t$.",
+        }},
+        {"page": 5, "col": "right", "y0": 268, "y1": 302, "block": {
+            "type": "equation", "number": "12", "label": "Equation (12) · Detection Proportionality Coefficient",
+            "latex": r"\varepsilon = \frac{\eta}{h f}",
+            "caption": "Proportionality coefficient relating incident optical power to photon detection probability.",
+        }},
+        {"page": 5, "col": "right", "y0": 364, "y1": 458, "block": {
+            "type": "equation", "number": "13", "label": "Equation (13) · Classical Second-Order Coherence",
+            "latex": r"g^{(2)}(0) := \frac{N_{AC}}{N_A N_C} = N \sum_{i=1}^{N} P_i^2 \bigg/ \left(\sum_{i=1}^{N} P_i\right)^2",
+            "caption": "Second-order coherence function expressed in terms of classical intensity fluctuations $P_i$.",
+        }},
+        {"page": 5, "col": "right", "y0": 650, "y1": 698, "block": {
+            "type": "equation", "number": "14", "label": "Equation (14) · Normalised Coherence Expression",
+            "latex": r"g^{(2)}(0) = N \sum_{i=1}^{N} P_i^2",
+            "caption": "Simplified second-order coherence using normalisation $\\sum_{i=1}^{N} P_i = 1$.",
+        }},
+        {"page": 5, "col": "right", "y0": 725, "y1": 782, "block": {
+            "type": "equation", "number": "15", "label": "Equation (15) · Classical Cauchy–Schwarz Lower Bound",
+            "latex": r"\frac{1}{N}\sum_{i=1}^{N} P_i^2 \ge \left(\frac{1}{N}\sum_{i=1}^{N} P_i\right)^2 \implies \sum_{i=1}^{N} P_i^2 \ge \frac{1}{N} \implies g^{(2)}(0) \ge 1",
+            "caption": "Universal classical lower bound satisfied by all classical continuous-wave light sources.",
+        }},
+        {"page": 6, "col": "left", "y0": 380, "y1": 490, "block": {
+            "type": "equation", "number": "16", "label": "Equation (16) · Heralded Second-Order Coherence",
+            "latex": r"\begin{aligned} p_A^{\mathrm{Conditional}} &= \frac{n_{AB}}{n_B}, \qquad p_C^{\mathrm{Conditional}} = \frac{n_{BC}}{n_B} \\ n_{AC}^{\mathrm{Conditional}} &= \frac{n_{ABC}}{n_B} \\ g^{(2)}(0) &= \frac{r_{ABC} r_B}{r_{AB} r_{BC}} \end{aligned}",
+            "caption": "Bayes-conditioned heralding probabilities and experimental count-rate estimator for $g^{(2)}(0)$.",
+        }},
+        {"page": 6, "col": "right", "y0": 704, "y1": 742, "block": {
+            "type": "equation", "number": "17", "label": "Equation (17) · Algebraic CHSH Identity",
+            "latex": r"a_0 b_0 + a_0 b_1 + a_1 b_0 - a_1 b_1 = (a_0 + a_1) b_0 + (a_0 - a_1) b_1",
+            "caption": "Factorisation for local binary hidden-variable outcomes $a_i, b_j \\in \\{\\pm 1\\}$.",
+        }},
+        {"page": 7, "col": "left", "y0": 115, "y1": 164, "block": {
+            "type": "equation", "number": "18", "label": "Equation (18) · CHSH Bell Inequality",
+            "latex": r"\begin{aligned} |S| &= |\langle a_0 b_0 \rangle + \langle a_0 b_1 \rangle + \langle a_1 b_0 \rangle - \langle a_1 b_1 \rangle| \\ |S| &\le 2 \end{aligned}",
+            "caption": "Upper bound imposed by local hidden-variable realism.",
+        }},
+        {"page": 7, "col": "left", "y0": 448, "y1": 490, "block": {
+            "type": "equation", "number": "19", "label": "Equation (19) · Correlation Expectation Value",
+            "latex": r"E(a_i, b_j) := \langle a_i b_j \rangle = pr_{AB} - pr_{AD} - pr_{CB} + pr_{CD}",
+            "caption": "Joint-detection correlation estimator over coincident detector pairs.",
+        }},
+        {"page": 7, "col": "left", "y0": 638, "y1": 726, "block": {
+            "type": "equation", "number": "20", "label": "Equation (20) · Waveplate-Normalised Probability",
+            "latex": r"pr_{AB}\!\left(\frac{a_i}{2}, \frac{b_j}{2}\right) = \frac{r_{AB}\!\left(\frac{a_i}{2}, \frac{b_j}{2}\right)}{r_{AB}\!\left(\frac{a_i}{2}, \frac{b_j}{2}\right) + r_{AB}\!\left(\frac{a_i}{2}, \frac{b_j}{2} + \frac{\pi}{4}\right) + r_{AB}\!\left(\frac{a_i}{2} + \frac{\pi}{4}, \frac{b_j}{2}\right) + r_{AB}\!\left(\frac{a_i}{2} + \frac{\pi}{4}, \frac{b_j}{2} + \frac{\pi}{4}\right)}",
+            "caption": "Normalised joint detection probability eliminating unequal detector efficiency bias.",
+        }},
+        {"page": 7, "col": "right", "y0": 78, "y1": 110, "block": {
+            "type": "equation", "number": "21", "label": "Equation (21) · Maximally Entangled Bell State",
+            "latex": r"|\psi\rangle = \frac{1}{\sqrt{2}}\big(|01\rangle - |10\rangle\big)",
+            "caption": "Singlet polarisation-entangled state prepared via Type-II SPDC.",
+        }},
+        {"page": 7, "col": "right", "y0": 146, "y1": 205, "block": {
+            "type": "equation", "number": "22", "label": "Equation (22) · Optimal Measurement Operators",
+            "latex": r"\begin{aligned} A_0 &= \sigma_z; \quad A_1 = \sigma_x \\ B_0 &= -\frac{1}{\sqrt{2}}(\sigma_x + \sigma_z); \quad B_1 = \frac{1}{\sqrt{2}}(\sigma_x - \sigma_z) \end{aligned}",
+            "caption": "Pauli observable bases maximising quantum CHSH violation.",
+        }},
+        {"page": 7, "col": "right", "y0": 242, "y1": 302, "block": {
+            "type": "equation", "number": "23", "label": "Equation (23) · Born-Rule Quantum Correlations",
+            "latex": r"\begin{aligned} E(a_0, b_0) = E(a_0, b_1) = E(a_1, b_0) &= \frac{1}{\sqrt{2}} \\ E(a_1, b_1) &= -\frac{1}{\sqrt{2}} \end{aligned}",
+            "caption": "Quantum expectation values yielding Tsirelson's bound $|S| = 2\\sqrt{2} > 2$.",
+        }},
+        {"page": 7, "col": "right", "y0": 532, "y1": 558, "block": {
+            "type": "equation", "number": "24", "label": "Equation (24) · Ideal Pure-State Angles",
+            "latex": r"a_0 = 0^\circ;\quad a_1 = 45^\circ;\quad b_0 = 22.5^\circ;\quad b_1 = 67.5^\circ",
+            "caption": "Theoretical angle configuration for maximal Bell violation.",
+        }},
+        {"page": 7, "col": "right", "y0": 622, "y1": 648, "block": {
+            "type": "equation", "number": "25", "label": "Equation (25) · Experimental Angle Configuration",
+            "latex": r"a_0 = 0^\circ;\quad a_1 = 45^\circ;\quad b_0 = 14^\circ;\quad b_1 = 76^\circ",
+            "caption": "Optimised experimental polariser settings for the mixed SPDC state.",
+        }},
+        {"page": 8, "col": "left", "y0": 510, "y1": 548, "block": {
+            "type": "equation", "number": "26", "label": "Equation (26) · Single-Photon Interference Probability",
+            "latex": r"pr(\varphi) = \frac{1 + \cos(\varphi)}{2}",
+            "caption": "Mach–Zehnder detection probability as a function of relative optical phase $\\varphi$.",
+        }},
+        {"page": 8, "col": "left", "y0": 612, "y1": 636, "block": {
+            "type": "equation", "number": "27", "label": "Equation (27) · Piezoelectric Phase Scaling",
+            "latex": r"\varphi \propto \Delta L \propto V",
+            "caption": "Linear proportionality between optical phase shift, mirror displacement $\\Delta L$, and drive voltage $V$.",
+        }},
+        {"page": 8, "col": "right", "y0": 88, "y1": 122, "block": {
+            "type": "equation", "number": "28", "label": "Equation (28) · Voltage-to-Displacement Calibration",
+            "latex": r"S.F = \frac{633\ \mathrm{nm}}{39\ \mathrm{V}} = 16.2 \pm 0.8\ \mathrm{nm/V}",
+            "caption": "Piezo calibration factor obtained using the $633\\ \\mathrm{nm}$ alignment laser.",
+        }},
+        {"page": 8, "col": "right", "y0": 450, "y1": 474, "block": {
+            "type": "equation", "number": "29", "label": "Equation (29) · Damped Sinusoidal Fit Model",
+            "latex": r"\mathrm{coincidence} = A \cdot \cos(B \cdot V + C) + D",
+            "caption": "Modulated cosine model with linear drift terms $A(V)$ and $D(V)$.",
+        }},
+        {"page": 8, "col": "right", "y0": 502, "y1": 562, "block": {
+            "type": "equation", "number": "30–33", "label": "Equations (30)–(33) · Fitted Fringe Parameters",
+            "latex": r"\begin{aligned} A &= -0.061 V + 8.3 \\ B &= 0.134 \\ C &= -2.25 \\ D &= 0.018 V + 64 \end{aligned}",
+            "caption": "Non-linear least-squares fit parameters extracted from the decay-corrected interference fringes.",
+        }},
+        {"page": 8, "col": "right", "y0": 604, "y1": 634, "block": {
+            "type": "equation", "number": "34", "label": "Equation (34) · Fringe Voltage Period",
+            "latex": r"\Delta V_{\mathrm{quantum}} = \frac{2\pi}{B} = 47 \pm 2\ \mathrm{V}",
+            "caption": "Fitted voltage spacing across one interference fringe period.",
+        }},
+        {"page": 8, "col": "right", "y0": 672, "y1": 710, "block": {
+            "type": "equation", "number": "35", "label": "Equation (35) · Measured SPDC Photon Wavelength",
+            "latex": r"\begin{aligned} \lambda_{\mathrm{SPDC}} &= (47 \pm 2) \times (16.2 \pm 0.8)\ \mathrm{nm} \\ &= 760 \pm 50\ \mathrm{nm} \end{aligned}",
+            "caption": "Reconstructed single-photon wavelength consistent with $810\\ \\mathrm{nm}$ NIR down-converted photons.",
+        }},
+    ]
+
+    table1_block = {
+        "type": "table",
+        "caption": "Table 1: Measured quantum efficiencies of each single-photon detector.",
+        "headers": ["Detector", "Quantum Efficiency (%)"],
+        "rows": [
+            ["A", "11.1 ± 0.5"],
+            ["B", "18.6 ± 0.8"],
+            ["C", "11.5 ± 0.3"],
+            ["D", "15.6 ± 0.6"],
+        ],
+    }
+
+    table2_block = {
+        "type": "table",
+        "caption": "Table 2: Measured coincidence count rates for corresponding detector combinations.",
+        "headers": ["Count Rate", "Measured Rate (Hz)"],
+        "rows": [
+            ["$r_{ABC}$", "0.0015 ± 0.0005"],
+            ["$r_B$", "49.1 ± 0.5"],
+            ["$r_{AB}$", "0.98 ± 0.02"],
+            ["$r_{BC}$", "2.85 ± 0.04"],
+        ],
+    }
+
+    # Build ordered stream of body lines for Pages 1–10 (stopping at X. REFERENCES)
+    # Suppress figure boxes, figure captions, tables, Page 6 top Eq(15) continuation, and Page 1 front matter
+    suppression_boxes = [
+        # (page, col, y0, y1)
+        (2, "right", 275, 646),   # Fig 1 graphic + caption
+        (3, "left", 50, 448),     # Fig 2A & 2B graphics + captions
+        (3, "right", 432, 526),   # Table 1
+        (4, "left", 574, 720),    # Fig 3 graphic + caption
+        (5, "left", 122, 380),    # Fig 4 graphic + caption
+        (6, "left", 52, 124),     # Eq (15) continuation from Page 5
+        (6, "left", 580, 662),    # Table 2
+        (9, "left", 50, 550),     # Fig 5 & Fig 6 graphics + captions
+    ]
+
+    def in_box(pnum: int, col: str, y: float, box: tuple[int, str, float, float]) -> bool:
+        return pnum == box[0] and col == box[1] and (box[2] - 2.0 <= y <= box[3] + 2.0)
+
+    ordered_items: list[dict[str, Any]] = []
+    references_lines: list[dict[str, Any]] = []
+    in_references = False
+
+    for page in pages[:10]:
+        pnum = page["pageNumber"]
+        page_w = page["width"]
+        two_col = page["twoCol"]
+        # Find where Page 1 front matter ends ("I. INTRODUCTION")
+        p1_start_y = 0.0
+        if pnum == 1:
+            for l in page["cleanLines"]:
+                if "I. INTRODUCTION" in l["text"]:
+                    p1_start_y = l["yTop"] - 2.0
+                    break
+
+        page_lines: list[dict[str, Any]] = []
+        for l in page["cleanLines"]:
+            if pnum == 1 and l["yTop"] < p1_start_y:
+                continue
+            l_txt = l["text"].strip()
+            # Filter tiny Cambria-Math diacritic/limit overlay fragments and Page 7 Eq(20) overhang
+            if l["w"] < 20.0 and l_txt in ("6⃗", "⃗", "666⃗", "=", "&", "&>%", '"', "C", "D", "+"):
+                continue
+            if pnum == 7 and l_txt == "4,":
+                continue
+            col = assign_column(l, page_w, two_col)
+            col_rank = 0 if col == "full" else (1 if col == "left" else 2)
+            lc = dict(l)
+            lc["_page"] = pnum
+            lc["_col"] = col
+            lc["_colRank"] = col_rank
+            page_lines.append(lc)
+
+        page_lines.sort(key=lambda item: (item["_colRank"], item["yTop"], item["x"]))
+
+        # Inject synthetic anchors for suppressed figures/tables/equations at their exact y-positions
+        placed_zones: set[int] = set()
+        for l in page_lines:
+            txt = l["text"].strip()
+            if pnum == 10 and "X. REFERENCES" in txt:
+                in_references = True
+                continue
+            if in_references:
+                references_lines.append(l)
+                continue
+
+            col = l["_col"]
+            y = l["yTop"]
+
+            # Table 1 anchor
+            if pnum == 3 and col == "right" and txt.startswith("TABLE 1:"):
+                if not any(it.get("_tag") == "table1" for it in ordered_items):
+                    ordered_items.append({"_kind": "block", "_tag": "table1", "block": table1_block})
+                continue
+            # Table 2 anchor
+            if pnum == 6 and col == "left" and txt.startswith("TABLE 2:"):
+                if not any(it.get("_tag") == "table2" for it in ordered_items):
+                    ordered_items.append({"_kind": "block", "_tag": "table2", "block": table2_block})
+                continue
+            # Figure 2A & 2B anchor at top of Page 3 left col
+            if pnum == 3 and col == "left" and "(TOP) FIGURE 2A:" in txt:
+                if not any(it.get("_tag") == "fig2" for it in ordered_items):
+                    if "2A" in figures_by_id:
+                        ordered_items.append({"_kind": "block", "_tag": "fig2", "block": figures_by_id["2A"]})
+                    if "2B" in figures_by_id:
+                        ordered_items.append({"_kind": "block", "_tag": "fig2b", "block": figures_by_id["2B"]})
+                continue
+
+            # Check equation zones
+            eq_hit = False
+            for ez_idx, ez in enumerate(eq_zones):
+                if pnum == ez["page"] and col == ez["col"] and (ez["y0"] <= y <= ez["y1"]):
+                    if ez_idx not in placed_zones:
+                        placed_zones.add(ez_idx)
+                        ordered_items.append({"_kind": "block", "block": ez["block"]})
+                    eq_hit = True
+                    break
+            if eq_hit:
+                continue
+
+            # Check suppression boxes
+            if any(in_box(pnum, col, y, b) for b in suppression_boxes):
+                continue
+
+            ordered_items.append({"_kind": "line", "line": l})
+
+    # Merge two-line Roman-numeral major headings ("II. SPONTANEOUS..." + "DOWN-CONVERSION (SPDC)",
+    # "VI. VIOLATION OF BELL’S" + "INEQUALITY")
+    merged_stream: list[dict[str, Any]] = []
+    i = 0
+    while i < len(ordered_items):
+        cur = ordered_items[i]
+        if cur["_kind"] == "line":
+            t = cur["line"]["text"].strip()
+            if (
+                i + 1 < len(ordered_items)
+                and ordered_items[i + 1]["_kind"] == "line"
+                and QE_MAJOR_HEADING_RE.match(t)
+                and ordered_items[i + 1]["line"]["_page"] == cur["line"]["_page"]
+                and ordered_items[i + 1]["line"]["_col"] == cur["line"]["_col"]
+                and ordered_items[i + 1]["line"]["h"] >= 13.0
+                and ordered_items[i + 1]["line"]["text"].strip().isupper()
+            ):
+                nxt_t = ordered_items[i + 1]["line"]["text"].strip()
+                combined_line = dict(cur["line"])
+                combined_line["text"] = f"{t} {nxt_t}"
+                merged_stream.append({"_kind": "line", "line": combined_line})
+                i += 2
+                continue
+        merged_stream.append(cur)
+        i += 1
+
+    # Segment into sections, paragraphs, equations, tables, and figures
+    sections: list[dict[str, Any]] = []
+    current_section: dict[str, Any] | None = None
+    para_lines: list[dict[str, Any]] = []
+    placed_figs: set[str] = set()
+
+    def ensure_sec(sec_id: str, number: str, title_txt: str, level: int = 2) -> dict[str, Any]:
+        sec = {
+            "id": sec_id,
+            "number": number,
+            "title": title_txt,
+            "level": level,
+            "blocks": [],
+        }
+        sections.append(sec)
+        return sec
+
+    def format_roman_title(raw_t: str) -> str:
+        t = raw_t.strip().title()
+        for acro_lo, acro_hi in (
+            ("Spdc", "SPDC"),
+            ("Bell’S", "Bell’s"),
+            (" Of ", " of "),
+            (" The ", " the "),
+        ):
+            t = t.replace(acro_lo, acro_hi)
+        return t
+
+    def flush_para() -> None:
+        nonlocal para_lines
+        if not para_lines or current_section is None:
+            para_lines = []
+            return
+        joined = dehyphenate_and_join([item["text"] for item in para_lines])
+        joined = clean_qe_inline_math(joined)
+        if joined:
+            blocks = current_section["blocks"]
+            if (
+                blocks
+                and blocks[-1]["type"] == "paragraph"
+                and not re.search(r"[.!?:]$", blocks[-1]["text"].rstrip())
+                and re.match(r"^[a-z0-9($\[]", joined)
+            ):
+                prev_txt = blocks[-1]["text"].rstrip()
+                if prev_txt.endswith("-"):
+                    blocks[-1]["text"] = prev_txt[:-1] + joined
+                else:
+                    blocks[-1]["text"] = prev_txt + " " + joined
+                blocks[-1]["text"] = blocks[-1]["text"].replace("$\\Delta V =$ $39 \\pm 2\\ \\mathrm{V}$", "$\\Delta V = 39 \\pm 2\\ \\mathrm{V}$")
+            else:
+                blocks.append({"type": "paragraph", "text": joined})
+        para_lines = []
+
+    for item in merged_stream:
+        if item["_kind"] == "block":
+            flush_para()
+            blk = item["block"]
+            if blk.get("type") == "figure":
+                placed_figs.add(blk["number"])
+            if current_section is not None:
+                current_section["blocks"].append(blk)
+            continue
+
+        line = item["line"]
+        txt = line["text"].strip()
+        if not txt:
+            continue
+
+        m_sub = QE_SUB_HEADING_RE.match(txt)
+        if m_sub and line["h"] >= 12.8:
+            flush_para()
+            sub_num = m_sub.group(1)
+            sub_title = clean_inline_artifacts(m_sub.group(2).strip())
+            current_section = ensure_sec(
+                f"sec-{slug_to_id(sub_num)}-{slug_to_id(sub_title)}",
+                sub_num,
+                sub_title,
+                level=3,
+            )
+            continue
+
+        m_maj = QE_MAJOR_HEADING_RE.match(txt)
+        if m_maj and line["h"] >= 12.8 and txt.upper() == txt:
+            flush_para()
+            maj_num = m_maj.group(1)
+            maj_title = format_roman_title(m_maj.group(2))
+            current_section = ensure_sec(
+                f"sec-{slug_to_id(maj_num)}-{slug_to_id(maj_title)}",
+                maj_num,
+                maj_title,
+                level=2,
+            )
+            continue
+
+        if para_lines:
+            prev = para_lines[-1]
+            same_col = prev["_page"] == line["_page"] and prev["_col"] == line["_col"]
+            v_gap = (line["yTop"] - (prev["yTop"] + prev["h"])) if same_col else 0.0
+            if not same_col or v_gap > 16.0:
+                flush_para()
+        para_lines.append(line)
+
+    flush_para()
+
+    # Insert Figures 1, 3, 4, 5, 6 immediately after the paragraph where they are first cited
+    for sec in sections:
+        new_blocks: list[dict[str, Any]] = []
+        for blk in sec["blocks"]:
+            new_blocks.append(blk)
+            if blk.get("type") == "paragraph":
+                cited = re.findall(r"\bFigure\s+([1-6])\b", blk["text"])
+                for fnum in cited:
+                    if fnum in figures_by_id and fnum not in placed_figs:
+                        new_blocks.append(figures_by_id[fnum])
+                        placed_figs.add(fnum)
+        sec["blocks"] = new_blocks
+
+    # Parse X. REFERENCES (Page 10)
+    references: list[dict[str, str]] = []
+    ref_num_cur: str | None = None
+    ref_buf: list[str] = []
+
+    def flush_qe_ref() -> None:
+        nonlocal ref_num_cur, ref_buf
+        if ref_num_cur is not None and ref_buf:
+            joined = dehyphenate_and_join(ref_buf)
+            # Rejoin line-wrapped Wikipedia URL in ref xii
+            joined = re.sub(r"(https?://\S+_)\s+([a-z0-9_\-]+)", r"\1\2", joined)
+            references.append({"number": ref_num_cur, "text": joined})
+        ref_num_cur = None
+        ref_buf = []
+
+    for rl in references_lines:
+        rt = rl["text"].strip()
+        if not rt:
+            continue
+        m_r = QE_ROMAN_REF_RE.match(rt)
+        if m_r and rl["x"] < 340.0:
+            flush_qe_ref()
+            r_int = ROMAN_TO_INT.get(m_r.group(1).lower(), len(references) + 1)
+            ref_num_cur = str(r_int)
+            ref_buf = [m_r.group(2).strip()]
+        elif re.fullmatch(r"(?:xiii|xii|xi|x|ix|viii|vii|vi|iv|v|iii|ii|i)\.", rt, re.I) and rl["x"] < 340.0:
+            flush_qe_ref()
+            r_int = ROMAN_TO_INT.get(rt[:-1].lower(), len(references) + 1)
+            ref_num_cur = str(r_int)
+            ref_buf = []
+        else:
+            ref_buf.append(rt)
+    flush_qe_ref()
+
+    # Append Appendices A–D
+    sections.append({
+        "id": "appendix-a",
+        "number": "Appendix A",
+        "title": "Appendix A — Experimental Violation of Bell’s Inequality",
+        "level": 2,
+        "blocks": [qe_build_appendix_a()],
+    })
+    sections.append({
+        "id": "appendix-b",
+        "number": "Appendix B",
+        "title": "Appendix B — Single-Photon Interference Measurements",
+        "level": 2,
+        "blocks": [qe_build_appendix_b(pages[11])],
+    })
+    sections.append({
+        "id": "appendix-c",
+        "number": "Appendix C",
+        "title": "Appendix C — Python Analysis Code",
+        "level": 2,
+        "blocks": [qe_build_appendix_c(pages[12:18])],
+    })
+    sections.append({
+        "id": "appendix-d",
+        "number": "Appendix D",
+        "title": "Appendix D — Laboratory Risk Assessment",
+        "level": 2,
+        "blocks": [qe_build_appendix_d()],
+    })
+
+    # Metadata overrides (strictly non-student-ish domain framing & year-only dates)
+    title = meta_override.get(
+        "title",
+        "Beyond Classical Physics: Investigating Quantum Entanglement and Single-Photon Interference",
+    )
+    authors = meta_override.get("authors", ["Aaditya Deshmukh"])
+    venue = meta_override.get("venue", "Department of Physics, University of Oxford")
+    year = normalize_year_only(meta_override.get("year") or "2024", "2024")
+    date_str = normalize_year_only(meta_override.get("date") or year, year)
+    abstract_katex = meta_override.get(
+        "abstract",
+        "This work investigates fundamental quantum optical phenomena: testing the discrete nature of light by measuring second-order coherence, verifying quantum entanglement through violating Bell’s inequality, and demonstrating wave-particle duality of a single photon via Mach–Zehnder interferometry. The measured value of $g^{(2)}(0) = 0.009 \\pm 0.003 < 1$ confirms photon antibunching, a uniquely quantum effect indicating the emission of light as individual photons. Additionally, the Bell parameter $|S| = 2.15 \\pm 0.04 > 2$ exceeds the classical bound, confirming quantum nonlocality and entanglement. Together, these results reinforce the validity of quantum mechanics and lay the groundwork for emerging quantum technologies.",
+    )
+    abstract_plain = meta_override.get("abstractPlain") or abstract_katex
+    category_str = meta_override.get("category", "Quantum Optics")
+    sublabel_str = meta_override.get("sublabel", "Entanglement & Photons")
+    placard_label_str = meta_override.get("placardLabel", "Quantum Optics · Entanglement")
+    tags = meta_override.get("tags", [
+        "Quantum Optics",
+        "SPDC Entanglement",
+        "CHSH Bell Inequality",
+        "Photon Antibunching",
+        "Single-Photon Interference",
+    ])
+    metrics = meta_override.get("metrics", [])
+
+    # Word count & reading time
+    total_words = len(abstract_katex.split())
+    for sec in sections:
+        for blk in sec["blocks"]:
+            btype = blk.get("type")
+            if btype == "paragraph":
+                total_words += len(blk.get("text", "").split())
+            elif btype == "figure":
+                total_words += len(blk.get("caption", "").split())
+            elif btype == "table":
+                total_words += len(blk.get("caption", "").split())
+                for row in blk.get("rows", []):
+                    total_words += sum(len(str(c).split()) for c in row)
+            elif btype == "code":
+                total_words += len(blk.get("code", "").split())
+    reading_mins = max(1, round(total_words / 210))
+
+    toc: list[dict[str, Any]] = [{"id": "section-abstract", "number": "", "title": "Abstract", "level": 2}]
+    for sec in sections:
+        if sec["id"].startswith("appendix-"):
+            continue
+        toc.append({
+            "id": sec["id"],
+            "number": sec["number"],
+            "title": sec["title"],
+            "level": sec["level"],
+        })
+    if references:
+        toc.append({"id": "section-references", "number": "X", "title": "References", "level": 2})
+    for sec in sections:
+        if sec["id"].startswith("appendix-"):
+            toc.append({
+                "id": sec["id"],
+                "number": sec["number"],
+                "title": sec["title"],
+                "level": sec["level"],
+            })
+
+    figures_ordered = [
+        figures_by_id[k] for k in ("1", "2A", "2B", "3", "4", "5", "6") if k in figures_by_id
+    ]
+
+    article_doc: dict[str, Any] = {
+        "slug": slug,
+        "title": title,
+        "authors": authors,
+        "date": date_str,
+        "year": year,
+        "venue": venue,
+        "supervisors": "",
+        "category": category_str,
+        "sublabel": sublabel_str,
+        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "readingTime": f"{reading_mins} min read",
+        "wordCount": total_words,
+        "tags": tags,
+        "metrics": metrics,
+        "abstract": abstract_katex,
+        "referencesSectionNumber": "X",
+        "toc": toc,
+        "sections": sections,
+        "acknowledgements": [],
+        "references": references,
+        "figures": figures_ordered,
+    }
+    if placard_label_str:
+        article_doc["placardLabel"] = placard_label_str
+    if "featured" in meta_override:
+        article_doc["featured"] = bool(meta_override["featured"])
+
+    summary_snippet = meta_override.get("summary") or (
+        abstract_plain.split(". ")[0] + "." if ". " in abstract_plain else abstract_plain[:220]
+    )
+
+    content_entry_patch: dict[str, Any] = {
+        "slug": slug,
+        "format": "article",
+        "title": title,
+        "authors": authors,
+        "category": category_str,
+        "sublabel": sublabel_str,
+        "date": date_str,
+        "year": year,
+        "venue": venue,
+        "supervisors": "",
+        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "readingTime": f"{reading_mins} min read",
+        "tags": tags,
+        "abstract": abstract_plain,
+        "summary": summary_snippet,
+        "hasFullArticle": True,
+        "previewOnly": False,
+        "articleDataUrl": f"./data/works/{slug}.json",
+        "documentUrl": "",
+    }
+    if placard_label_str:
+        content_entry_patch["placardLabel"] = placard_label_str
+    if "featured" in meta_override:
+        content_entry_patch["featured"] = bool(meta_override["featured"])
+    if meta_override.get("sortDate"):
+        content_entry_patch["sortDate"] = str(meta_override["sortDate"])
+    if meta_override.get("motif"):
+        content_entry_patch["motif"] = str(meta_override["motif"])
+
+    return article_doc, content_entry_patch
+
+
+def extract_chrono_score(work: dict[str, Any]) -> int:
+    """Mirror app.js/gallery.js newest-first chronological scoring."""
+    explicit = str(work.get("sortDate") or "").strip()
+    m = re.match(r"^((?:19|20)\d{2})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$", explicit)
+    if m:
+        y = int(m.group(1))
+        mo = int(m.group(2)) if m.group(2) else 0
+        d = int(m.group(3)) if m.group(3) else 0
+        return y * 10000 + mo * 100 + d
+    raw = f"{work.get('year', '')} {work.get('date', '')}"
+    years = re.findall(r"\b((?:19|20)\d{2})\b", raw)
+    if years:
+        return max(int(yr) for yr in years) * 10000
+    return 0
 
 
 def sync_all_works() -> None:
@@ -2168,10 +3266,22 @@ def sync_all_works() -> None:
         if meta_path.exists():
             meta_override = json.loads(meta_path.read_text(encoding="utf-8"))
 
+        is_curated = (
+            slug in ("mphys_thesis", "ukqhack26")
+            or any((item.get("slug") == slug or (item.get("id") or "").lower() == slug_to_id(slug)) for item in works_list)
+        )
+        if not meta_path.exists() and not is_curated and "--all" not in sys.argv[1:]:
+            print(f"Skipping works/{slug}/ (no meta.json; add meta.json or pass --all to ingest).")
+            continue
+
         is_dossier = len(pdfs) > 1 or meta_override.get("format") == "dossier"
         if is_dossier:
             print(f"Syncing multi-PDF dossier works/{slug}/ ({', '.join(p.name for p in pdfs)})...")
             article_doc, patch = parse_dossier_work(slug, pdfs, meta_override)
+        elif slug == "quantum_entanglement":
+            pdf_path = pdfs[0]
+            print(f"Syncing quantum optics manuscript works/{slug}/ ({pdf_path.name})...")
+            article_doc, patch = parse_quantum_entanglement_work(slug, pdf_path, meta_override)
         else:
             pdf_path = pdfs[0]
             print(f"Syncing works/{slug}/ ({pdf_path.name})...")
@@ -2205,6 +3315,7 @@ def sync_all_works() -> None:
             for key in (
                 "slug", "format", "title", "authors", "category", "sublabel", "placardLabel",
                 "date", "year", "venue", "supervisors", "readingTime", "abstract", "articleDataUrl",
+                "abstractLabel", "hasFullArticle", "previewOnly", "sortDate", "motif",
             ):
                 if key in patch and patch[key] is not None:
                     entry[key] = patch[key]
@@ -2219,10 +3330,14 @@ def sync_all_works() -> None:
                     entry["tags"] = meta_override["tags"]
                 elif patch.get("tags"):
                     entry["tags"] = patch["tags"]
+                if "status" in meta_override:
+                    entry["status"] = meta_override["status"]
             if patch.get("externalLinks"):
                 entry["externalLinks"] = patch["externalLinks"]
                 if patch.get("externalLinksLabel"):
                     entry["externalLinksLabel"] = patch["externalLinksLabel"]
+            if "featured" in patch:
+                entry["featured"] = bool(patch["featured"])
             entry["documentUrl"] = ""
         else:
             new_entry = {
@@ -2246,13 +3361,19 @@ def sync_all_works() -> None:
                 "summary": patch["summary"],
                 "tags": article_doc["tags"],
                 "abstract": patch["abstract"],
+                "hasFullArticle": patch.get("hasFullArticle", True),
+                "previewOnly": patch.get("previewOnly", False),
                 "articleDataUrl": patch["articleDataUrl"],
                 "documentUrl": "",
                 "body": [],
                 "links": meta_override.get("links", []),
             }
+            if patch.get("sortDate"):
+                new_entry["sortDate"] = patch["sortDate"]
             if patch.get("placardLabel"):
                 new_entry["placardLabel"] = patch["placardLabel"]
+            if "featured" in patch:
+                new_entry["featured"] = bool(patch["featured"])
             if patch.get("externalLinks"):
                 new_entry["externalLinks"] = patch["externalLinks"]
                 if patch.get("externalLinksLabel"):
@@ -2265,6 +3386,7 @@ def sync_all_works() -> None:
         entry["year"] = norm_year
         entry["date"] = normalize_year_only(entry.get("date") or norm_year, norm_year)
 
+    works_list.sort(key=extract_chrono_score, reverse=True)
     content_data["works"] = works_list
     CONTENT_JSON_PATH.write_text(json.dumps(content_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Updated content.json cleanly ({synced_count} work(s) synced).")

@@ -40,6 +40,33 @@
     return unique.length === 1 ? unique[0] : `${unique[0]} – ${unique[unique.length - 1]}`;
   }
 
+  function extractChronoScore(work) {
+    if (!work) return 0;
+    const explicit = String(work.sortDate || '').trim();
+    const isoMatch = explicit.match(/^((?:19|20)\d{2})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
+    if (isoMatch) {
+      const y = parseInt(isoMatch[1], 10);
+      const m = isoMatch[2] ? parseInt(isoMatch[2], 10) : 0;
+      const d = isoMatch[3] ? parseInt(isoMatch[3], 10) : 0;
+      return y * 10000 + m * 100 + d;
+    }
+    const raw = `${work.year || ''} ${work.date || ''}`;
+    const years = raw.match(/\b(?:19|20)\d{2}\b/g);
+    if (years && years.length > 0) {
+      const maxYear = Math.max(...years.map((yr) => parseInt(yr, 10)));
+      return maxYear * 10000;
+    }
+    return 0;
+  }
+
+  function sortWorksChronologically(rawWorks) {
+    if (!Array.isArray(rawWorks)) return [];
+    return rawWorks
+      .map((work, origIdx) => ({ work, origIdx, score: extractChronoScore(work) }))
+      .sort((a, b) => (b.score !== a.score ? b.score - a.score : a.origIdx - b.origIdx))
+      .map((item) => item.work);
+  }
+
   window.createExhibitionGallery = function createExhibitionGallery(options) {
     const {
       section,
@@ -51,6 +78,12 @@
       contactEnvelopeActionsEl,
       emailParts,
       mobileCounterEl,
+      yearMarkerEl,
+      yearValueEl,
+      shelfStepEl,
+      depthFillEl,
+      prevBtnEl,
+      nextBtnEl,
       prefersReducedMotion,
       onStationChange,
       onOpenWork,
@@ -123,9 +156,20 @@
 
     // Scene object references
     let sceneMats = null;
+    let bgMeshRef = null;
+    let leftWingMeshRef = null;
     let worksWingGroup = null;
+    let worksShelfRoot = null;
+    let shelfDecks = [];
+    let floorCutoutGroup = null;
+    let floorCutoutState = null;
+    let floorApertureGlowMesh = null;
+    let floorApertureGlowUniforms = null;
+    let previewPedestalGroup = null;
+    let previewPedestalUniforms = null;
     let backdropUniforms = null;
     let backdropLoaded = false;
+    let backdropShelfCleaned = false;
     let backdropReadyResolve = null;
     const backdropReadyPromise = new Promise((resolve) => {
       backdropReadyResolve = resolve;
@@ -175,7 +219,57 @@
       baseY: -0.64,
     };
 
-    const workStations = [];
+    const ITEMS_PER_SHELF = 3;
+    const MAX_SHELF_DECKS = 4;
+    const MAX_POOL_SIZE = ITEMS_PER_SHELF * MAX_SHELF_DECKS;
+    const SHELF_VERTICAL_PITCH = 2.55;
+    const FLOOR_CUTOUT_LOCAL_Y = -1.03;
+    const UPPER_ARCH_LOCAL_Y = 2.48;
+    const SHELF_WALL_OFFSET = 0.62;
+    const SCULPTURE_REST_Y = 0.44;
+    const MOTIF_KEYS = ['aero-pde', 'quantum-bifurcation', 'qec-lattice', 'trapped-ions', 'entangled-photons'];
+
+    const workEntries = [];
+    const workSlots = [];
+    let motifGeoCache = null;
+    let sharedSlotGeos = null;
+    let floorClipPlane = null;
+    let upperArchClipPlane = null;
+    let worksClipPlanes = [];
+    let floorWorldY = -2.35;
+    let upperWorldY = 1.08;
+    let worksViewWeight = 0;
+    let activeYearDisplay = '';
+    let activeShelfStepText = '1 / 1';
+
+    const shelfFrame = {
+      centerWorld: null,
+      centerS: 4.25,
+      spanX: 3.56,
+      halfSpanX: 1.78,
+      leftScale: 1.0,
+      uStart: 0.160,
+      uEnd: 0.302,
+      mobile: false,
+    };
+
+    const shelfState = {
+      current: 0,
+      target: 0,
+      velocity: 0,
+      maxShelf: 0,
+      freeScrolling: false,
+      lastInputMs: 0,
+      dragging: false,
+      pointerId: null,
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      lastY: 0,
+      lastMoveMs: 0,
+      moveDist: 0,
+    };
+
     const contactStations = [];
     const stationAnchors = {};
     const colliders = [];
@@ -199,7 +293,7 @@
       openScale: 1.68,
     };
 
-    const PREVIEW_DURATION_MS = 520;
+    const PREVIEW_DURATION_MS = 560;
     function evalPreviewBezier(t) {
       if (t <= 0) return 0;
       if (t >= 1) return 1;
@@ -430,6 +524,9 @@
       addStudioPanel(10, 7, [4, 12, 2], 0xFFEBC2, 1.25);
       addStudioPanel(9, 7, [-4, 11, -4], 0xDDE6F6, 1.0);
       addStudioPanel(16, 16, [0, -11, -4], 0x9C8156, 0.85);
+      // Crisp specular highlight strips for optical glass facets & brushed champagne gold
+      addStudioPanel(2.4, 14, [8, 11, 6], 0xFFF9EA, 2.35);
+      addStudioPanel(2.6, 12, [-9, 9, 5], 0xE6F1FF, 2.05);
 
       const rt = pmrem.fromScene(envScene, 0.035);
       domeGeo.dispose();
@@ -440,9 +537,124 @@
       return rt;
     }
 
+    function createBrushedGoldTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#9e9e9e';
+      g.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 128; y += 1) {
+        const v = 136 + Math.round(Math.sin(y * 1.7) * 18 + Math.cos(y * 4.3) * 14);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(0, y, 128, 1);
+      }
+      for (let i = 0; i < 160; i += 1) {
+        const y = (i * 29) % 128;
+        const x = (i * 53) % 128;
+        const w = 18 + (i % 44);
+        const shade = i % 2 === 0 ? 'rgba(225,225,225,0.22)' : 'rgba(95,95,95,0.20)';
+        g.fillStyle = shade;
+        g.fillRect(x, y, w, 1);
+      }
+      const tex = track(new THREE.CanvasTexture(c));
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createShelfContactShadowMat() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+      grad.addColorStop(0.0, 'rgba(36, 30, 22, 0.34)');
+      grad.addColorStop(0.42, 'rgba(48, 38, 26, 0.18)');
+      grad.addColorStop(0.78, 'rgba(64, 50, 34, 0.05)');
+      grad.addColorStop(1.0, 'rgba(64, 50, 34, 0.0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      const tex = track(new THREE.CanvasTexture(c));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return track(new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 1.0,
+        depthWrite: false,
+      }));
+    }
+
+    function createShelfCausticMat(phaseOffset = 0) {
+      const uniforms = {
+        uTime: { value: 0 },
+        uHover: { value: 0 },
+        uPhase: { value: phaseOffset },
+        uFade: { value: 1.0 },
+        uFloorY: { value: floorWorldY },
+        uUpperY: { value: upperWorldY },
+      };
+      shaderUniforms.push(uniforms);
+
+      return track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uHover;
+          uniform float uPhase;
+          uniform float uFade;
+          uniform float uFloorY;
+          uniform float uUpperY;
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          void main() {
+            if (vWorldPos.y < uFloorY || vWorldPos.y > uUpperY) discard;
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float a = atan(p.y, p.x);
+            float warp = sin(a * 3.0 + uTime * 0.55 + uPhase) * 0.055 + cos(a * 5.0 - uTime * 0.42) * 0.03;
+            float arc1 = exp(-pow((r + warp - 0.52) * 8.5, 2.0));
+            float arc2 = exp(-pow((r - warp * 0.8 - 0.28) * 11.0, 2.0));
+            float core = exp(-r * r * 4.5);
+            float edgeFade = smoothstep(1.0, 0.42, r);
+
+            vec3 warmChampagne = vec3(0.98, 0.85, 0.58);
+            vec3 softSapphire = vec3(0.54, 0.76, 0.98);
+            vec3 ivoryLight = vec3(1.0, 0.98, 0.93);
+
+            float wave = sin(a * 2.0 - uTime * 0.5 + uPhase) * 0.5 + 0.5;
+            vec3 col = mix(softSapphire, warmChampagne, 0.54 + 0.32 * wave + uHover * 0.20);
+            col = mix(col, ivoryLight, core * 0.42);
+
+            float intensity = (arc1 * 0.34 + arc2 * 0.26 + core * 0.28) * edgeFade * (0.28 + uHover * 0.38) * uFade;
+            gl_FragColor = vec4(col, clamp(intensity, 0.0, 0.68));
+          }
+        `,
+      }));
+    }
+
     function createMaterials() {
+      const brushedTex = createBrushedGoldTexture();
+      const shelfShadowMat = createShelfContactShadowMat();
+      shelfShadowMat.clippingPlanes = worksClipPlanes;
       return {
         contactShadow: createContactShadowMat(),
+        shelfContactShadow: shelfShadowMat,
         gold: track(new THREE.MeshPhysicalMaterial({
           color: 0xE5B95C,
           metalness: 0.92,
@@ -495,59 +707,128 @@
           clearcoatRoughness: 0.20,
           envMapIntensity: 1.40,
         })),
-        liquidGlassPearl: track(new THREE.MeshPhysicalMaterial({
-          color: 0xEEF6FF,
-          transmission: 0.88,
+        opticalClearCrystal: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF7FBFF,
+          transmission: 0.94,
           transparent: false,
           opacity: 1.0,
-          ior: 1.48,
-          thickness: 0.90,
-          roughness: 0.04,
-          metalness: 0.02,
+          ior: 1.54,
+          thickness: 1.25,
+          roughness: 0.03,
+          metalness: 0.0,
           clearcoat: 1.0,
           clearcoatRoughness: 0.02,
-          iridescence: 1.0,
-          iridescenceIOR: 1.35,
-          iridescenceThicknessRange: [200, 660],
-          attenuationColor: new THREE.Color(0xBFE2FF),
-          attenuationDistance: 0.95,
-          envMapIntensity: 2.55,
+          specularIntensity: 1.0,
+          attenuationColor: new THREE.Color(0xDDEEFF),
+          attenuationDistance: 1.60,
+          envMapIntensity: 2.60,
+          clippingPlanes: worksClipPlanes,
         })),
-        liquidGlassChampagne: track(new THREE.MeshPhysicalMaterial({
-          color: 0xFFF2D6,
-          transmission: 0.85,
+        opticalSapphireCrystal: track(new THREE.MeshPhysicalMaterial({
+          color: 0x285FB4,
+          transmission: 0.80,
           transparent: false,
           opacity: 1.0,
-          ior: 1.48,
-          thickness: 0.82,
+          ior: 1.77,
+          thickness: 1.35,
           roughness: 0.05,
-          metalness: 0.03,
+          metalness: 0.04,
           clearcoat: 1.0,
-          clearcoatRoughness: 0.02,
-          iridescence: 1.0,
-          iridescenceIOR: 1.36,
-          iridescenceThicknessRange: [260, 740],
-          attenuationColor: new THREE.Color(0xF2C26B),
-          attenuationDistance: 0.92,
-          envMapIntensity: 2.45,
+          clearcoatRoughness: 0.03,
+          attenuationColor: new THREE.Color(0x0A2966),
+          attenuationDistance: 0.72,
+          envMapIntensity: 2.80,
+          clippingPlanes: worksClipPlanes,
         })),
-        liquidGlassSapphire: track(new THREE.MeshPhysicalMaterial({
-          color: 0xCCE8FF,
-          transmission: 0.85,
+        opticalSapphireCore: track(new THREE.MeshPhysicalMaterial({
+          color: 0x164494,
+          metalness: 0.16,
+          roughness: 0.10,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          iridescence: 0.65,
+          iridescenceIOR: 1.40,
+          iridescenceThicknessRange: [240, 560],
+          envMapIntensity: 2.50,
+          clippingPlanes: worksClipPlanes,
+        })),
+        opticalFrostedSatin: track(new THREE.MeshPhysicalMaterial({
+          color: 0xEDF4FC,
+          transmission: 0.76,
           transparent: false,
           opacity: 1.0,
-          ior: 1.50,
-          thickness: 0.88,
-          roughness: 0.04,
-          metalness: 0.03,
+          ior: 1.49,
+          thickness: 0.95,
+          roughness: 0.24,
+          metalness: 0.0,
+          clearcoat: 0.65,
+          clearcoatRoughness: 0.14,
+          iridescence: 0.45,
+          iridescenceIOR: 1.34,
+          iridescenceThicknessRange: [180, 460],
+          attenuationColor: new THREE.Color(0xB8D6F5),
+          attenuationDistance: 1.15,
+          envMapIntensity: 2.15,
+          clippingPlanes: worksClipPlanes,
+        })),
+        iridescentPearlCore: track(new THREE.MeshPhysicalMaterial({
+          color: 0xFAF6EE,
+          metalness: 0.16,
+          roughness: 0.14,
           clearcoat: 1.0,
-          clearcoatRoughness: 0.02,
+          clearcoatRoughness: 0.06,
           iridescence: 1.0,
-          iridescenceIOR: 1.38,
-          iridescenceThicknessRange: [340, 820],
-          attenuationColor: new THREE.Color(0x3E7ED2),
-          attenuationDistance: 0.88,
-          envMapIntensity: 2.55,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [260, 620],
+          sheen: 0.85,
+          sheenRoughness: 0.22,
+          sheenColor: new THREE.Color(0xDCEBFF),
+          envMapIntensity: 2.20,
+          clippingPlanes: worksClipPlanes,
+        })),
+        brushedChampagneGold: track(new THREE.MeshPhysicalMaterial({
+          color: 0xDFBA68,
+          metalness: 0.94,
+          roughness: 0.22,
+          roughnessMap: brushedTex,
+          bumpMap: brushedTex,
+          bumpScale: 0.008,
+          clearcoat: 0.35,
+          clearcoatRoughness: 0.18,
+          envMapIntensity: 2.15,
+          clippingPlanes: worksClipPlanes,
+        })),
+        alabasterShelfDeck: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF7F2E8,
+          roughness: 0.36,
+          metalness: 0.02,
+          clearcoat: 0.30,
+          clearcoatRoughness: 0.28,
+          envMapIntensity: 1.22,
+          transparent: true,
+          opacity: 1.0,
+          clippingPlanes: worksClipPlanes,
+        })),
+        alabasterCutoutRim: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF2ECE0,
+          roughness: 0.38,
+          metalness: 0.02,
+          clearcoat: 0.24,
+          clearcoatRoughness: 0.30,
+          envMapIntensity: 1.15,
+          transparent: true,
+          opacity: 1.0,
+        })),
+        brushedGoldCutoutTrim: track(new THREE.MeshPhysicalMaterial({
+          color: 0xDFBA68,
+          metalness: 0.92,
+          roughness: 0.22,
+          roughnessMap: brushedTex,
+          clearcoat: 0.35,
+          clearcoatRoughness: 0.18,
+          envMapIntensity: 2.0,
+          transparent: true,
+          opacity: 1.0,
         })),
         contactFrostedSapphire: track(new THREE.MeshPhysicalMaterial({
           color: 0xCFE6FF,
@@ -608,6 +889,7 @@
         uHover: { value: 0 },
         uPhase: { value: phaseOffset },
         uMode: { value: mode === 'gold' ? 1.0 : 0.0 },
+        uFade: { value: 1.0 },
       };
       shaderUniforms.push(uniforms);
 
@@ -627,6 +909,7 @@
           uniform float uHover;
           uniform float uPhase;
           uniform float uMode;
+          uniform float uFade;
           varying vec2 vUv;
           void main() {
             vec2 p = vUv * 2.0 - 1.0;
@@ -639,21 +922,21 @@
             float core = exp(-r * r * 5.2);
             float edgeFade = smoothstep(1.0, 0.54, r);
 
-            vec3 pearlCol = vec3(0.99, 0.97, 0.92);
-            vec3 goldCol = vec3(0.90, 0.72, 0.36);
-            vec3 cyanCol = vec3(0.45, 0.82, 0.98);
-            vec3 amethystCol = vec3(0.76, 0.68, 0.95);
+            vec3 pearlCol = vec3(0.99, 0.98, 0.95);
+            vec3 goldCol = vec3(0.95, 0.78, 0.42);
+            vec3 sapphireCol = vec3(0.38, 0.72, 1.0);
+            vec3 violetCol = vec3(0.60, 0.50, 0.96);
 
             float iri = sin(a * 2.0 + r * 5.0 - uTime * 0.8 + uPhase) * 0.5 + 0.5;
-            vec3 iridMix = mix(mix(cyanCol, amethystCol, iri), goldCol, clamp(ring1 * 0.55 + core * 0.5, 0.0, 1.0));
-            iridMix = mix(iridMix, pearlCol, 0.32);
+            vec3 iridMix = mix(mix(sapphireCol, violetCol, iri), goldCol, clamp(ring1 * 0.56 + core * 0.46, 0.0, 1.0));
+            iridMix = mix(iridMix, pearlCol, 0.34);
 
             vec3 goldOnly = mix(goldCol, pearlCol, core * 0.65);
             vec3 col = mix(iridMix, goldOnly, uMode);
 
-            float baseOp = mix(0.42, 0.28, uMode);
-            float intensity = (ring1 * 0.52 + ring2 * 0.40 + core * 0.32) * edgeFade * (baseOp + uHover * 0.34);
-            gl_FragColor = vec4(col, clamp(intensity, 0.0, 0.74));
+            float baseOp = mix(0.46, 0.28, uMode);
+            float intensity = (ring1 * 0.52 + ring2 * 0.40 + core * 0.34) * edgeFade * (baseOp + uHover * 0.40) * uFade;
+            gl_FragColor = vec4(col, clamp(intensity, 0.0, 0.86));
           }
         `,
       }));
@@ -662,6 +945,156 @@
     /* ----------------------------------------------------------------------
        1. Photorealistic Sanctuary Backdrop + Live Water Ripples, Caustics & Dust Motes
        ---------------------------------------------------------------------- */
+    function evalPiecewiseLinear(u, knots) {
+      if (u <= knots[0][0]) return knots[0][1];
+      const last = knots[knots.length - 1];
+      if (u >= last[0]) return last[1];
+      for (let i = 0; i < knots.length - 1; i += 1) {
+        const a = knots[i];
+        const b = knots[i + 1];
+        if (u >= a[0] && u <= b[0]) {
+          const t = (u - a[0]) / Math.max(b[0] - a[0], 1e-6);
+          return a[1] + (b[1] - a[1]) * t;
+        }
+      }
+      return last[1];
+    }
+
+    function createCleanedBackdropTexture(img, maxAniso) {
+      const maxTexSize = renderer && renderer.capabilities ? Math.min(4096, renderer.capabilities.maxTextureSize || 4096) : 4096;
+      const srcW = img.naturalWidth || img.width || 4096;
+      const srcH = img.naturalHeight || img.height || 2286;
+      const scale = srcW > maxTexSize ? maxTexSize / srcW : 1;
+      const cw = Math.max(1, Math.round(srcW * scale));
+      const ch = Math.max(1, Math.round(srcH * scale));
+
+      const c = document.createElement('canvas');
+      c.width = cw;
+      c.height = ch;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, cw, ch);
+
+      // Cleanly inpaint the baked-in static left shelf (u in [0.095, 0.344], v in [0.588, 0.694])
+      // preserving Tom Tower above and the diagonal window sill below, while restoring mist and vertical mullion.
+      const x0 = Math.max(0, Math.floor(0.095 * cw));
+      const x1 = Math.min(cw - 1, Math.ceil(0.344 * cw));
+      const y0 = Math.max(0, Math.floor(0.588 * ch));
+      const y1 = Math.min(ch - 1, Math.ceil(0.694 * ch));
+      const rw = x1 - x0 + 1;
+      const rh = y1 - y0 + 1;
+
+      if (rw > 4 && rh > 8) {
+        const imgData = ctx.getImageData(x0, y0, rw, rh);
+        const data = imgData.data;
+
+        const topKnots = [
+          [0.098, 0.646],
+          [0.160, 0.634],
+          [0.240, 0.618],
+          [0.305, 0.606],
+          [0.340, 0.600],
+        ];
+        const botKnots = [
+          [0.098, 0.672],
+          [0.132, 0.682],
+          [0.215, 0.680],
+          [0.265, 0.665],
+          [0.310, 0.648],
+          [0.340, 0.638],
+        ];
+
+        const stripSamples = 6;
+        const vFeather = 0.006;
+
+        for (let lx = 0; lx < rw; lx += 1) {
+          const u = (x0 + lx) / cw;
+          if (u < 0.098 || u > 0.342) continue;
+
+          const uFadeLeft = clamp01((u - 0.098) / 0.010);
+          const uFadeRight = clamp01((0.342 - u) / 0.008);
+          const hFade = Math.min(uFadeLeft, uFadeRight);
+          if (hFade <= 0.001) continue;
+
+          const vSill = 0.805 - (u - 0.02) * 0.472;
+          const vTop = evalPiecewiseLinear(u, topKnots);
+          const vBot = Math.min(evalPiecewiseLinear(u, botKnots), vSill - 0.008);
+          if (vBot <= vTop + 0.004) continue;
+
+          const yTopCenter = vTop * ch;
+          const yBotCenter = vBot * ch;
+          const lyStart = Math.max(0, Math.floor((vTop - vFeather) * ch) - y0);
+          const lyEnd = Math.min(rh - 1, Math.ceil((vBot + vFeather) * ch) - y0);
+
+          // Sample 6px vertical strip immediately above yTop and immediately below yBot
+          let topR = 0; let topG = 0; let topB = 0; let topCnt = 0;
+          const topBase = Math.max(0, Math.floor(yTopCenter) - y0 - stripSamples);
+          for (let s = 0; s < stripSamples; s += 1) {
+            const sy = clamp(topBase + s, 0, rh - 1);
+            const idx = (sy * rw + lx) * 4;
+            topR += data[idx];
+            topG += data[idx + 1];
+            topB += data[idx + 2];
+            topCnt += 1;
+          }
+          topR /= Math.max(topCnt, 1);
+          topG /= Math.max(topCnt, 1);
+          topB /= Math.max(topCnt, 1);
+
+          let botR = 0; let botG = 0; let botB = 0; let botCnt = 0;
+          const botBase = Math.min(rh - stripSamples, Math.ceil(yBotCenter) - y0 + 1);
+          for (let s = 0; s < stripSamples; s += 1) {
+            const sy = clamp(botBase + s, 0, rh - 1);
+            const idx = (sy * rw + lx) * 4;
+            botR += data[idx];
+            botG += data[idx + 1];
+            botB += data[idx + 2];
+            botCnt += 1;
+          }
+          botR /= Math.max(botCnt, 1);
+          botG /= Math.max(botCnt, 1);
+          botB /= Math.max(botCnt, 1);
+
+          const spanY = Math.max(yBotCenter - yTopCenter, 1);
+          for (let ly = lyStart; ly <= lyEnd; ly += 1) {
+            const v = (y0 + ly) / ch;
+            const vFadeTop = clamp01((v - (vTop - vFeather)) / vFeather);
+            const vFadeBot = clamp01(((vBot + vFeather) - v) / vFeather);
+            const weight = hFade * Math.min(vFadeTop, vFadeBot);
+            if (weight <= 0.001) continue;
+
+            const t = clamp01(((y0 + ly) - yTopCenter) / spanY);
+            const smoothT = t * t * (3 - 2 * t);
+            const blendT = 0.5 * t + 0.5 * smoothT;
+
+            // Deterministic subtle mist micro-grain (±1.2/255) to eliminate gradient banding
+            const hash = Math.sin((x0 + lx) * 12.9898 + (y0 + ly) * 78.233) * 43758.5453;
+            const grain = ((hash - Math.floor(hash)) * 2 - 1) * 1.2;
+
+            const fillR = topR + (botR - topR) * blendT + grain;
+            const fillG = topG + (botG - topG) * blendT + grain;
+            const fillB = topB + (botB - topB) * blendT + grain;
+
+            const idx = (ly * rw + lx) * 4;
+            data[idx] = clamp(Math.round(data[idx] * (1 - weight) + fillR * weight), 0, 255);
+            data[idx + 1] = clamp(Math.round(data[idx + 1] * (1 - weight) + fillG * weight), 0, 255);
+            data[idx + 2] = clamp(Math.round(data[idx + 2] * (1 - weight) + fillB * weight), 0, 255);
+          }
+        }
+        ctx.putImageData(imgData, x0, y0);
+        backdropShelfCleaned = true;
+      }
+
+      const cleanTex = track(new THREE.CanvasTexture(c));
+      cleanTex.colorSpace = THREE.SRGBColorSpace;
+      cleanTex.anisotropy = maxAniso;
+      cleanTex.minFilter = THREE.LinearMipmapLinearFilter;
+      cleanTex.magFilter = THREE.LinearFilter;
+      cleanTex.wrapS = THREE.ClampToEdgeWrapping;
+      cleanTex.wrapT = THREE.ClampToEdgeWrapping;
+      cleanTex.needsUpdate = true;
+      return cleanTex;
+    }
+
     function buildSanctuaryBackdrop() {
       const dummyTex = track(new THREE.DataTexture(new Uint8Array([244, 239, 229, 255]), 1, 1));
       dummyTex.colorSpace = THREE.SRGBColorSpace;
@@ -684,15 +1117,9 @@
             tex.dispose();
             return;
           }
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.anisotropy = maxAniso;
-          tex.minFilter = THREE.LinearMipmapLinearFilter;
-          tex.magFilter = THREE.LinearFilter;
-          tex.wrapS = THREE.ClampToEdgeWrapping;
-          tex.wrapT = THREE.ClampToEdgeWrapping;
-          tex.needsUpdate = true;
-          track(tex);
-          backdropUniforms.uMap.value = tex;
+          const cleanTex = createCleanedBackdropTexture(tex.image, maxAniso);
+          tex.dispose();
+          backdropUniforms.uMap.value = cleanTex;
           backdropUniforms.uLoaded.value = 1.0;
           backdropLoaded = true;
           if (initialized && active && !suspended) {
@@ -773,6 +1200,7 @@
       const bgMat = track(new THREE.ShaderMaterial({
         uniforms: backdropUniforms,
         toneMapped: false,
+        transparent: false,
         depthWrite: true,
         vertexShader: `
           varying vec2 vUv;
@@ -789,7 +1217,8 @@
           varying vec2 vUv;
           ${backdropSampleFn}
           void main() {
-            gl_FragColor = vec4(sampleSanctuaryBackdrop(vUv), 1.0);
+            vec3 col = sampleSanctuaryBackdrop(vUv);
+            gl_FragColor = vec4(col, 1.0);
             #include <colorspace_fragment>
           }
         `,
@@ -798,6 +1227,7 @@
       bgMesh.position.set(0, 0, Z_BACK);
       bgMesh.renderOrder = -10;
       scene.add(bgMesh);
+      bgMeshRef = bgMesh;
 
       // Seamless 70-degree folded Left Architectural Wing (Tom Tower panoramic window + shelf)
       const leftWingGeo = track(new THREE.PlaneGeometry(WING_W, WING_H, 1, 1));
@@ -813,6 +1243,7 @@
       const leftWingMat = track(new THREE.ShaderMaterial({
         uniforms: leftWingUniforms,
         toneMapped: false,
+        transparent: false,
         depthWrite: true,
         vertexShader: `
           varying vec3 vWorldPos;
@@ -837,7 +1268,8 @@
             float tProj = (uZBack - uRefCam.z) / min(ray.z, -0.001);
             vec2 backXY = uRefCam.xy + ray.xy * tProj;
             vec2 projUv = clamp(backXY / uBgSize + 0.5, vec2(0.001), vec2(0.999));
-            gl_FragColor = vec4(sampleSanctuaryBackdrop(projUv), 1.0);
+            vec3 col = sampleSanctuaryBackdrop(projUv);
+            gl_FragColor = vec4(col, 1.0);
             #include <colorspace_fragment>
           }
         `,
@@ -847,6 +1279,7 @@
       leftWingMesh.rotation.y = WORKS_WING_ANGLE_RAD;
       leftWingMesh.renderOrder = -9;
       scene.add(leftWingMesh);
+      leftWingMeshRef = leftWingMesh;
 
       // ~52 slow-drifting sunlit golden dust motes in 3D space in front of the backdrop
       const moteCount = 52;
@@ -1273,116 +1706,407 @@
     }
 
     /* ----------------------------------------------------------------------
-       3. Left Cantilevered Shelf (Works): 4 Iridescent Liquid-Glass Sculptures
+       3. Cyclical 3-Item Rising Alabaster Shelves & Optical Glass Sculptures
        ---------------------------------------------------------------------- */
-    function buildUnifiedWorkSculpture(motif, mats) {
-      const holo = new THREE.Group();
-      holo.scale.setScalar(0.78);
+    function createTwistedPrismGeo(radius, height, sides, twistRad, segs = 24) {
+      const rings = segs + 1;
+      const positions = [];
+      const indices = [];
 
-      if (motif === 'aero-pde') {
-        for (let r = 0; r < 2; r += 1) {
-          const pts = [];
-          for (let i = 0; i <= 32; i += 1) {
-            const u = i / 32;
-            const x = (u - 0.5) * 0.98;
-            const env = Math.sin(u * Math.PI);
-            const y = Math.sin(u * Math.PI * 2.4 + r * Math.PI) * 0.23 * env;
-            const z = Math.cos(u * Math.PI * 2.0 + r * 1.2) * 0.17 * env;
-            pts.push(new THREE.Vector3(x, y, z));
-          }
-          const c = new THREE.CatmullRomCurve3(pts);
-          const tube = new THREE.Mesh(
-            track(new THREE.TubeGeometry(c, 48, 0.068 - r * 0.014, 18, false)),
-            r === 0 ? mats.liquidGlassPearl : mats.liquidGlassChampagne
-          );
-          holo.add(tube);
+      const ringPts = [];
+      for (let r = 0; r < rings; r += 1) {
+        const u = r / segs;
+        const y = (u - 0.5) * height;
+        const profile = 0.90 + 0.14 * Math.sin(u * Math.PI);
+        const rad = radius * profile;
+        const rot = (u - 0.5) * twistRad;
+        const pts = [];
+        for (let s = 0; s < sides; s += 1) {
+          const ang = (s / sides) * Math.PI * 2 + rot;
+          pts.push([Math.cos(ang) * rad, y, Math.sin(ang) * rad]);
         }
-
-        const prismGeo = track(new THREE.OctahedronGeometry(0.19, 1));
-        prismGeo.scale(0.84, 1.48, 0.72);
-        holo.add(new THREE.Mesh(prismGeo, mats.liquidGlassSapphire));
-
-        const nodeGeo = track(new THREE.SphereGeometry(0.052, 18, 14));
-        for (let n = 0; n < 3; n += 1) {
-          const orb = new THREE.Mesh(nodeGeo, mats.gold);
-          orb.position.set((n - 1) * 0.31, (n === 1 ? 0.17 : -0.11), 0.09 * (n - 1));
-          holo.add(orb);
-        }
-      } else if (motif === 'quantum-bifurcation') {
-        for (let b = 0; b < 2; b += 1) {
-          const sign = b === 0 ? 1 : -1;
-          const pts = [];
-          for (let i = 0; i <= 30; i += 1) {
-            const u = i / 30;
-            const x = (u - 0.5) * 0.94;
-            const split = Math.pow(Math.max(0, u - 0.14) / 0.86, 0.9) * 0.29 * sign;
-            const y = split + Math.sin(u * 7.5 + b * 2.0) * 0.06;
-            const z = Math.cos(u * 6.0 + b) * 0.15 * Math.sin(u * Math.PI);
-            pts.push(new THREE.Vector3(x, y, z));
-          }
-          const c = new THREE.CatmullRomCurve3(pts);
-          holo.add(new THREE.Mesh(
-            track(new THREE.TubeGeometry(c, 44, 0.058, 18, false)),
-            b === 0 ? mats.liquidGlassPearl : mats.liquidGlassChampagne
-          ));
-        }
-
-        const r1 = new THREE.Mesh(track(new THREE.TorusGeometry(0.35, 0.012, 12, 56)), mats.gold);
-        r1.rotation.x = 1.05;
-        r1.rotation.y = 0.35;
-        holo.add(r1);
-
-        const r2 = new THREE.Mesh(track(new THREE.TorusGeometry(0.25, 0.010, 12, 48)), mats.gold);
-        r2.rotation.x = -1.15;
-        r2.rotation.y = -0.45;
-        r2.position.x = 0.08;
-        holo.add(r2);
-
-        const saddleGeo = track(new THREE.SphereGeometry(0.135, 24, 18));
-        saddleGeo.scale(1.15, 0.92, 0.92);
-        const saddle = new THREE.Mesh(saddleGeo, mats.liquidGlassSapphire);
-        saddle.position.x = -0.17;
-        holo.add(saddle);
-      } else if (motif === 'qec-lattice') {
-        holo.add(new THREE.Mesh(track(new THREE.OctahedronGeometry(0.36, 0)), mats.liquidGlassSapphire));
-        holo.add(new THREE.Mesh(track(new THREE.OctahedronGeometry(0.22, 0)), mats.liquidGlassPearl));
-        holo.add(new THREE.Mesh(track(new THREE.OctahedronGeometry(0.10, 0)), mats.gold));
-
-        const gyro = new THREE.Mesh(track(new THREE.TorusGeometry(0.47, 0.013, 12, 56)), mats.gold);
-        gyro.rotation.x = 1.18;
-        holo.add(gyro);
-
-        const nodeGeo = track(new THREE.SphereGeometry(0.042, 16, 12));
-        [[0, 0.36, 0], [0, -0.36, 0], [0.36, 0, 0], [-0.36, 0, 0], [0, 0, 0.36], [0, 0, -0.36]].forEach((p, k) => {
-          const s = new THREE.Mesh(nodeGeo, k % 2 === 0 ? mats.gold : mats.liquidGlassPearl);
-          s.position.set(p[0], p[1], p[2]);
-          holo.add(s);
-        });
-      } else {
-        for (let e = 0; e < 4; e += 1) {
-          const ang = (e / 4) * Math.PI * 2 + Math.PI / 4;
-          const pts = [
-            new THREE.Vector3(-0.41, Math.cos(ang) * 0.29, Math.sin(ang) * 0.29),
-            new THREE.Vector3(0, Math.cos(ang) * 0.16, Math.sin(ang) * 0.16),
-            new THREE.Vector3(0.41, Math.cos(ang) * 0.29, Math.sin(ang) * 0.29),
-          ];
-          const c = new THREE.CatmullRomCurve3(pts);
-          holo.add(new THREE.Mesh(track(new THREE.TubeGeometry(c, 28, 0.014, 10, false)), mats.gold));
-        }
-
-        const envGeo = track(new THREE.SphereGeometry(0.28, 28, 20));
-        envGeo.scale(1.62, 0.56, 0.56);
-        holo.add(new THREE.Mesh(envGeo, mats.liquidGlassPearl));
-
-        const ionGeo = track(new THREE.SphereGeometry(0.046, 16, 12));
-        [-0.27, -0.135, 0, 0.135, 0.27].forEach((ix) => {
-          const ion = new THREE.Mesh(ionGeo, mats.gold);
-          ion.position.x = ix;
-          holo.add(ion);
-        });
+        ringPts.push(pts);
       }
 
-      return holo;
+      // Share vertices vertically along each face for silky smooth twist reflections,
+      // while keeping sharp crisp edges between adjacent hexagonal faces.
+      for (let s = 0; s < sides; s += 1) {
+        const sn = (s + 1) % sides;
+        const base = positions.length / 3;
+        for (let r = 0; r < rings; r += 1) {
+          const pA = ringPts[r][s];
+          const pB = ringPts[r][sn];
+          positions.push(pA[0], pA[1], pA[2], pB[0], pB[1], pB[2]);
+        }
+        for (let r = 0; r < segs; r += 1) {
+          const v0 = base + r * 2;
+          const v1 = v0 + 1;
+          const v2 = v0 + 2;
+          const v3 = v0 + 3;
+          indices.push(v0, v2, v3, v0, v3, v1);
+        }
+      }
+
+      // Flat bottom & top hexagonal caps
+      const botRing = ringPts[0];
+      const topRing = ringPts[rings - 1];
+      const botBase = positions.length / 3;
+      positions.push(0, -height * 0.5, 0);
+      for (let s = 0; s < sides; s += 1) {
+        positions.push(botRing[s][0], botRing[s][1], botRing[s][2]);
+      }
+      for (let s = 0; s < sides; s += 1) {
+        const sn = (s + 1) % sides;
+        indices.push(botBase, botBase + 1 + s, botBase + 1 + sn);
+      }
+
+      const topBase = positions.length / 3;
+      positions.push(0, height * 0.5, 0);
+      for (let s = 0; s < sides; s += 1) {
+        positions.push(topRing[s][0], topRing[s][1], topRing[s][2]);
+      }
+      for (let s = 0; s < sides; s += 1) {
+        const sn = (s + 1) % sides;
+        indices.push(topBase, topBase + 1 + sn, topBase + 1 + s);
+      }
+
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createRibbonSweepGeo(curve, pathSegs, halfW, halfThick, radialSegs = 14) {
+      const frames = curve.computeFrenetFrames(pathSegs, false);
+      const pts = curve.getSpacedPoints(pathSegs);
+      const positions = [];
+      const normals = [];
+      const indices = [];
+      const p = new THREE.Vector3();
+      const n = new THREE.Vector3();
+
+      for (let i = 0; i <= pathSegs; i += 1) {
+        const center = pts[i];
+        const normal = frames.normals[i];
+        const binormal = frames.binormals[i];
+        const taper = Math.sin((i / pathSegs) * Math.PI);
+        const wScale = 0.42 + 0.58 * Math.pow(taper, 0.45);
+        const tScale = 0.52 + 0.48 * Math.pow(taper, 0.45);
+
+        for (let j = 0; j <= radialSegs; j += 1) {
+          const theta = (j / radialSegs) * Math.PI * 2;
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+
+          p.copy(center)
+            .addScaledVector(normal, cosT * halfW * wScale)
+            .addScaledVector(binormal, sinT * halfThick * tScale);
+          positions.push(p.x, p.y, p.z);
+
+          n.set(0, 0, 0)
+            .addScaledVector(normal, cosT / Math.max(halfW * wScale, 0.01))
+            .addScaledVector(binormal, sinT / Math.max(halfThick * tScale, 0.01))
+            .normalize();
+          normals.push(n.x, n.y, n.z);
+        }
+      }
+
+      const stride = radialSegs + 1;
+      for (let i = 0; i < pathSegs; i += 1) {
+        for (let j = 0; j < radialSegs; j += 1) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setIndex(indices);
+      return geo;
+    }
+
+    function getMotifGeoCache() {
+      if (motifGeoCache) return motifGeoCache;
+
+      // Motif A: Twisted Optical Prism & Gold Collar
+      const prismOuter = createTwistedPrismGeo(0.24, 0.70, 6, 0.92, 16);
+      const prismInner = createTwistedPrismGeo(0.135, 0.60, 6, 0.92, 16);
+      const prismCollar = track(new THREE.TorusGeometry(0.245, 0.036, 18, 48));
+      prismCollar.scale(1.06, 0.96, 1.06);
+      const prismBaseFoot = track(new THREE.CylinderGeometry(0.145, 0.195, 0.056, 28));
+      const prismTopCap = track(new THREE.CylinderGeometry(0.08, 0.13, 0.044, 24));
+
+      // Motif B: Flowing Frosted Ribbon & Iridescent Pearl Core
+      const pearlCore = track(new THREE.SphereGeometry(0.185, 32, 24));
+      const pearlGem = track(new THREE.OctahedronGeometry(0.068, 0)).toNonIndexed();
+      pearlGem.computeVertexNormals();
+      track(pearlGem);
+
+      const ribbonPtsA = [];
+      const ribbonPtsB = [];
+      const goldSpinePts = [];
+      for (let i = 0; i <= 32; i += 1) {
+        const u = i / 32;
+        const a = (u - 0.5) * Math.PI * 1.85;
+        const env = Math.sin(u * Math.PI);
+        ribbonPtsA.push(new THREE.Vector3(
+          Math.sin(a) * 0.34,
+          (u - 0.5) * 0.58 + Math.cos(a * 1.5) * 0.06,
+          Math.cos(a) * 0.28 * env
+        ));
+        ribbonPtsB.push(new THREE.Vector3(
+          -Math.sin(a + 0.55) * 0.31,
+          (0.5 - u) * 0.54 + Math.sin(a * 1.4) * 0.07,
+          Math.cos(a + 0.6) * 0.26 * env
+        ));
+        goldSpinePts.push(new THREE.Vector3(
+          Math.sin(a * 0.95) * 0.36,
+          (u - 0.5) * 0.62,
+          -Math.cos(a * 0.95) * 0.24 * env
+        ));
+      }
+      const ribbonGeoA = createRibbonSweepGeo(new THREE.CatmullRomCurve3(ribbonPtsA), 48, 0.082, 0.028, 14);
+      const ribbonGeoB = createRibbonSweepGeo(new THREE.CatmullRomCurve3(ribbonPtsB), 48, 0.072, 0.025, 14);
+      const ribbonGoldSpine = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(goldSpinePts), 44, 0.028, 12, false));
+      const ribbonFerrule = track(new THREE.SphereGeometry(0.048, 18, 14));
+      const ribbonBase = track(new THREE.CylinderGeometry(0.13, 0.18, 0.052, 24));
+
+      // Motif C: Faceted Sapphire Octahedron & Precision Gold Gimbal
+      const qecOuter = track(new THREE.OctahedronGeometry(0.32, 0)).toNonIndexed();
+      qecOuter.computeVertexNormals();
+      track(qecOuter);
+      const qecInner = track(new THREE.OctahedronGeometry(0.185, 0)).toNonIndexed();
+      qecInner.computeVertexNormals();
+      track(qecInner);
+      const qecHeart = track(new THREE.SphereGeometry(0.095, 24, 18));
+      const qecGimbalOuter = track(new THREE.TorusGeometry(0.38, 0.034, 18, 56));
+      const qecGimbalArch = track(new THREE.TorusGeometry(0.35, 0.026, 16, 48));
+      const qecApexSphere = track(new THREE.SphereGeometry(0.050, 20, 16));
+      const qecBase = track(new THREE.CylinderGeometry(0.12, 0.17, 0.050, 24));
+
+      // Motif D: Optical Crystal Torus / Lens Assembly & Brushed-Gold Ribs
+      const lensOuterTorus = track(new THREE.TorusGeometry(0.25, 0.102, 28, 56));
+      lensOuterTorus.scale(1.0, 1.0, 0.86);
+      const lensInnerSapphire = track(new THREE.TorusGeometry(0.15, 0.044, 20, 44));
+      const lensFocalBead = track(new THREE.SphereGeometry(0.050, 20, 16));
+      const lensRibs = [];
+      for (let r = 0; r < 4; r += 1) {
+        const phi = (r / 4) * Math.PI * 2 + Math.PI * 0.25;
+        const ribPts = [];
+        for (let k = 0; k <= 16; k += 1) {
+          const theta = (k / 16) * Math.PI * 2;
+          const R = 0.25;
+          const tubeR = 0.126;
+          const radial = R + Math.cos(theta) * tubeR;
+          ribPts.push(new THREE.Vector3(
+            Math.cos(phi) * radial,
+            Math.sin(phi) * radial,
+            Math.sin(theta) * tubeR * 0.92
+          ));
+        }
+        lensRibs.push(track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribPts, true), 28, 0.028, 12, true)));
+      }
+      const lensCollar = track(new THREE.CylinderGeometry(0.14, 0.18, 0.052, 24));
+
+      // Motif E: Entangled Photon Pair — Twin Faceted Crystal Bipyramids, Pearl Interference Node & Swept Gold Phase Arcs
+      const entPhotonCrystal = track(new THREE.OctahedronGeometry(0.145, 0)).toNonIndexed();
+      entPhotonCrystal.scale(0.95, 1.38, 0.95);
+      entPhotonCrystal.computeVertexNormals();
+      track(entPhotonCrystal);
+      const entPearlNode = track(new THREE.SphereGeometry(0.105, 28, 22));
+      const entFerrule = track(new THREE.SphereGeometry(0.036, 16, 12));
+      const entCollar = track(new THREE.CylinderGeometry(0.135, 0.18, 0.052, 24));
+
+      const entArcPtsA = [];
+      const entArcPtsB = [];
+      for (let i = 0; i < 40; i += 1) {
+        const theta = (i / 40) * Math.PI * 2;
+        entArcPtsA.push(new THREE.Vector3(
+          Math.cos(theta) * 0.34,
+          Math.sin(theta) * 0.24 + Math.sin(theta * 2.0) * 0.04,
+          Math.sin(theta) * 0.16
+        ));
+        entArcPtsB.push(new THREE.Vector3(
+          Math.cos(theta + 0.55) * 0.32,
+          -Math.sin(theta + 0.55) * 0.23,
+          Math.cos(theta + 0.55) * 0.18
+        ));
+      }
+      const entPhaseArcA = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(entArcPtsA, true), 52, 0.026, 12, true));
+      const entPhaseArcB = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(entArcPtsB, true), 52, 0.024, 12, true));
+
+      motifGeoCache = {
+        prismOuter,
+        prismInner,
+        prismCollar,
+        prismBaseFoot,
+        prismTopCap,
+        pearlCore,
+        pearlGem,
+        ribbonGeoA,
+        ribbonGeoB,
+        ribbonGoldSpine,
+        ribbonFerrule,
+        ribbonBase,
+        qecOuter,
+        qecInner,
+        qecHeart,
+        qecGimbalOuter,
+        qecGimbalArch,
+        qecApexSphere,
+        qecBase,
+        lensOuterTorus,
+        lensInnerSapphire,
+        lensFocalBead,
+        lensRibs,
+        lensCollar,
+        entPhotonCrystal,
+        entPearlNode,
+        entFerrule,
+        entCollar,
+        entPhaseArcA,
+        entPhaseArcB,
+      };
+      return motifGeoCache;
+    }
+
+    function buildWorkSculpture(motif, mats) {
+      const cache = getMotifGeoCache();
+      const root = new THREE.Group();
+      root.scale.setScalar(0.92);
+
+      if (motif === 'aero-pde') {
+        // Motif A: Twisted Optical Prism & Gold Collar
+        root.add(new THREE.Mesh(cache.prismOuter, mats.opticalClearCrystal));
+        root.add(new THREE.Mesh(cache.prismInner, mats.opticalSapphireCore));
+
+        const collarA = new THREE.Mesh(cache.prismCollar, mats.brushedChampagneGold);
+        collarA.rotation.set(Math.PI * 0.5 + 0.44, 0.15, 0.22);
+        collarA.position.y = 0.06;
+        root.add(collarA);
+
+        const collarB = new THREE.Mesh(cache.prismCollar, mats.brushedChampagneGold);
+        collarB.rotation.set(Math.PI * 0.5 - 0.42, -0.18, -0.20);
+        collarB.position.y = -0.07;
+        collarB.scale.setScalar(0.95);
+        root.add(collarB);
+
+        const foot = new THREE.Mesh(cache.prismBaseFoot, mats.brushedChampagneGold);
+        foot.position.y = -0.365;
+        root.add(foot);
+
+        const cap = new THREE.Mesh(cache.prismTopCap, mats.brushedChampagneGold);
+        cap.position.y = 0.365;
+        root.add(cap);
+      } else if (motif === 'quantum-bifurcation') {
+        // Motif B: Flowing Frosted Ribbon & Iridescent Pearl Core
+        root.add(new THREE.Mesh(cache.pearlCore, mats.iridescentPearlCore));
+
+        const gemA = new THREE.Mesh(cache.pearlGem, mats.opticalSapphireCrystal);
+        gemA.position.set(-0.22, 0.14, 0.10);
+        root.add(gemA);
+
+        const gemB = new THREE.Mesh(cache.pearlGem, mats.opticalSapphireCrystal);
+        gemB.position.set(0.22, -0.12, -0.10);
+        root.add(gemB);
+
+        root.add(new THREE.Mesh(cache.ribbonGeoA, mats.opticalFrostedSatin));
+        root.add(new THREE.Mesh(cache.ribbonGeoB, mats.opticalSapphireCrystal));
+        root.add(new THREE.Mesh(cache.ribbonGoldSpine, mats.brushedChampagneGold));
+
+        const topFerrule = new THREE.Mesh(cache.ribbonFerrule, mats.brushedChampagneGold);
+        topFerrule.position.set(0.06, 0.31, 0);
+        root.add(topFerrule);
+
+        const base = new THREE.Mesh(cache.ribbonBase, mats.brushedChampagneGold);
+        base.position.y = -0.35;
+        root.add(base);
+      } else if (motif === 'qec-lattice') {
+        // Motif C: Faceted Sapphire Octahedron & Precision Gold Gimbal
+        root.add(new THREE.Mesh(cache.qecOuter, mats.opticalSapphireCrystal));
+        root.add(new THREE.Mesh(cache.qecInner, mats.opticalClearCrystal));
+        root.add(new THREE.Mesh(cache.qecHeart, mats.iridescentPearlCore));
+
+        const gimbalOuter = new THREE.Mesh(cache.qecGimbalOuter, mats.brushedChampagneGold);
+        gimbalOuter.rotation.set(Math.PI * 0.5 - 0.28, 0.18, 0.08);
+        root.add(gimbalOuter);
+
+        const gimbalArch = new THREE.Mesh(cache.qecGimbalArch, mats.brushedChampagneGold);
+        gimbalArch.rotation.set(0.22, 0.85, 0.12);
+        root.add(gimbalArch);
+
+        [[0, 0.32, 0], [0, -0.32, 0], [0.32, 0, 0], [-0.32, 0, 0], [0, 0, 0.32], [0, 0, -0.32]].forEach((p) => {
+          const s = new THREE.Mesh(cache.qecApexSphere, mats.brushedChampagneGold);
+          s.position.set(p[0], p[1], p[2]);
+          root.add(s);
+        });
+
+        const base = new THREE.Mesh(cache.qecBase, mats.brushedChampagneGold);
+        base.position.y = -0.37;
+        root.add(base);
+      } else if (motif === 'entangled-photons') {
+        // Motif E: Entangled Photon Pair — Paired Sapphire & Clear Crystal Bipyramids with Swept Gold Phase Arcs
+        const node = new THREE.Mesh(cache.entPearlNode, mats.iridescentPearlCore);
+        node.position.set(0, 0.02, 0);
+        root.add(node);
+
+        const photonA = new THREE.Mesh(cache.entPhotonCrystal, mats.opticalSapphireCrystal);
+        photonA.position.set(-0.175, 0.06, 0.04);
+        photonA.rotation.set(0.18, 0.25, 0.28);
+        root.add(photonA);
+
+        const photonB = new THREE.Mesh(cache.entPhotonCrystal, mats.opticalClearCrystal);
+        photonB.position.set(0.175, -0.02, -0.04);
+        photonB.rotation.set(-0.18, -0.25, -0.24);
+        root.add(photonB);
+
+        const arcA = new THREE.Mesh(cache.entPhaseArcA, mats.brushedChampagneGold);
+        arcA.rotation.set(0.22, 0.16, 0.12);
+        root.add(arcA);
+
+        const arcB = new THREE.Mesh(cache.entPhaseArcB, mats.brushedChampagneGold);
+        arcB.rotation.set(-0.26, -0.18, -0.14);
+        root.add(arcB);
+
+        [[-0.24, 0.22, 0.08], [0.24, -0.16, -0.08]].forEach((p) => {
+          const f = new THREE.Mesh(cache.entFerrule, mats.brushedChampagneGold);
+          f.position.set(p[0], p[1], p[2]);
+          root.add(f);
+        });
+
+        const base = new THREE.Mesh(cache.entCollar, mats.brushedChampagneGold);
+        base.position.y = -0.36;
+        root.add(base);
+      } else {
+        // Motif D: Optical Crystal Torus / Lens Assembly & Brushed-Gold Ribs
+        const assembly = new THREE.Group();
+        assembly.rotation.x = 0.24;
+        assembly.rotation.y = 0.16;
+        assembly.add(new THREE.Mesh(cache.lensOuterTorus, mats.opticalClearCrystal));
+        assembly.add(new THREE.Mesh(cache.lensInnerSapphire, mats.opticalSapphireCrystal));
+
+        [-0.085, 0, 0.085].forEach((zOff) => {
+          const bead = new THREE.Mesh(cache.lensFocalBead, mats.iridescentPearlCore);
+          bead.position.z = zOff;
+          assembly.add(bead);
+        });
+
+        cache.lensRibs.forEach((geo) => {
+          assembly.add(new THREE.Mesh(geo, mats.brushedChampagneGold));
+        });
+        root.add(assembly);
+
+        const base = new THREE.Mesh(cache.lensCollar, mats.brushedChampagneGold);
+        base.position.y = -0.36;
+        root.add(base);
+      }
+
+      return root;
     }
 
     function createWorkAuraMat() {
@@ -1414,20 +2138,684 @@
             float r = length(p);
             if (r > 1.0) discard;
             float a = atan(p.y, p.x);
-            float shimmer = 0.88 + 0.12 * sin(a * 3.0 + uTime * 0.9) * cos(r * 5.0 - uTime * 0.7);
-            float core = exp(-r * r * 4.0);
-            float halo = exp(-pow(max(r - 0.36, 0.0) * 2.8, 2.0)) * smoothstep(1.0, 0.35, r);
-            vec3 pearl = vec3(1.0, 0.98, 0.94);
-            vec3 champagne = vec3(0.92, 0.76, 0.44);
-            vec3 cyan = vec3(0.48, 0.78, 0.96);
-            float mixWave = sin(a * 2.0 - uTime * 0.65) * 0.5 + 0.5;
-            vec3 col = mix(champagne, cyan, mixWave * 0.62);
+            float shimmer = 0.90 + 0.10 * sin(a * 3.0 + uTime * 0.8) * cos(r * 5.0 - uTime * 0.6);
+            float core = exp(-r * r * 4.2);
+            float halo = exp(-pow(max(r - 0.38, 0.0) * 3.0, 2.0)) * smoothstep(1.0, 0.35, r);
+            vec3 pearl = vec3(1.0, 0.98, 0.95);
+            vec3 champagne = vec3(0.95, 0.82, 0.50);
+            vec3 sapphire = vec3(0.42, 0.72, 0.98);
+            vec3 col = mix(sapphire, champagne, clamp(halo * 0.68 + 0.25, 0.0, 1.0));
             col = mix(col, pearl, core * 0.72);
-            float alpha = (core * 0.46 + halo * 0.34) * shimmer * uIntensity;
-            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.78));
+            float alpha = (core * 0.42 + halo * 0.32) * shimmer * uIntensity;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.76));
           }
         `,
       }));
+    }
+
+    function cantileverFrontZ(u, depth) {
+      const absU = Math.abs(u);
+      const tipCurve = Math.pow(Math.max(0, (absU - 0.70) / 0.30), 2.1);
+      const bow = 0.032 * (1 - u * u);
+      return depth * (0.468 + bow - 0.57 * tipCurve);
+    }
+
+    function createCantileverShelfGeo(width, depth = 0.86) {
+      const nx = 40;
+      const nzTop = 4;
+      const hw = width * 0.5;
+      const zBack = -depth * 0.5;
+
+      const positions = [];
+      const indices = [];
+
+      // 1. Flat sunlit top deck (y = 0) with crisp separate normals
+      const topBase = 0;
+      for (let j = 0; j <= nzTop; j += 1) {
+        const vj = j / nzTop;
+        for (let i = 0; i <= nx; i += 1) {
+          const u = -1 + (2 * i) / nx;
+          const x = u * hw;
+          const zF = cantileverFrontZ(u, depth) - 0.016;
+          const z = zBack + (zF - zBack) * vj;
+          positions.push(x, 0, z);
+        }
+      }
+      const topStride = nx + 1;
+      for (let j = 0; j < nzTop; j += 1) {
+        for (let i = 0; i < nx; i += 1) {
+          const a = topBase + j * topStride + i;
+          const b = a + 1;
+          const c = a + topStride;
+          const d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+
+      // 2. Aerodynamic bevelled front nose + sculpted tapered underside belly
+      // Profile stations per column i:
+      // 0: top bevel lip (y = 0, z = zF - 0.016)
+      // 1: upper front nose (y = -0.008, z = zF - 0.002)
+      // 2: crisp aerodynamic front edge (y = -0.019, z = zF + 0.004)
+      // 3..7: smooth underside belly curving back to zBack
+      const bellyFracs = [0.16, 0.36, 0.58, 0.80, 1.0];
+      const profileRows = 3 + bellyFracs.length;
+      const bodyBase = positions.length / 3;
+
+      for (let r = 0; r < profileRows; r += 1) {
+        for (let i = 0; i <= nx; i += 1) {
+          const u = -1 + (2 * i) / nx;
+          const x = u * hw;
+          const zF = cantileverFrontZ(u, depth);
+          const tipTaper = Math.pow(Math.max(0, 1 - u * u), 0.58);
+          const maxBelly = 0.032 + 0.086 * tipTaper;
+
+          let y;
+          let z;
+          if (r === 0) {
+            y = 0;
+            z = zF - 0.016;
+          } else if (r === 1) {
+            y = -0.008;
+            z = zF - 0.002;
+          } else if (r === 2) {
+            y = -0.020;
+            z = zF + 0.002;
+          } else {
+            const w = bellyFracs[r - 3];
+            z = (zF - 0.010) + (zBack - (zF - 0.010)) * w;
+            y = -0.020 - (maxBelly - 0.020) * Math.sin(w * Math.PI * 0.5);
+          }
+          positions.push(x, y, z);
+        }
+      }
+      for (let r = 0; r < profileRows - 1; r += 1) {
+        for (let i = 0; i < nx; i += 1) {
+          const a = bodyBase + r * topStride + i;
+          const b = a + 1;
+          const c = a + topStride;
+          const d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+
+      // 3. Back wall closing top edge (y = 0, z = zBack) down to belly spine (y = -maxBelly, z = zBack)
+      const backBase = positions.length / 3;
+      for (let i = 0; i <= nx; i += 1) {
+        const u = -1 + (2 * i) / nx;
+        const x = u * hw;
+        const tipTaper = Math.pow(Math.max(0, 1 - u * u), 0.58);
+        const ySpine = -(0.032 + 0.086 * tipTaper);
+        positions.push(x, 0, zBack);
+        positions.push(x, ySpine, zBack);
+      }
+      for (let i = 0; i < nx; i += 1) {
+        const a = backBase + i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, c, b, b, c, d);
+      }
+
+      // 4. Left & right tip end caps
+      [0, nx].forEach((colIdx) => {
+        const u = colIdx === 0 ? -1 : 1;
+        const x = u * hw;
+        const zF = cantileverFrontZ(u, depth);
+        const capBase = positions.length / 3;
+        positions.push(x, 0, zBack);
+        positions.push(x, -0.032, zBack);
+        positions.push(x, -0.020, zF + 0.002);
+        positions.push(x, 0, zF - 0.016);
+        if (colIdx === 0) {
+          indices.push(capBase, capBase + 1, capBase + 2, capBase, capBase + 2, capBase + 3);
+        } else {
+          indices.push(capBase, capBase + 2, capBase + 1, capBase, capBase + 3, capBase + 2);
+        }
+      });
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createCantileverTrimGeo(width, depth = 0.86) {
+      const hw = width * 0.5;
+      const pts = [];
+      const segs = 36;
+      for (let k = 0; k <= segs; k += 1) {
+        const u = -0.94 + 1.88 * (k / segs);
+        const zF = cantileverFrontZ(u, depth);
+        pts.push(new THREE.Vector3(u * hw, -0.015, zF - 0.004));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      return new THREE.TubeGeometry(curve, 44, 0.0055, 8, false);
+    }
+
+    function getShelfCount(total = workEntries.length) {
+      return Math.max(1, Math.ceil(total / ITEMS_PER_SHELF));
+    }
+
+    function computeMaxShelf(total = workEntries.length) {
+      return Math.max(0, getShelfCount(total) - 1);
+    }
+
+    function getShelfItemIndices(shelfIdx, total = workEntries.length) {
+      const start = shelfIdx * ITEMS_PER_SHELF;
+      const end = Math.min(total, start + ITEMS_PER_SHELF);
+      const list = [];
+      for (let i = start; i < end; i += 1) list.push(i);
+      return list;
+    }
+
+    function getShelfSlotOffsetsX(countInShelf) {
+      const half = shelfFrame.halfSpanX;
+      if (countInShelf <= 1) return [0];
+      if (countInShelf === 2) return [-half * 0.52, half * 0.52];
+      return [-half, 0, half];
+    }
+
+    function createShelfDeck(deckIdx, mats) {
+      const group = new THREE.Group();
+      group.visible = false;
+
+      const slabMat = mats.alabasterShelfDeck.clone();
+      slabMat.clippingPlanes = worksClipPlanes;
+      track(slabMat);
+      const trimMat = mats.brushedChampagneGold.clone();
+      trimMat.transparent = true;
+      trimMat.opacity = 1.0;
+      trimMat.clippingPlanes = worksClipPlanes;
+      track(trimMat);
+      const coasterMat = mats.brushedChampagneGold.clone();
+      coasterMat.transparent = true;
+      coasterMat.opacity = 0.32;
+      coasterMat.clippingPlanes = worksClipPlanes;
+      track(coasterMat);
+
+      const initialW = 4.6;
+      const slabGeo = createCantileverShelfGeo(initialW, 0.86);
+      const slabMesh = new THREE.Mesh(slabGeo, slabMat);
+      slabMesh.renderOrder = -2;
+      group.add(slabMesh);
+
+      const trimGeo = createCantileverTrimGeo(initialW, 0.86);
+      const trimMesh = new THREE.Mesh(trimGeo, trimMat);
+      trimMesh.renderOrder = -1;
+      group.add(trimMesh);
+
+      const coasterGeo = track(new THREE.RingGeometry(0.24, 0.252, 44));
+      coasterGeo.rotateX(-Math.PI * 0.5);
+      const coasters = [];
+      for (let c = 0; c < ITEMS_PER_SHELF; c += 1) {
+        const cm = new THREE.Mesh(coasterGeo, coasterMat);
+        cm.position.set((c - 1) * 1.5, 0.002, 0);
+        cm.visible = false;
+        cm.renderOrder = -1;
+        group.add(cm);
+        coasters.push(cm);
+      }
+
+      worksShelfRoot.add(group);
+      return {
+        deckIdx,
+        group,
+        slabMesh,
+        trimMesh,
+        slabMat,
+        trimMat,
+        coasterMat,
+        coasters,
+        builtWidth: initialW,
+        shelfIdx: -1,
+      };
+    }
+
+    function rebuildShelfDeckWidth(deck, targetWidth) {
+      if (!deck || Math.abs(deck.builtWidth - targetWidth) < 0.03) return;
+      deck.builtWidth = targetWidth;
+
+      if (deck.slabMesh.geometry) deck.slabMesh.geometry.dispose();
+      deck.slabMesh.geometry = createCantileverShelfGeo(targetWidth, 0.86);
+
+      if (deck.trimMesh.geometry) deck.trimMesh.geometry.dispose();
+      deck.trimMesh.geometry = createCantileverTrimGeo(targetWidth, 0.86);
+    }
+
+    function createRoundedRectShape(width, depth, radius) {
+      const hw = width * 0.5;
+      const hd = depth * 0.5;
+      const r = Math.min(radius, hw * 0.45, hd * 0.45);
+      const s = new THREE.Shape();
+      s.moveTo(-hw + r, -hd);
+      s.lineTo(hw - r, -hd);
+      s.quadraticCurveTo(hw, -hd, hw, -hd + r);
+      s.lineTo(hw, hd - r);
+      s.quadraticCurveTo(hw, hd, hw - r, hd);
+      s.lineTo(-hw + r, hd);
+      s.quadraticCurveTo(-hw, hd, -hw, hd - r);
+      s.lineTo(-hw, -hd + r);
+      s.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+      return s;
+    }
+
+    function createRoundedRectHole(width, depth, radius) {
+      const hw = width * 0.5;
+      const hd = depth * 0.5;
+      const r = Math.min(radius, hw * 0.45, hd * 0.45);
+      const p = new THREE.Path();
+      p.moveTo(-hw + r, -hd);
+      p.lineTo(-hw + r, -hd);
+      p.quadraticCurveTo(-hw, -hd, -hw, -hd + r);
+      p.lineTo(-hw, hd - r);
+      p.quadraticCurveTo(-hw, hd, -hw + r, hd);
+      p.lineTo(hw - r, hd);
+      p.quadraticCurveTo(hw, hd, hw, hd - r);
+      p.lineTo(hw, -hd + r);
+      p.quadraticCurveTo(hw, -hd, hw - r, -hd);
+      p.closePath();
+      return p;
+    }
+
+    function createFloorCutoutGeos(slotW) {
+      const slotD = 0.88;
+      const rimPadX = 0.28;
+      const rimPadZ = 0.22;
+      const innerRadius = 0.14;
+      const outerRadius = 0.22;
+
+      const outerShape = createRoundedRectShape(slotW + rimPadX, slotD + rimPadZ, outerRadius);
+      outerShape.holes.push(createRoundedRectHole(slotW, slotD, innerRadius));
+      const rimGeo = new THREE.ExtrudeGeometry(outerShape, {
+        depth: 0.024,
+        bevelEnabled: true,
+        bevelThickness: 0.011,
+        bevelSize: 0.012,
+        bevelSegments: 3,
+        curveSegments: 16,
+      });
+      rimGeo.rotateX(-Math.PI * 0.5);
+      rimGeo.translate(0, -0.024, 0);
+
+      const cavityShape = createRoundedRectShape(slotW + 0.02, slotD + 0.02, innerRadius);
+      const cavityGeo = new THREE.ShapeGeometry(cavityShape, 16);
+      cavityGeo.rotateX(-Math.PI * 0.5);
+
+      const pts = createRoundedRectShape(slotW - 0.006, slotD - 0.006, innerRadius).getSpacedPoints(88)
+        .map((pt) => new THREE.Vector3(pt.x, 0.012, -pt.y));
+      // Remove duplicate closing point from getSpacedPoints before closed CatmullRomCurve3
+      if (pts.length > 2) pts.pop();
+      const goldTrimGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.2), 88, 0.0055, 8, true);
+
+      return { rimGeo, cavityGeo, goldTrimGeo, slotW, slotD };
+    }
+
+    function buildFloorCutoutAperture(mats) {
+      if (floorCutoutGroup || !worksShelfRoot || !THREE) return;
+
+      floorCutoutGroup = new THREE.Group();
+      floorCutoutGroup.position.set(0, FLOOR_CUTOUT_LOCAL_Y, 0);
+      floorCutoutGroup.visible = false;
+      worksShelfRoot.add(floorCutoutGroup);
+
+      const initialSlotW = 4.9;
+      const geos = createFloorCutoutGeos(initialSlotW);
+
+      const rimMat = mats.alabasterCutoutRim.clone();
+      track(rimMat);
+      const rimMesh = new THREE.Mesh(geos.rimGeo, rimMat);
+      rimMesh.renderOrder = -4;
+      floorCutoutGroup.add(rimMesh);
+
+      const cavityUniforms = {
+        uOpacity: { value: 1.0 },
+        uActivity: { value: 0.0 },
+        uHalfW: { value: geos.slotW * 0.5 },
+        uHalfD: { value: geos.slotD * 0.5 },
+      };
+      const cavityMat = track(new THREE.ShaderMaterial({
+        uniforms: cavityUniforms,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `
+          varying vec3 vLocal;
+          void main() {
+            vLocal = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uOpacity;
+          uniform float uActivity;
+          uniform float uHalfW;
+          uniform float uHalfD;
+          varying vec3 vLocal;
+          void main() {
+            vec2 np = vec2(abs(vLocal.x) / max(uHalfW, 0.1), abs(vLocal.z) / max(uHalfD, 0.1));
+            float edge = max(np.x, np.y);
+            float innerWall = smoothstep(0.54, 1.0, edge);
+            float zGrad = clamp((vLocal.z / max(uHalfD, 0.1)) * 0.5 + 0.5, 0.0, 1.0);
+            vec3 deepCavity = vec3(0.20, 0.185, 0.170);
+            vec3 backWallLit = vec3(0.68, 0.65, 0.60);
+            vec3 bevelShadow = mix(backWallLit, vec3(0.46, 0.43, 0.39), zGrad);
+            vec3 warmGlow = vec3(0.92, 0.78, 0.50) * (0.26 * uActivity);
+            vec3 col = mix(deepCavity, bevelShadow, innerWall * 0.78) + warmGlow * innerWall;
+            gl_FragColor = vec4(col, clamp(uOpacity * (0.90 - innerWall * 0.10), 0.0, 0.92));
+          }
+        `,
+      }));
+      const cavityMesh = new THREE.Mesh(geos.cavityGeo, cavityMat);
+      cavityMesh.position.y = -0.008;
+      cavityMesh.renderOrder = -5;
+      floorCutoutGroup.add(cavityMesh);
+
+      const goldTrimMat = mats.brushedGoldCutoutTrim.clone();
+      track(goldTrimMat);
+      const goldTrimMesh = new THREE.Mesh(geos.goldTrimGeo, goldTrimMat);
+      goldTrimMesh.renderOrder = -3;
+      floorCutoutGroup.add(goldTrimMesh);
+
+      floorApertureGlowUniforms = {
+        uTime: { value: 0 },
+        uActivity: { value: 0 },
+      };
+      shaderUniforms.push(floorApertureGlowUniforms);
+
+      const glowMat = track(new THREE.ShaderMaterial({
+        uniforms: floorApertureGlowUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uActivity;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float ax = exp(-pow(p.x * 1.35, 2.0));
+            float az = exp(-pow(p.y * 2.6, 2.0));
+            float pulse = 0.90 + 0.10 * sin(uTime * 1.4);
+            vec3 champagne = vec3(0.96, 0.82, 0.52);
+            vec3 ivory = vec3(1.0, 0.98, 0.94);
+            vec3 col = mix(champagne, ivory, az * 0.55);
+            float a = ax * az * 0.34 * pulse * uActivity;
+            if (a <= 0.002) discard;
+            gl_FragColor = vec4(col, clamp(a, 0.0, 0.45));
+          }
+        `,
+      }));
+      const plane = new THREE.Mesh(track(new THREE.PlaneGeometry(5.8, 1.5)), glowMat);
+      plane.rotation.x = -Math.PI * 0.5;
+      plane.position.set(0, 0.015, 0.04);
+      plane.visible = false;
+      plane.renderOrder = -3;
+      floorCutoutGroup.add(plane);
+      floorApertureGlowMesh = plane;
+
+      floorCutoutState = {
+        builtSlotW: initialSlotW,
+        rimMesh,
+        rimMat,
+        cavityMesh,
+        cavityMat,
+        cavityUniforms,
+        goldTrimMesh,
+        goldTrimMat,
+      };
+    }
+
+    function updateFloorCutoutWidth(slabWidth) {
+      if (!floorCutoutState) return;
+      const targetSlotW = slabWidth + 0.30;
+      if (Math.abs(floorCutoutState.builtSlotW - targetSlotW) < 0.03) return;
+      floorCutoutState.builtSlotW = targetSlotW;
+
+      const geos = createFloorCutoutGeos(targetSlotW);
+      if (floorCutoutState.rimMesh.geometry) floorCutoutState.rimMesh.geometry.dispose();
+      floorCutoutState.rimMesh.geometry = geos.rimGeo;
+
+      if (floorCutoutState.cavityMesh.geometry) floorCutoutState.cavityMesh.geometry.dispose();
+      floorCutoutState.cavityMesh.geometry = geos.cavityGeo;
+
+      if (floorCutoutState.goldTrimMesh.geometry) floorCutoutState.goldTrimMesh.geometry.dispose();
+      floorCutoutState.goldTrimMesh.geometry = geos.goldTrimGeo;
+
+      floorCutoutState.cavityUniforms.uHalfW.value = geos.slotW * 0.5;
+      floorCutoutState.cavityUniforms.uHalfD.value = geos.slotD * 0.5;
+
+      if (floorApertureGlowMesh) {
+        floorApertureGlowMesh.scale.set((targetSlotW + 0.6) / 5.8, 1, 1);
+      }
+    }
+
+    function buildPreviewPedestalCollar() {
+      if (previewPedestalGroup || !THREE) return;
+      previewPedestalGroup = new THREE.Group();
+      previewPedestalGroup.visible = false;
+      previewPedestalGroup.renderOrder = 1;
+
+      previewPedestalUniforms = {
+        uTime: { value: 0 },
+        uIntensity: { value: 0 },
+      };
+      shaderUniforms.push(previewPedestalUniforms);
+
+      const collarMat = track(new THREE.ShaderMaterial({
+        uniforms: previewPedestalUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uIntensity;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float rim = exp(-pow((r - 0.68) * 7.5, 2.0));
+            float inner = exp(-r * r * 3.8);
+            float pulse = 0.90 + 0.10 * sin(atan(p.y, p.x) * 4.0 + uTime * 0.9);
+            vec3 gold = vec3(0.95, 0.79, 0.44);
+            vec3 sapphire = vec3(0.42, 0.74, 1.00);
+            vec3 pearl = vec3(1.0, 0.98, 0.95);
+            vec3 col = mix(mix(gold, sapphire, 0.28), pearl, inner * 0.65);
+            float a = (rim * 0.45 + inner * 0.25) * pulse * uIntensity;
+            gl_FragColor = vec4(col, clamp(a, 0.0, 0.72));
+          }
+        `,
+      }));
+      const disc = new THREE.Mesh(track(new THREE.PlaneGeometry(1.75, 0.52)), collarMat);
+      previewPedestalGroup.add(disc);
+      scene.add(previewPedestalGroup);
+    }
+
+    function getSlotSharedGeos() {
+      if (sharedSlotGeos) return sharedSlotGeos;
+      sharedSlotGeos = {
+        shadowPlane: track(new THREE.PlaneGeometry(0.94, 0.58)),
+        causticPlane: track(new THREE.PlaneGeometry(0.96, 0.60)),
+        colliderCyl: track(new THREE.CylinderGeometry(0.56, 0.56, 1.24, 12)),
+      };
+      return sharedSlotGeos;
+    }
+
+    function createWorkSlot(slotIdx, mats) {
+      const sGeo = getSlotSharedGeos();
+
+      const contactShadowMat = mats.shelfContactShadow.clone();
+      contactShadowMat.clippingPlanes = worksClipPlanes;
+      track(contactShadowMat);
+      const contactShadow = new THREE.Mesh(sGeo.shadowPlane, contactShadowMat);
+      contactShadow.rotation.order = 'YXZ';
+      contactShadow.rotation.y = WORKS_WING_ANGLE_RAD;
+      contactShadow.rotation.x = -Math.PI * 0.5;
+      contactShadow.renderOrder = -1;
+      worksWingGroup.add(contactShadow);
+
+      const causticMat = createShelfCausticMat(slotIdx * 1.15);
+      const causticDisc = new THREE.Mesh(sGeo.causticPlane, causticMat);
+      causticDisc.rotation.order = 'YXZ';
+      causticDisc.rotation.y = WORKS_WING_ANGLE_RAD;
+      causticDisc.rotation.x = -Math.PI * 0.5;
+      causticDisc.renderOrder = 0;
+      worksWingGroup.add(causticDisc);
+
+      const root = new THREE.Group();
+      root.rotation.y = WORKS_WING_ANGLE_RAD;
+      worksWingGroup.add(root);
+
+      const tiltGroup = new THREE.Group();
+      root.add(tiltGroup);
+
+      const motifGroup = new THREE.Group();
+      tiltGroup.add(motifGroup);
+
+      const motifNodes = {};
+      MOTIF_KEYS.forEach((mKey) => {
+        const node = buildWorkSculpture(mKey, mats);
+        node.visible = false;
+        motifGroup.add(node);
+        motifNodes[mKey] = node;
+      });
+
+      const col = new THREE.Mesh(
+        sGeo.colliderCyl,
+        track(new THREE.MeshBasicMaterial({ visible: false }))
+      );
+      col.userData = { kind: 'work', station: 'works', workId: '', slotIdx };
+      scene.add(col);
+      colliders.push(col);
+
+      return {
+        slotIdx,
+        active: false,
+        entry: null,
+        activeMotif: 'aero-pde',
+        root,
+        tiltGroup,
+        motifGroup,
+        motifNodes,
+        contactShadow,
+        contactShadowMat,
+        causticDisc,
+        causticMat,
+        collider: col,
+        pos: new THREE.Vector3(),
+        shelfPos: new THREE.Vector3(),
+        labelAnchor: new THREE.Vector3(),
+        baseScale: 1.0,
+        depthFade: 1.0,
+        shelfIndex: 0,
+        slotInShelf: 0,
+        countInShelf: 3,
+        placardEl: null,
+        boundWorkId: null,
+      };
+    }
+
+    function createTerraceLabelElement() {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'work-terrace-label';
+
+      const title = document.createElement('span');
+      title.className = 'terrace-label-title';
+
+      const yr = document.createElement('span');
+      yr.className = 'terrace-label-year';
+
+      btn.append(title, yr);
+      btn.addEventListener('click', () => {
+        const wid = btn.dataset.workId;
+        if (wid && typeof onOpenWork === 'function') onOpenWork(wid, btn);
+      });
+      btn.addEventListener('mouseenter', () => {
+        const wid = btn.dataset.workId;
+        if (wid) hoveredKey = `work:${wid}`;
+      });
+      btn.addEventListener('mouseleave', () => {
+        const wid = btn.dataset.workId;
+        if (wid && hoveredKey === `work:${wid}`) hoveredKey = null;
+      });
+      return btn;
+    }
+
+    function bindSlotToEntry(slot, entry) {
+      slot.active = true;
+      slot.entry = entry;
+      const w = entry.work;
+      const motif = MOTIF_KEYS.includes(w.motif) ? w.motif : MOTIF_KEYS[entry.index % MOTIF_KEYS.length];
+      if (slot.activeMotif !== motif || !slot.motifNodes[motif].visible) {
+        MOTIF_KEYS.forEach((k) => {
+          if (slot.motifNodes[k]) slot.motifNodes[k].visible = k === motif;
+        });
+        slot.activeMotif = motif;
+      }
+
+      slot.collider.userData.workId = w.id;
+      slot.root.visible = true;
+      slot.contactShadow.visible = true;
+      slot.causticDisc.visible = true;
+
+      if (slot.placardEl && slot.boundWorkId !== w.id) {
+        slot.boundWorkId = w.id;
+        const el = slot.placardEl;
+        el.dataset.workId = w.id;
+        el.setAttribute('aria-label', `Open preview for ${w.title}`);
+        const titleEl = el.querySelector('.terrace-label-title');
+        const yrEl = el.querySelector('.terrace-label-year');
+        if (titleEl) titleEl.textContent = w.title || '';
+        if (yrEl) yrEl.textContent = formatYearOnly(w.year, w.date);
+      }
+    }
+
+    function clearSlot(slot) {
+      slot.active = false;
+      slot.entry = null;
+      slot.root.visible = false;
+      slot.contactShadow.visible = false;
+      slot.causticDisc.visible = false;
+      slot.collider.userData.workId = '';
+      if (slot.placardEl) {
+        slot.placardEl.style.opacity = '0';
+        slot.placardEl.style.pointerEvents = 'none';
+        slot.placardEl.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    function ensureWorkPool(mats) {
+      if (!worksWingGroup) return;
+      const needed = Math.min(Math.max(workEntries.length, ITEMS_PER_SHELF), MAX_POOL_SIZE);
+      while (workSlots.length < needed) {
+        const slot = createWorkSlot(workSlots.length, mats);
+        if (placardsContainer) {
+          slot.placardEl = createTerraceLabelElement();
+          placardsContainer.appendChild(slot.placardEl);
+        }
+        workSlots.push(slot);
+      }
+      for (let i = needed; i < workSlots.length; i += 1) {
+        clearSlot(workSlots[i]);
+      }
     }
 
     function buildWorksWing(mats) {
@@ -1435,6 +2823,18 @@
       const wingGroup = new THREE.Group();
       worksWingGroup = wingGroup;
       scene.add(wingGroup);
+
+      worksShelfRoot = new THREE.Group();
+      worksShelfRoot.position.copy(wingPoint(4.25, -1.41));
+      worksShelfRoot.rotation.y = WORKS_WING_ANGLE_RAD;
+      worksShelfRoot.updateMatrixWorld(true);
+      scene.add(worksShelfRoot);
+
+      shelfDecks = [];
+      for (let d = 0; d < MAX_SHELF_DECKS; d += 1) {
+        shelfDecks.push(createShelfDeck(d, mats));
+      }
+      buildFloorCutoutAperture(mats);
 
       if (!workPreviewState.auraMesh) {
         const auraMesh = new THREE.Mesh(
@@ -1446,86 +2846,9 @@
         scene.add(auraMesh);
         workPreviewState.auraMesh = auraMesh;
       }
+      buildPreviewPedestalCollar();
 
-      // Calibrated along the angled left architectural wing in Intellectual_space_backdrop.png
-      const specs = [
-        { u: 0.148, vShelf: 0.641 },
-        { u: 0.201, vShelf: 0.633 },
-        { u: 0.255, vShelf: 0.625 },
-        { u: 0.308, vShelf: 0.617 },
-      ];
-
-      const items = worksData.slice(0, 4);
-      items.forEach((work, idx) => {
-        const sp = specs[idx] || specs[specs.length - 1];
-        const wallPt = intersectOverviewRayWithWing(sp.u, sp.vShelf);
-        const shelfPos = wallPt.clone().add(new THREE.Vector3(WING_NX * 0.34, 0, WING_NZ * 0.34));
-        const floatPos = wallPt.clone().add(new THREE.Vector3(WING_NX * 0.54, 0.62, WING_NZ * 0.54));
-        const labelPos = wallPt.clone().add(new THREE.Vector3(WING_NX * 0.54, -0.16, WING_NZ * 0.54));
-
-        // Luminous iridescent caustic disc resting flat on the angled cantilevered shelf
-        const causticDisc = new THREE.Mesh(
-          track(new THREE.PlaneGeometry(1.08, 0.72)),
-          createCausticDiscMat(idx * 1.25, 'iridescent')
-        );
-        causticDisc.rotation.order = 'YXZ';
-        causticDisc.rotation.y = WORKS_WING_ANGLE_RAD;
-        causticDisc.rotation.x = -1.18;
-        causticDisc.position.copy(shelfPos);
-        causticDisc.position.y += 0.02;
-        wingGroup.add(causticDisc);
-
-        const ringMat = track(new THREE.MeshBasicMaterial({
-          color: 0xDFB460,
-          transparent: true,
-          opacity: 0.18,
-          side: THREE.DoubleSide,
-        }));
-        const ringMesh = new THREE.Mesh(track(new THREE.RingGeometry(0.40, 0.46, 36)), ringMat);
-        ringMesh.rotation.order = 'YXZ';
-        ringMesh.rotation.y = WORKS_WING_ANGLE_RAD;
-        ringMesh.rotation.x = -1.18;
-        ringMesh.position.copy(shelfPos);
-        ringMesh.position.y += 0.03;
-        ringMesh.scale.set(1.0, 0.78, 1.0);
-        wingGroup.add(ringMesh);
-
-        // Floating iridescent liquid-glass sculpture facing perpendicular out from the left wing
-        const root = new THREE.Group();
-        root.position.copy(floatPos);
-        root.rotation.y = WORKS_WING_ANGLE_RAD;
-        wingGroup.add(root);
-
-        const holo = buildUnifiedWorkSculpture(work.motif || 'aero-pde', mats);
-        root.add(holo);
-
-        const col = new THREE.Mesh(
-          track(new THREE.CylinderGeometry(0.56, 0.56, 1.45, 10)),
-          track(new THREE.MeshBasicMaterial({ visible: false }))
-        );
-        col.position.copy(floatPos);
-        col.userData = { kind: 'work', station: 'works', workId: work.id };
-        scene.add(col);
-        colliders.push(col);
-
-        workStations.push({
-          work,
-          index: idx,
-          visible: true,
-          pos: floatPos.clone(),
-          shelfPos: shelfPos.clone(),
-          root,
-          causticDisc,
-          ringMesh,
-          ringMat,
-          collider: col,
-          baseScale: 1.0,
-          animTargets: [{ node: holo, baseY: 0, spinSpeed: 0.34, bobAmp: 0.042 }],
-          labelAnchor: labelPos,
-          placardEl: null,
-          hoverEnergy: 0,
-        });
-      });
+      ensureWorkPool(mats);
 
       const anchorPt = intersectOverviewRayWithWing(0.232, 0.475);
       stationAnchors.works = anchorPt.add(new THREE.Vector3(WING_NX * 0.54, 0, WING_NZ * 0.54));
@@ -2010,7 +3333,7 @@
     }
 
     function updateShelfLayout() {
-      if (!THREE || (workStations.length === 0 && contactStations.length === 0)) return;
+      if (!THREE || (workEntries.length === 0 && contactStations.length === 0)) return;
       const mobile = isMobile();
       const aspect = viewW / Math.max(viewH, 1);
       const fov = getBaseFov();
@@ -2018,45 +3341,88 @@
       const visibleSpanU = Math.max(vis.uVisMax - vis.uVisMin, 0.35);
       const edgePadU = mobile ? 0.045 : Math.max(0.052, (76 / Math.max(viewW, 1)) * visibleSpanU);
 
-      // Left cantilevered shelf: fit all 4 Works sculptures cleanly along the 70-degree angled wing
-      const uLeftStart = mobile ? 0.155 : clamp(Math.max(0.148, vis.uVisMin + edgePadU), 0.148, 0.215);
-      const uLeftEnd = 0.312;
-      const leftScale = mobile ? 1.0 : clamp((uLeftEnd - uLeftStart) / 0.160, 0.74, 1.0);
-      const nWorks = workStations.length;
+      shelfState.maxShelf = computeMaxShelf(workEntries.length);
+      shelfState.current = clamp(shelfState.current, 0, shelfState.maxShelf);
+      shelfState.target = clamp(shelfState.target, 0, shelfState.maxShelf);
 
-      workStations.forEach((ws, idx) => {
-        const frac = nWorks > 1 ? idx / (nWorks - 1) : 0.5;
-        const u = uLeftStart + (uLeftEnd - uLeftStart) * frac;
-        const vShelf = 0.642 - (u - 0.142) * 0.1506;
+      // Left cantilevered shelf geometry (matching intellectual-space-backdrop.png)
+      const uLeftStart = mobile ? 0.168 : clamp(Math.max(0.162, vis.uVisMin + edgePadU), 0.162, 0.210);
+      const uLeftEnd = mobile ? 0.292 : 0.294;
+      const leftScale = mobile ? 0.66 : clamp((uLeftEnd - uLeftStart) / 0.132, 0.80, 1.0);
 
-        const wallPt = intersectOverviewRayWithWing(u, vShelf);
-        const shelfPos = wallPt.clone().add(new THREE.Vector3(WING_NX * 0.34, 0, WING_NZ * 0.34));
-        const floatPos = wallPt.clone().add(new THREE.Vector3(WING_NX * 0.54, 0.62, WING_NZ * 0.54));
-        const labelPos = wallPt.clone().add(new THREE.Vector3(WING_NX * 0.54, -0.16, WING_NZ * 0.54));
+      const vShelfLeft = 0.642 - (uLeftStart - 0.142) * 0.1506;
+      const vShelfRight = 0.642 - (uLeftEnd - 0.142) * 0.1506;
+      const pLeft = intersectOverviewRayWithWing(uLeftStart, vShelfLeft)
+        .add(new THREE.Vector3(WING_NX * SHELF_WALL_OFFSET, 0, WING_NZ * SHELF_WALL_OFFSET));
+      const pRight = intersectOverviewRayWithWing(uLeftEnd, vShelfRight)
+        .add(new THREE.Vector3(WING_NX * SHELF_WALL_OFFSET, 0, WING_NZ * SHELF_WALL_OFFSET));
 
-        ws.pos.copy(floatPos);
-        ws.shelfPos.copy(shelfPos);
-        ws.labelAnchor.copy(labelPos);
-        ws.baseScale = leftScale;
+      const sLeft = (WORKS_HINGE_X - pLeft.x) * WING_TX + (Z_BACK - pLeft.z) * WING_TZ;
+      const sRight = (WORKS_HINGE_X - pRight.x) * WING_TX + (Z_BACK - pRight.z) * WING_TZ;
+      const sMid = (sLeft + sRight) * 0.5;
+      const midY = (pLeft.y + pRight.y) * 0.5;
 
-        ws.root.position.copy(floatPos);
-        ws.root.rotation.y = WORKS_WING_ANGLE_RAD;
-        ws.root.scale.setScalar(leftScale);
+      const desktopHalfSpan = Math.max(1.38, Math.abs(sLeft - sRight) * 0.5);
+      const halfSpanX = mobile ? 0.78 : desktopHalfSpan;
+      const spanX = halfSpanX * 2;
 
-        if (ws.causticDisc) {
-          ws.causticDisc.position.copy(shelfPos);
-          ws.causticDisc.position.y += 0.02;
-          ws.causticDisc.scale.setScalar(leftScale);
+      if (!shelfFrame.centerWorld) shelfFrame.centerWorld = new THREE.Vector3();
+      shelfFrame.centerWorld.copy(wingPoint(sMid, midY)).add(new THREE.Vector3(WING_NX * SHELF_WALL_OFFSET, 0, WING_NZ * SHELF_WALL_OFFSET));
+      shelfFrame.centerS = sMid;
+      shelfFrame.halfSpanX = halfSpanX;
+      shelfFrame.spanX = spanX;
+      shelfFrame.leftScale = leftScale;
+      shelfFrame.uStart = uLeftStart;
+      shelfFrame.uEnd = uLeftEnd;
+      shelfFrame.mobile = mobile;
+
+      if (worksShelfRoot) {
+        worksShelfRoot.position.copy(shelfFrame.centerWorld);
+        worksShelfRoot.rotation.y = WORKS_WING_ANGLE_RAD;
+        worksShelfRoot.updateMatrixWorld(true);
+        const slabWidth = mobile ? spanX + 0.72 : spanX + 1.22;
+        shelfDecks.forEach((deck) => rebuildShelfDeckWidth(deck, slabWidth));
+        updateFloorCutoutWidth(slabWidth);
+
+        floorWorldY = worksShelfRoot.position.y + FLOOR_CUTOUT_LOCAL_Y;
+        upperWorldY = worksShelfRoot.position.y + UPPER_ARCH_LOCAL_Y;
+        if (floorClipPlane) floorClipPlane.set(new THREE.Vector3(0, 1, 0), -floorWorldY);
+        if (upperArchClipPlane) upperArchClipPlane.set(new THREE.Vector3(0, -1, 0), upperWorldY);
+        workSlots.forEach((slot) => {
+          if (slot.causticMat && slot.causticMat.uniforms) {
+            slot.causticMat.uniforms.uFloorY.value = floorWorldY;
+            slot.causticMat.uniforms.uUpperY.value = upperWorldY;
+          }
+        });
+      }
+
+      // Overview positions for the first 3 chronological works (flush with Shelf 1 at rest)
+      const overviewCount = Math.min(ITEMS_PER_SHELF, workEntries.length);
+      const overviewOffsets = getShelfSlotOffsetsX(overviewCount);
+      for (let i = 0; i < overviewCount; i += 1) {
+        const entry = workEntries[i];
+        if (!(entry.overviewShelfPos instanceof THREE.Vector3)) {
+          entry.overviewShelfPos = new THREE.Vector3();
         }
-        if (ws.ringMesh) {
-          ws.ringMesh.position.copy(shelfPos);
-          ws.ringMesh.position.y += 0.03;
-          ws.ringMesh.scale.set(leftScale, 0.78 * leftScale, 1.0);
+        if (!(entry.overviewFloatPos instanceof THREE.Vector3)) {
+          entry.overviewFloatPos = new THREE.Vector3();
         }
-        if (ws.collider) {
-          ws.collider.position.copy(floatPos);
+        const localX = overviewOffsets[i] !== undefined ? overviewOffsets[i] : 0;
+        if (worksShelfRoot) {
+          entry.overviewShelfPos.set(localX, 0.008, 0);
+          worksShelfRoot.localToWorld(entry.overviewShelfPos);
+          entry.overviewFloatPos.set(localX, SCULPTURE_REST_Y * leftScale + 0.01, 0);
+          worksShelfRoot.localToWorld(entry.overviewFloatPos);
+        } else {
+          const frac = overviewCount > 1 ? i / (overviewCount - 1) : 0.5;
+          const u = uLeftStart + (uLeftEnd - uLeftStart) * frac;
+          const vShelf = 0.642 - (u - 0.142) * 0.1506;
+          const wallPt = intersectOverviewRayWithWing(u, vShelf);
+          entry.overviewShelfPos.copy(wallPt).add(new THREE.Vector3(WING_NX * SHELF_WALL_OFFSET, 0.008, WING_NZ * SHELF_WALL_OFFSET));
+          entry.overviewFloatPos.copy(wallPt).add(new THREE.Vector3(WING_NX * SHELF_WALL_OFFSET, SCULPTURE_REST_Y * leftScale + 0.01, WING_NZ * SHELF_WALL_OFFSET));
         }
-      });
+        entry.overviewScale = leftScale;
+      }
 
       if (stationAnchors.works) {
         const midPt = intersectOverviewRayWithWing((uLeftStart + uLeftEnd) * 0.5, 0.475);
@@ -2110,6 +3476,7 @@
       if (stationAnchors.contact) {
         stationAnchors.contact.copy(placeOnLandmarkRay((uRightStart + uRightEnd) * 0.5, 0.468, 0.98));
       }
+      syncVirtualizedWorkSlots();
     }
     function clampCameraToBackdrop(pos, target, fovDeg, aspect, margin = 0.975) {
       const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
@@ -2188,42 +3555,30 @@
       let target;
 
       if (station === 'works') {
-        if (mobile && workStations.length > 0) {
-          const item = workStations[clamp(mobileWorkIndex, 0, workStations.length - 1)] || workStations[0];
-          const wp = item.pos;
-          pos = new THREE.Vector3(
-            wp.x + WING_NX * 3.85,
-            wp.y + 0.12,
-            wp.z + WING_NZ * 3.85
-          );
-          target = new THREE.Vector3(wp.x, wp.y - 0.28, wp.z);
-        } else {
-          const center = new THREE.Vector3(-4.95, -0.96, -8.10);
-          let minS = Infinity;
-          let maxS = -Infinity;
-          if (workStations.length > 0) {
-            center.set(0, 0, 0);
-            workStations.forEach((ws) => {
-              center.add(ws.pos);
-              const sVal = (WORKS_HINGE_X - ws.pos.x) * WING_TX + (Z_BACK - ws.pos.z) * WING_TZ;
-              minS = Math.min(minS, sVal);
-              maxS = Math.max(maxS, sVal);
-            });
-            center.divideScalar(workStations.length);
-          } else {
-            minS = 1.4;
-            maxS = 5.8;
-          }
-          const centerS = (minS + maxS) * 0.5;
-          const spanS = Math.max(2.4, maxS - minS);
-          let worksDist = clamp((spanS + 2.35) / (2 * tanHalfFov * Math.max(aspect, 0.85)) + 0.55, 5.2, 6.9);
-          const maxDistForLeftEdge = Math.max(4.4, (9.10 - centerS) / Math.max(tanHalfFov * aspect, 0.2));
-          worksDist = Math.min(worksDist, maxDistForLeftEdge);
+        const center = shelfFrame.centerWorld
+          ? shelfFrame.centerWorld
+          : wingPoint(4.25, -1.41).add(new THREE.Vector3(WING_NX * SHELF_WALL_OFFSET, 0, WING_NZ * SHELF_WALL_OFFSET));
+        const centerS = shelfFrame.centerS || 4.25;
+        const spanX = shelfFrame.spanX || (mobile ? 1.56 : 3.56);
 
-          target = new THREE.Vector3(center.x, center.y - 0.18, center.z);
+        if (mobile) {
+          let worksDist = clamp((spanX + 1.05) / (2 * tanHalfFov * Math.max(aspect, 0.36)) + 0.35, 5.4, 6.7);
+          const maxWingDist = Math.max(4.4, (Math.min(centerS, 10.1 - centerS)) / Math.max(tanHalfFov * aspect, 0.18));
+          worksDist = Math.min(worksDist, maxWingDist);
+          target = new THREE.Vector3(center.x, center.y + 0.42, center.z);
           pos = new THREE.Vector3(
             center.x + WING_NX * worksDist,
-            center.y + 0.08,
+            center.y + 0.68,
+            center.z + WING_NZ * worksDist
+          );
+        } else {
+          let worksDist = clamp((spanX + 2.55) / (2 * tanHalfFov * Math.max(aspect, 0.85)) + 0.50, 5.4, 6.4);
+          const maxDistForWing = Math.max(4.4, Math.min(9.10 - centerS, centerS - 0.15) / Math.max(tanHalfFov * aspect, 0.2));
+          worksDist = Math.min(worksDist, maxDistForWing);
+          target = new THREE.Vector3(center.x, center.y + 0.46, center.z);
+          pos = new THREE.Vector3(
+            center.x + WING_NX * worksDist,
+            center.y + 0.72,
             center.z + WING_NZ * worksDist
           );
         }
@@ -2327,6 +3682,16 @@
         }
       }
 
+      if (valid === 'works') {
+        if (instant || isReduced()) worksViewWeight = 1;
+      } else {
+        if (valid === 'overview') {
+          shelfState.target = 0;
+          if (instant || isReduced()) shelfState.current = 0;
+        }
+        if (instant || isReduced()) worksViewWeight = 0;
+      }
+
       if (initialized) {
         const preset = getCameraPreset(valid);
         if (instant || isReduced()) {
@@ -2410,17 +3775,60 @@
     }
 
     function syncHudState() {
-      updateMobileStepperUI();
+      updateYearMarkerUI();
     }
 
-    function updateMobileStepperUI() {
-      if (!mobileCounterEl) return;
-      if (workStations.length === 0) {
-        mobileCounterEl.textContent = '0 / 0';
+    function updateYearMarkerUI() {
+      const total = workEntries.length;
+      if (total === 0) {
+        activeYearDisplay = '';
+        activeShelfStepText = '0 / 0';
+        if (yearValueEl) yearValueEl.textContent = '';
+        if (shelfStepEl) shelfStepEl.textContent = activeShelfStepText;
+        if (depthFillEl) depthFillEl.style.transform = 'scaleX(0)';
+        if (prevBtnEl) prevBtnEl.disabled = true;
+        if (nextBtnEl) nextBtnEl.disabled = true;
+        if (mobileCounterEl) mobileCounterEl.textContent = activeShelfStepText;
         return;
       }
-      mobileWorkIndex = clamp(mobileWorkIndex, 0, workStations.length - 1);
-      mobileCounterEl.textContent = `${mobileWorkIndex + 1} / ${workStations.length}`;
+
+      const totalShelves = getShelfCount(total);
+      const activeShelf = clamp(Math.round(shelfState.current), 0, totalShelves - 1);
+      const itemIndices = getShelfItemIndices(activeShelf, total);
+      const years = [];
+      itemIndices.forEach((idx) => {
+        const y = formatYearOnly(workEntries[idx].work.year, workEntries[idx].work.date);
+        if (y && !years.includes(y)) years.push(y);
+      });
+
+      let labelText = '2026';
+      if (years.length === 1) {
+        labelText = years[0];
+      } else if (years.length > 1) {
+        labelText = `${years[0]} – ${years[years.length - 1]}`;
+      }
+
+      const stepText = `${activeShelf + 1} / ${totalShelves}`;
+      activeYearDisplay = labelText;
+      activeShelfStepText = stepText;
+
+      if (yearValueEl && yearValueEl.textContent !== labelText) {
+        yearValueEl.textContent = labelText;
+      }
+      if (shelfStepEl && shelfStepEl.textContent !== stepText) {
+        shelfStepEl.textContent = stepText;
+      }
+      if (depthFillEl) {
+        const pct = totalShelves > 1
+          ? clamp01((shelfState.current + 1) / totalShelves)
+          : 1;
+        depthFillEl.style.transform = `scaleX(${Math.max(0.08, pct).toFixed(3)})`;
+      }
+      if (prevBtnEl) prevBtnEl.disabled = shelfState.target <= 0.05;
+      if (nextBtnEl) nextBtnEl.disabled = shelfState.target >= shelfState.maxShelf - 0.05;
+      if (mobileCounterEl) {
+        mobileCounterEl.textContent = stepText;
+      }
     }
 
     /* ----------------------------------------------------------------------
@@ -2480,41 +3888,70 @@
         btn.classList.toggle('is-hovered', hoveredKey === `station:${stKey}`);
       });
 
-      // Works projected placards (dissolve cleanly in sync with Tier 1 Preview)
-      const placardFade = clamp01(1 - workPreviewState.progress * 2.2);
-      const showWorks = currentStation === 'works' && active && !modalPaused && placardFade > 0.01;
-      const placardsInteractive = showWorks && !workPreviewState.targetOpen && workPreviewState.progress < 0.05;
-      workStations.forEach((ws, idx) => {
-        const el = ws.placardEl;
+      // Works projected shelf labels (decluttered Title + Year aligned below each shelf slot)
+      const labelFade = clamp01(1 - workPreviewState.progress * 2.4);
+      const showWorks = currentStation === 'works' && active && !modalPaused && labelFade > 0.01 && worksViewWeight > 0.45;
+      const labelsInteractive = showWorks && !workPreviewState.targetOpen && workPreviewState.progress < 0.05;
+      const labelBlend = showWorks ? clamp01((worksViewWeight - 0.45) / 0.35) : 0;
+
+      workSlots.forEach((slot) => {
+        const el = slot.placardEl;
         if (!el) return;
-        const isCurrentMobile = !mobile || idx === mobileWorkIndex;
-        if (!showWorks || !isCurrentMobile) {
+        if (!showWorks || !slot.active || !slot.entry) {
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
           el.setAttribute('aria-hidden', 'true');
           return;
         }
-        const pt = projectToScreen(ws.labelAnchor, tmp);
+
+        const pt = projectToScreen(slot.labelAnchor, tmp);
         if (!pt.inFront) {
           el.style.opacity = '0';
           el.style.pointerEvents = 'none';
+          el.setAttribute('aria-hidden', 'true');
           return;
         }
-        const padX = mobile
-          ? viewW * 0.5
-          : clamp(pt.x, 120, viewW - 120);
-        const padY = mobile
-          ? clamp(pt.y + 16, viewH * 0.50, viewH - 220)
-          : clamp(pt.y + 12, 200, viewH - 138);
-        el.style.opacity = placardFade.toFixed(3);
-        el.style.pointerEvents = placardsInteractive ? 'auto' : 'none';
-        if (placardsInteractive) {
+
+        const rawY = pt.y + (mobile ? 8 : 10);
+        const hudClearTop = clamp01((rawY - 72) / 40);
+        const hudClearBot = clamp01(((viewH - 64) - rawY) / 40);
+        const slotAlpha = slot.labelAlpha !== undefined ? slot.labelAlpha : slot.depthFade;
+        const finalOp = labelFade * labelBlend * slotAlpha * hudClearTop * hudClearBot;
+        if (finalOp <= 0.02) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          el.setAttribute('aria-hidden', 'true');
+          return;
+        }
+
+        el.classList.toggle('work-terrace-label--single', slot.countInShelf === 1);
+        el.classList.toggle('work-terrace-label--pair', slot.countInShelf === 2);
+
+        let padX;
+        if (mobile) {
+          if (slot.countInShelf === 1) {
+            padX = viewW * 0.5;
+          } else if (slot.countInShelf === 2) {
+            padX = viewW * (slot.slotInShelf === 0 ? 0.27 : 0.73);
+          } else {
+            const cols = [0.175, 0.50, 0.825];
+            padX = viewW * (cols[slot.slotInShelf] || 0.5);
+          }
+        } else {
+          padX = clamp(pt.x, 128, viewW - 128);
+        }
+        const padY = rawY;
+
+        const riseScale = 0.94 + 0.06 * slotAlpha;
+        el.style.opacity = finalOp.toFixed(3);
+        el.style.pointerEvents = labelsInteractive ? 'auto' : 'none';
+        if (labelsInteractive) {
           el.removeAttribute('aria-hidden');
         } else {
           el.setAttribute('aria-hidden', 'true');
         }
-        el.style.transform = `translate3d(${padX.toFixed(1)}px, ${padY.toFixed(1)}px, 0) translate(-50%, 0)`;
-        el.classList.toggle('is-hovered', hoveredKey === `work:${ws.work.id}`);
+        el.style.transform = `translate3d(${padX.toFixed(1)}px, ${padY.toFixed(1)}px, 0) translate(-50%, 0) scale(${riseScale.toFixed(3)})`;
+        el.classList.toggle('is-hovered', hoveredKey === `work:${slot.entry.work.id}`);
       });
 
       // Contact floating emblem labels
@@ -2561,54 +3998,13 @@
 
     function buildProjectedDomItems() {
       if (placardsContainer) {
-        const nodes = workStations.map((ws) => {
-          const w = ws.work;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          const isAwardWork = Boolean(w.award || (w.sublabel && /1st\s*place|winner/i.test(w.sublabel)));
-          const isPreviewOnly = Boolean(
-            w.previewOnly === true ||
-            w.hasFullArticle === false ||
-            ((!w.articleDataUrl || !String(w.articleDataUrl).trim()) && (!Array.isArray(w.body) || w.body.length === 0))
-          );
-          btn.className = isAwardWork ? 'work-spatial-placard work-spatial-placard--award' : 'work-spatial-placard';
-          btn.dataset.workId = w.id;
-          btn.setAttribute(
-            'aria-label',
-            isPreviewOnly ? `Open preview for ${w.title}` : `Open editorial folio for ${w.title}`
-          );
-
-          const meta = document.createElement('div');
-          meta.className = 'placard-meta';
-          const cat = document.createElement('span');
-          cat.className = 'placard-cat';
-          cat.textContent = (w.placardLabel && String(w.placardLabel).trim())
-            || (w.sublabel ? `${w.category} · ${w.sublabel}` : (w.category || 'Technical Work'));
-          const yr = document.createElement('span');
-          yr.className = 'placard-year';
-          yr.textContent = formatYearOnly(w.year, w.date);
-          meta.append(cat, yr);
-
-          const title = document.createElement('h3');
-          title.className = 'placard-title';
-          title.textContent = w.title || '';
-
-          const cta = document.createElement('span');
-          cta.className = 'placard-cta';
-          cta.textContent = 'Preview →';
-
-          btn.append(meta, title, cta);
-          btn.addEventListener('click', () => {
-            if (typeof onOpenWork === 'function') onOpenWork(w.id, btn);
-          });
-          btn.addEventListener('mouseenter', () => { hoveredKey = `work:${w.id}`; });
-          btn.addEventListener('mouseleave', () => {
-            if (hoveredKey === `work:${w.id}`) hoveredKey = null;
-          });
-          ws.placardEl = btn;
-          return btn;
+        placardsContainer.replaceChildren();
+        workSlots.forEach((slot) => {
+          if (!slot.placardEl) {
+            slot.placardEl = createTerraceLabelElement();
+          }
+          placardsContainer.appendChild(slot.placardEl);
         });
-        placardsContainer.replaceChildren(...nodes);
       }
 
       if (contactLabelsContainer) {
@@ -2660,9 +4056,14 @@
           renderer.toneMappingExposure = 1.08;
           renderer.outputColorSpace = THREE.SRGBColorSpace;
           renderer.shadowMap.enabled = false;
+          renderer.localClippingEnabled = true;
           if ('transmissionResolutionScale' in renderer) {
             renderer.transmissionResolutionScale = 0.5;
           }
+
+          floorClipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -floorWorldY);
+          upperArchClipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), upperWorldY);
+          worksClipPlanes = [floorClipPlane, upperArchClipPlane];
 
           scene = new THREE.Scene();
           scene.background = new THREE.Color(0xF4EFE5);
@@ -2692,9 +4093,7 @@
           sceneMats = mats;
           buildSanctuaryBackdrop();
           buildAboutDais(mats);
-          if (worksData.length > 0) {
-            buildWorksWing(mats);
-          }
+          buildWorksWing(mats);
           buildContactWing(mats);
           updateShelfLayout();
           buildProjectedDomItems();
@@ -2822,52 +4221,336 @@
       }
     }
 
-    const tmpWorkVec = { fwd: null, right: null, up: null };
-    function resetWorkStationRest(ws) {
-      if (!ws) return;
-      ws.root.position.copy(ws.pos);
-      ws.root.rotation.set(0, WORKS_WING_ANGLE_RAD, 0);
-      ws.root.scale.setScalar(ws.baseScale || 1.0);
+    const tmpWorkVec = { fwd: null, right: null, up: null, tFloor: null, tFloat: null, tLabel: null, toCam: null };
+    function resetSlotRest(slot) {
+      if (!slot) return;
+      slot.root.position.copy(slot.pos);
+      slot.root.rotation.set(0, WORKS_WING_ANGLE_RAD, 0);
+      if (slot.tiltGroup) {
+        slot.tiltGroup.rotation.set(0, 0, 0);
+      }
+      const visScale = slot.baseScale * (slot.depthFade < 0.08 ? clamp01(slot.depthFade / 0.08) : 1);
+      slot.root.scale.setScalar(Math.max(0.001, visScale));
     }
 
     function findWorkIndex(workIdOrSlug) {
       if (!workIdOrSlug) return -1;
-      if (workStations.length > 0) {
-        return workStations.findIndex(
-          (w) => w.work && (w.work.id === workIdOrSlug || w.work.slug === workIdOrSlug)
-        );
+      return workEntries.findIndex(
+        (e) => e.work && (e.work.id === workIdOrSlug || e.work.slug === workIdOrSlug)
+      );
+    }
+
+    function findSlotByWorkId(workIdOrSlug) {
+      if (!workIdOrSlug) return null;
+      return workSlots.find(
+        (s) => s.active && s.entry && (s.entry.work.id === workIdOrSlug || s.entry.work.slug === workIdOrSlug)
+      ) || null;
+    }
+
+    function goToShelf(shelfIdx, instant = false) {
+      shelfState.maxShelf = computeMaxShelf(workEntries.length);
+      shelfState.target = clamp(Math.round(shelfIdx), 0, shelfState.maxShelf);
+      shelfState.freeScrolling = false;
+      if (instant || isReduced()) {
+        shelfState.current = shelfState.target;
+        shelfState.velocity = 0;
+        syncVirtualizedWorkSlots();
+        updateYearMarkerUI();
+        if (initialized && active && !suspended) {
+          renderOneFrame();
+        }
+      } else {
+        syncLoop();
       }
-      return worksData.findIndex((w) => w && (w.id === workIdOrSlug || w.slug === workIdOrSlug));
     }
 
     function focusWorkById(workIdOrSlug) {
       const idx = findWorkIndex(workIdOrSlug);
       if (idx >= 0) {
         mobileWorkIndex = idx;
-        updateMobileStepperUI();
+        shelfState.maxShelf = computeMaxShelf(workEntries.length);
+        const targetShelf = clamp(Math.floor(idx / ITEMS_PER_SHELF), 0, shelfState.maxShelf);
+        shelfState.current = targetShelf;
+        shelfState.target = targetShelf;
+        shelfState.velocity = 0;
+        syncVirtualizedWorkSlots();
+        updateYearMarkerUI();
       }
       return idx;
     }
 
+    function syncVirtualizedWorkSlots() {
+      if (!THREE || !worksWingGroup || workSlots.length === 0) return;
+      if (workEntries.length === 0) {
+        workSlots.forEach(clearSlot);
+        shelfDecks.forEach((d) => { d.group.visible = false; });
+        if (floorCutoutGroup) floorCutoutGroup.visible = false;
+        if (floorApertureGlowMesh) floorApertureGlowMesh.visible = false;
+        return;
+      }
+
+      if (!tmpWorkVec.tFloor) {
+        tmpWorkVec.tFloor = new THREE.Vector3();
+        tmpWorkVec.tFloat = new THREE.Vector3();
+        tmpWorkVec.tLabel = new THREE.Vector3();
+        tmpWorkVec.toCam = new THREE.Vector3();
+      }
+
+      const total = workEntries.length;
+      const totalShelves = getShelfCount(total);
+      shelfState.maxShelf = Math.max(0, totalShelves - 1);
+      const shelfPos = clamp(shelfState.current, 0, shelfState.maxShelf);
+
+      if (worksShelfRoot) {
+        worksShelfRoot.updateMatrixWorld(true);
+      }
+
+      const baseShelf = Math.floor(shelfPos);
+      const visibleShelfSet = [];
+      if (worksViewWeight <= 0.01) {
+        visibleShelfSet.push(0);
+      } else {
+        for (let offset = -1; offset <= 2; offset += 1) {
+          const sIdx = baseShelf + offset;
+          if (sIdx >= 0 && sIdx <= shelfState.maxShelf) {
+            visibleShelfSet.push(sIdx);
+          }
+        }
+      }
+
+      // Unified upward vertical conveyor kinematics:
+      // Increasing shelfPos (scrolling down) moves EVERY shelf UPWARD together:
+      // outgoing shelf glides up toward the upper arch while incoming shelf rises out of the floor cutout slot.
+      const shelfMeta = new Map();
+      visibleShelfSet.forEach((sIdx) => {
+        const yOffset = worksViewWeight <= 0.01 ? 0 : (shelfPos - sIdx) * SHELF_VERTICAL_PITCH;
+        if (yOffset < FLOOR_CUTOUT_LOCAL_Y - 0.96 || yOffset > UPPER_ARCH_LOCAL_Y + 0.02) {
+          return;
+        }
+        const upperFade = yOffset <= 1.65 ? 1.0 : clamp01(1 - (yOffset - 1.65) / 0.78);
+        const deckFloorFade = clamp01((yOffset - (FLOOR_CUTOUT_LOCAL_Y - 0.06)) / 0.18);
+        const labelFloorFade = clamp01((yOffset - (FLOOR_CUTOUT_LOCAL_Y + 0.48)) / 0.34);
+        const labelUpperFade = yOffset <= 1.32 ? 1.0 : clamp01(1 - (yOffset - 1.32) / 0.56);
+        const labelAlpha = labelFloorFade * labelUpperFade;
+        const slotFade = upperFade * clamp01((yOffset - (FLOOR_CUTOUT_LOCAL_Y - 0.78)) / 0.35);
+
+        shelfMeta.set(sIdx, {
+          yOffset,
+          deckAlpha: upperFade,
+          shadowAlpha: deckFloorFade * upperFade,
+          labelAlpha,
+          slotFade,
+        });
+      });
+
+      // Floor cutout aperture & soft emergence glow when a shelf passes through the slot
+      let apertureActivity = 0;
+      shelfMeta.forEach((meta) => {
+        const proximity = Math.exp(-Math.pow((meta.yOffset - FLOOR_CUTOUT_LOCAL_Y) / 0.55, 2));
+        if (proximity > apertureActivity) apertureActivity = proximity;
+      });
+      apertureActivity *= worksViewWeight;
+
+      if (floorCutoutGroup && floorCutoutState) {
+        floorCutoutGroup.visible = worksViewWeight > 0.02;
+        floorCutoutState.rimMat.opacity = worksViewWeight;
+        floorCutoutState.goldTrimMat.opacity = worksViewWeight;
+        floorCutoutState.cavityUniforms.uOpacity.value = worksViewWeight;
+        floorCutoutState.cavityUniforms.uActivity.value = apertureActivity;
+      }
+      if (floorApertureGlowMesh && floorApertureGlowUniforms) {
+        floorApertureGlowUniforms.uActivity.value = apertureActivity;
+        floorApertureGlowMesh.visible = apertureActivity > 0.01 && worksViewWeight > 0.02;
+      }
+
+      // Update tapered cantilevered alabaster-and-gold shelf decks (up to 4 simultaneous decks)
+      const deckOrder = Array.from(shelfMeta.keys());
+      shelfDecks.forEach((deck, dIdx) => {
+        if (dIdx >= deckOrder.length) {
+          deck.group.visible = false;
+          deck.shelfIdx = -1;
+          return;
+        }
+        const sIdx = deckOrder[dIdx];
+        const meta = shelfMeta.get(sIdx);
+        const deckOpacity = sIdx === 0 ? meta.deckAlpha : meta.deckAlpha * worksViewWeight;
+        deck.shelfIdx = sIdx;
+
+        if (meta.yOffset < FLOOR_CUTOUT_LOCAL_Y - 0.14 || deckOpacity <= 0.015) {
+          deck.group.visible = false;
+          return;
+        }
+
+        deck.group.visible = true;
+        deck.group.position.set(0, meta.yOffset, 0);
+        deck.group.scale.setScalar(1.0);
+        deck.slabMat.opacity = deckOpacity;
+        deck.trimMat.opacity = deckOpacity;
+        deck.coasterMat.opacity = deckOpacity * 0.32;
+
+        const items = getShelfItemIndices(sIdx, total);
+        const offsets = getShelfSlotOffsetsX(items.length);
+        for (let c = 0; c < deck.coasters.length; c += 1) {
+          const cm = deck.coasters[c];
+          if (c < items.length) {
+            cm.visible = true;
+            cm.position.set(offsets[c], 0.002, 0);
+          } else {
+            cm.visible = false;
+          }
+        }
+      });
+
+      // Gather candidate work entries for the 12-slot virtualized pool
+      const candidates = [];
+      shelfMeta.forEach((meta, sIdx) => {
+        const items = getShelfItemIndices(sIdx, total);
+        const offsets = getShelfSlotOffsetsX(items.length);
+        items.forEach((workIdx, k) => {
+          candidates.push({
+            entry: workEntries[workIdx],
+            shelfIndex: sIdx,
+            slotInShelf: k,
+            countInShelf: items.length,
+            localX: offsets[k],
+            meta,
+          });
+        });
+      });
+
+      if (workPreviewState.activeWorkId) {
+        const activeIdx = findWorkIndex(workPreviewState.activeWorkId);
+        if (activeIdx >= 0 && !candidates.some((c) => c.entry.index === activeIdx)) {
+          const sIdx = Math.floor(activeIdx / ITEMS_PER_SHELF);
+          const items = getShelfItemIndices(sIdx, total);
+          const k = items.indexOf(activeIdx);
+          const offsets = getShelfSlotOffsetsX(items.length);
+          candidates.push({
+            entry: workEntries[activeIdx],
+            shelfIndex: sIdx,
+            slotInShelf: Math.max(0, k),
+            countInShelf: items.length,
+            localX: offsets[Math.max(0, k)] || 0,
+            meta: {
+              yOffset: FLOOR_CUTOUT_LOCAL_Y - 0.8,
+              deckAlpha: 0,
+              shadowAlpha: 0,
+              labelAlpha: 0,
+              slotFade: 0,
+            },
+          });
+        }
+      }
+
+      const selected = candidates.slice(0, workSlots.length);
+      const selectedIds = new Set(selected.map((c) => c.entry.work.id));
+
+      const usedSlots = new Set();
+      const assignedByWorkId = new Map();
+      workSlots.forEach((slot) => {
+        if (slot.active && slot.entry && selectedIds.has(slot.entry.work.id)) {
+          usedSlots.add(slot);
+          assignedByWorkId.set(slot.entry.work.id, slot);
+        } else if (slot.active) {
+          clearSlot(slot);
+        }
+      });
+
+      const freeSlots = workSlots.filter((s) => !usedSlots.has(s));
+      selected.forEach(({ entry }) => {
+        if (!assignedByWorkId.has(entry.work.id) && freeSlots.length > 0) {
+          const slot = freeSlots.shift();
+          bindSlotToEntry(slot, entry);
+          assignedByWorkId.set(entry.work.id, slot);
+        }
+      });
+
+      const shelfScale = shelfFrame.leftScale || 1.0;
+
+      selected.forEach(({ entry, shelfIndex, slotInShelf, countInShelf, localX, meta }) => {
+        const slot = assignedByWorkId.get(entry.work.id);
+        if (!slot) return;
+
+        slot.shelfIndex = shelfIndex;
+        slot.slotInShelf = slotInShelf;
+        slot.countInShelf = countInShelf;
+
+        const scRest = shelfScale;
+
+        tmpWorkVec.tFloor.set(localX, meta.yOffset + 0.008, 0);
+        tmpWorkVec.tFloat.set(localX, meta.yOffset + SCULPTURE_REST_Y * scRest + 0.01, 0);
+        tmpWorkVec.tLabel.set(localX, meta.yOffset - 0.17, 0.45);
+
+        if (worksShelfRoot) {
+          worksShelfRoot.localToWorld(tmpWorkVec.tFloor);
+          worksShelfRoot.localToWorld(tmpWorkVec.tFloat);
+          worksShelfRoot.localToWorld(tmpWorkVec.tLabel);
+        }
+
+        if (shelfIndex === 0 && worksViewWeight < 0.999) {
+          slot.shelfPos.lerpVectors(entry.overviewShelfPos, tmpWorkVec.tFloor, worksViewWeight);
+          slot.pos.lerpVectors(entry.overviewFloatPos, tmpWorkVec.tFloat, worksViewWeight);
+          slot.baseScale = THREE.MathUtils.lerp(entry.overviewScale, scRest, worksViewWeight);
+          slot.depthFade = THREE.MathUtils.lerp(1.0, meta.slotFade, worksViewWeight);
+          slot.shadowFade = THREE.MathUtils.lerp(1.0, meta.shadowAlpha, worksViewWeight);
+          slot.labelAlpha = worksViewWeight * meta.labelAlpha;
+        } else {
+          slot.shelfPos.copy(tmpWorkVec.tFloor);
+          slot.pos.copy(tmpWorkVec.tFloat);
+          slot.baseScale = scRest;
+          slot.depthFade = clamp01(worksViewWeight * meta.slotFade);
+          slot.shadowFade = clamp01(worksViewWeight * meta.shadowAlpha);
+          slot.labelAlpha = meta.labelAlpha;
+        }
+
+        slot.labelAnchor.copy(tmpWorkVec.tLabel);
+
+        const discVisible = slot.shadowFade > 0.02;
+        slot.contactShadow.position.copy(slot.shelfPos);
+        slot.contactShadow.position.y += 0.005;
+        slot.contactShadow.scale.setScalar(slot.baseScale);
+        slot.contactShadow.visible = discVisible;
+
+        slot.causticDisc.position.copy(slot.shelfPos);
+        slot.causticDisc.position.y += 0.009;
+        slot.causticDisc.scale.setScalar(slot.baseScale);
+        slot.causticDisc.visible = discVisible;
+
+        if (slot.collider) {
+          slot.collider.position.copy(slot.pos);
+        }
+
+        const isActivePreview = workPreviewState.activeWorkId === entry.work.id && workPreviewState.progress > 0.001;
+        if (!isActivePreview) {
+          resetSlotRest(slot);
+        }
+        slot.root.visible = isActivePreview || slot.depthFade > 0.02;
+      });
+    }
+
     function applyWorkPreviewTransform(eased) {
-      if (!THREE || !camera || workStations.length === 0) return;
+      if (!THREE || !camera || workSlots.length === 0) return;
       const e = clamp01(eased);
-      const activeWs = workPreviewState.activeWorkId
-        ? workStations.find(
-            (w) =>
-              w.work.id === workPreviewState.activeWorkId ||
-              w.work.slug === workPreviewState.activeWorkId
-          )
+      const activeSlot = workPreviewState.activeWorkId
+        ? findSlotByWorkId(workPreviewState.activeWorkId)
         : null;
 
-      if (!activeWs || e <= 0.001) {
+      if (!activeSlot || e <= 0.001) {
         if (workPreviewState.auraMesh) {
           workPreviewState.auraMesh.visible = false;
         }
         if (workPreviewState.auraUniforms) {
           workPreviewState.auraUniforms.uIntensity.value = 0;
         }
-        workStations.forEach((ws) => resetWorkStationRest(ws));
+        if (previewPedestalGroup) {
+          previewPedestalGroup.visible = false;
+        }
+        if (previewPedestalUniforms) {
+          previewPedestalUniforms.uIntensity.value = 0;
+        }
+        workSlots.forEach((slot) => {
+          if (slot.active) resetSlotRest(slot);
+        });
         if (!workPreviewState.targetOpen && e <= 0.001) {
           workPreviewState.activeWorkId = null;
         }
@@ -2880,78 +4563,82 @@
         tmpWorkVec.up = new THREE.Vector3();
       }
       const camFwd = tmpWorkVec.fwd.set(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-      const camRight = tmpWorkVec.right.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
       const camUp = tmpWorkVec.up.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
 
       const mobile = isMobile();
-      const focusDist = mobile ? 3.55 : 3.22;
+      const focusDist = mobile ? 3.65 : 3.45;
       const visH = 2 * focusDist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-      const visW = visH * camera.aspect;
 
       if (!workPreviewState.focusPos) workPreviewState.focusPos = new THREE.Vector3();
-      if (mobile) {
-        workPreviewState.focusPos
-          .copy(camera.position)
-          .addScaledVector(camFwd, focusDist)
-          .addScaledVector(camUp, 0.24 * visH);
-      } else {
-        workPreviewState.focusPos
-          .copy(camera.position)
-          .addScaledVector(camFwd, focusDist)
-          .addScaledVector(camRight, -0.215 * visW)
-          .addScaledVector(camUp, 0.015 * visH);
-      }
+      workPreviewState.focusPos
+        .copy(camera.position)
+        .addScaledVector(camFwd, focusDist)
+        .addScaledVector(camUp, (mobile ? 0.22 : 0.195) * visH);
 
       if (!workPreviewState.restQuat) workPreviewState.restQuat = new THREE.Quaternion();
       workPreviewState.restQuat.setFromEuler(new THREE.Euler(0, WORKS_WING_ANGLE_RAD, 0));
       if (!workPreviewState.focusQuat) workPreviewState.focusQuat = new THREE.Quaternion();
       workPreviewState.focusQuat.copy(camera.quaternion);
 
-      workStations.forEach((ws) => {
-        if (ws !== activeWs) {
-          resetWorkStationRest(ws);
-          if (ws.ringMat) ws.ringMat.opacity *= (1 - e * 0.65);
+      workSlots.forEach((slot) => {
+        if (!slot.active) return;
+        if (slot !== activeSlot) {
+          resetSlotRest(slot);
           return;
         }
-        ws.root.position.lerpVectors(ws.pos, workPreviewState.focusPos, e);
-        ws.root.quaternion.slerpQuaternions(workPreviewState.restQuat, workPreviewState.focusQuat, e);
-        const restSc = ws.baseScale || 1.0;
-        const targetSc = mobile ? restSc * 1.32 : restSc * 1.72;
-        ws.root.scale.setScalar(THREE.MathUtils.lerp(restSc, targetSc, e));
+        slot.root.visible = true;
+        slot.root.position.lerpVectors(slot.pos, workPreviewState.focusPos, e);
+        slot.root.quaternion.slerpQuaternions(workPreviewState.restQuat, workPreviewState.focusQuat, e);
+        if (slot.tiltGroup) {
+          slot.tiltGroup.rotation.x *= (1 - e);
+          slot.tiltGroup.rotation.y *= (1 - e);
+        }
+        const restSc = slot.baseScale || 1.0;
+        const targetSc = mobile ? restSc * 1.24 : restSc * 1.48;
+        slot.root.scale.setScalar(THREE.MathUtils.lerp(restSc, targetSc, e));
       });
 
       if (workPreviewState.auraMesh && workPreviewState.auraUniforms) {
         const aura = workPreviewState.auraMesh;
         aura.visible = true;
-        aura.position.copy(activeWs.root.position).addScaledVector(camFwd, 0.48);
+        aura.position.copy(activeSlot.root.position).addScaledVector(camFwd, 0.48);
         aura.quaternion.copy(camera.quaternion);
-        const auraSize = mobile ? 2.15 : 2.78;
+        const auraSize = mobile ? 2.15 : 2.75;
         aura.scale.set(auraSize, auraSize, 1);
         workPreviewState.auraUniforms.uIntensity.value = e;
+      }
+
+      if (previewPedestalGroup && previewPedestalUniforms) {
+        previewPedestalGroup.visible = true;
+        previewPedestalGroup.position
+          .copy(camera.position)
+          .addScaledVector(camFwd, focusDist + 0.15)
+          .addScaledVector(camUp, (-0.42 + e * 0.455) * visH);
+        previewPedestalGroup.quaternion.copy(camera.quaternion);
+        const pScale = mobile ? 0.92 : 1.18;
+        previewPedestalGroup.scale.set(pScale, pScale, 1);
+        previewPedestalUniforms.uIntensity.value = e;
       }
     }
 
     function openWorkPreview(workId, instant = false) {
       if (!workId) return;
       const matchedIdx = findWorkIndex(workId);
-      const matchedWs = matchedIdx >= 0 ? workStations[matchedIdx] : null;
-      const canonicalId = matchedWs ? matchedWs.work.id : workId;
-      if (matchedIdx >= 0) {
-        mobileWorkIndex = matchedIdx;
-        updateMobileStepperUI();
+      const matchedEntry = matchedIdx >= 0 ? workEntries[matchedIdx] : null;
+      const canonicalId = matchedEntry ? matchedEntry.work.id : workId;
+      const targetShelf = matchedIdx >= 0 ? Math.floor(matchedIdx / ITEMS_PER_SHELF) : 0;
+      if (matchedIdx >= 0 && (instant || Math.round(shelfState.target) !== targetShelf || !findSlotByWorkId(canonicalId))) {
+        focusWorkById(canonicalId);
       }
       if (workPreviewState.activeWorkId && workPreviewState.activeWorkId !== canonicalId) {
-        const prevWs = workStations.find(
-          (w) =>
-            w.work.id === workPreviewState.activeWorkId ||
-            w.work.slug === workPreviewState.activeWorkId
-        );
-        resetWorkStationRest(prevWs);
+        const prevSlot = findSlotByWorkId(workPreviewState.activeWorkId);
+        resetSlotRest(prevSlot);
       }
       workPreviewState.activeWorkId = canonicalId;
       workPreviewState.targetOpen = true;
+      syncVirtualizedWorkSlots();
       if (instant || isReduced() || !initialized || !active || suspended) {
-        if (isMobile() && initialized && currentStation === 'works' && camState.pos && camState.target) {
+        if (initialized && currentStation === 'works' && camState.pos && camState.target) {
           const preset = getCameraPreset('works');
           camState.pos.copy(preset.pos);
           camState.target.copy(preset.target);
@@ -2965,6 +4652,7 @@
           camera.lookAt(preset.target);
           camera.updateMatrixWorld();
         }
+        worksViewWeight = currentStation === 'works' ? 1 : worksViewWeight;
         workPreviewState.progress = 1;
         workPreviewState.fromVal = 1;
         workPreviewState.toVal = 1;
@@ -2997,6 +4685,7 @@
         workPreviewState.animating = false;
         applyWorkPreviewTransform(0);
         workPreviewState.activeWorkId = null;
+        syncVirtualizedWorkSlots();
         notifyWorkPreview(true);
         updateProjectedOverlays();
         if (initialized && active && !suspended) {
@@ -3065,26 +4754,96 @@
         }
       }
 
-      // Floating iridescent liquid-glass sculptures over the left shelf
-      for (let i = 0; i < workStations.length; i += 1) {
-        const ws = workStations[i];
-        const isHovered = hoveredKey === `work:${ws.work.id}` || (currentStation === 'overview' && hoveredKey === 'station:works');
-        ws.hoverEnergy += ((isHovered ? 1 : 0) - ws.hoverEnergy) * Math.min(1, dt * 8);
-        ws.ringMat.opacity = 0.18 + ws.hoverEnergy * 0.56;
-
-        const isFocusedPreview = workPreviewState.activeWorkId === ws.work.id && workPreviewState.progress > 0.01;
-        const tLoc = elapsedTime + i * 1.25;
-        for (let j = 0; j < ws.animTargets.length; j += 1) {
-          const item = ws.animTargets[j];
-          if (item.node) {
-            const spinMult = isFocusedPreview ? 0.55 : (item.spinSpeed || 0.34);
-            item.node.rotation.y = tLoc * spinMult + ws.hoverEnergy * 0.35;
-            item.node.position.y = item.baseY + Math.sin(tLoc * 1.35) * (item.bobAmp || 0.042) + ws.hoverEnergy * 0.035;
-          }
-        }
+      // Smoothly activate physical alabaster-and-gold shelf deck in Works while staying flush with Overview
+      const targetWorksWeight = currentStation === 'works' ? 1.0 : 0.0;
+      if (isReduced()) {
+        worksViewWeight = targetWorksWeight;
+      } else if (currentStation === 'works' && camState.flightT < 1) {
+        const t = clamp01((camState.flightT - 0.16) / 0.78);
+        worksViewWeight = t * t * (3 - 2 * t);
+      } else if (previousStation === 'works' && currentStation === 'overview' && camState.flightT < 1) {
+        const t = clamp01((camState.flightT - 0.06) / 0.78);
+        worksViewWeight = 1 - t * t * (3 - 2 * t);
+      } else if (dt > 0) {
+        worksViewWeight += (targetWorksWeight - worksViewWeight) * Math.min(1, dt * 4.5);
+        if (Math.abs(targetWorksWeight - worksViewWeight) < 0.002) worksViewWeight = targetWorksWeight;
       }
 
-      // Unified Tier 1 Work Preview timeline (520ms cubic-bezier(0.22, 1, 0.36, 1))
+      // Unified upward vertical conveyor with gentle idle magnetic detent & spring-inertia damping
+      const nowMs = typeof frameNow === 'number' ? frameNow : performance.now();
+      if (
+        currentStation === 'works' &&
+        shelfState.freeScrolling &&
+        !shelfState.dragging &&
+        shelfState.maxShelf > 0 &&
+        (nowMs - shelfState.lastInputMs) > 260
+      ) {
+        shelfState.target = clamp(Math.round(shelfState.target), 0, shelfState.maxShelf);
+        shelfState.freeScrolling = false;
+        updateYearMarkerUI();
+      }
+
+      const shelfDiff = shelfState.target - shelfState.current;
+      if (Math.abs(shelfDiff) > 0.0008 || Math.abs(shelfState.velocity) > 0.005) {
+        if (isReduced() || dt === 0) {
+          shelfState.current = shelfState.target;
+          shelfState.velocity = 0;
+        } else {
+          const stepDt = Math.min(dt, 0.033);
+          const omega = 9.5;
+          const accel = shelfDiff * omega * omega - shelfState.velocity * 2 * omega;
+          shelfState.velocity += accel * stepDt;
+          shelfState.current = clamp(shelfState.current + shelfState.velocity * stepDt, 0, shelfState.maxShelf);
+          if (Math.abs(shelfState.target - shelfState.current) < 0.001 && Math.abs(shelfState.velocity) < 0.005) {
+            shelfState.current = shelfState.target;
+            shelfState.velocity = 0;
+          }
+        }
+        if (currentStation === 'works') updateYearMarkerUI();
+      } else {
+        shelfState.current = clamp(shelfState.target, 0, shelfState.maxShelf);
+        shelfState.velocity = 0;
+      }
+
+      syncVirtualizedWorkSlots();
+
+      // Animate optical glass & brushed-gold sculptures, shelf contact shadows & optical caustics
+      for (let i = 0; i < workSlots.length; i += 1) {
+        const slot = workSlots[i];
+        if (!slot.active || !slot.entry) continue;
+        const entry = slot.entry;
+        const isHovered = hoveredKey === `work:${entry.work.id}` || (currentStation === 'overview' && hoveredKey === 'station:works');
+        entry.hoverEnergy += ((isHovered ? 1 : 0) - entry.hoverEnergy) * Math.min(1, dt * 8);
+
+        const isFocusedPreview = workPreviewState.activeWorkId === entry.work.id && workPreviewState.progress > 0.01;
+        const previewDim = (workPreviewState.progress > 0.001 && !isFocusedPreview) ? (1 - workPreviewState.progress * 0.72) : 1;
+        const shadowFadeAlpha = (slot.shadowFade !== undefined ? slot.shadowFade : slot.depthFade) * previewDim;
+
+        const spinSpeed = isFocusedPreview ? 0.52 : (0.24 + entry.hoverEnergy * 0.38);
+        if (!isReduced() && dt > 0) {
+          entry.spinAngle += dt * spinSpeed;
+        }
+        slot.motifGroup.rotation.y = entry.spinAngle;
+
+        const bobY = isReduced() ? 0 : Math.sin(elapsedTime * 1.1 + entry.index * 1.15) * 0.024;
+        const hoverLift = entry.hoverEnergy * 0.095;
+        if (slot.tiltGroup) {
+          slot.tiltGroup.position.y = bobY + hoverLift;
+          if (!isFocusedPreview) {
+            slot.tiltGroup.rotation.set(0, 0, 0);
+          }
+        }
+
+        if (slot.contactShadowMat) {
+          const liftDamp = clamp01(1 - (bobY + hoverLift) * 1.8);
+          slot.contactShadowMat.opacity = clamp01(0.86 * shadowFadeAlpha * liftDamp);
+        }
+
+        slot.causticMat.uniforms.uHover.value = entry.hoverEnergy;
+        slot.causticMat.uniforms.uFade.value = shadowFadeAlpha;
+      }
+
+      // Unified Tier 1 Work Preview timeline (560ms cubic-bezier(0.22, 1, 0.36, 1))
       if (workPreviewState.animating) {
         const nowMs = typeof frameNow === 'number' ? frameNow : performance.now();
         const raw = clamp01((nowMs - workPreviewState.startMs) / workPreviewState.durationMs);
@@ -3247,7 +5006,13 @@
       }
 
       const frameNow = now || performance.now();
-      const minInterval = workPreviewState.animating
+      const isCyclingShelf = currentStation === 'works' && (
+        Math.abs(shelfState.target - shelfState.current) > 0.001 ||
+        Math.abs(shelfState.velocity) > 0.005 ||
+        shelfState.freeScrolling
+      );
+      const isBlendingWorks = Math.abs((currentStation === 'works' ? 1 : 0) - worksViewWeight) > 0.005;
+      const minInterval = (workPreviewState.animating || isCyclingShelf || isBlendingWorks)
         ? 0
         : ((camState.flightT < 1 || portalTransit.active) ? 16 : 24);
       if (lastDrawMs === 0 || frameNow - lastDrawMs >= minInterval) {
@@ -3313,8 +5078,15 @@
       if (colliders.length === 0) return null;
       const hits = raycaster.intersectObjects(colliders, false);
       for (let i = 0; i < hits.length; i += 1) {
-        const ud = hits[i].object.userData;
+        const obj = hits[i].object;
+        const ud = obj.userData;
         if (!ud) continue;
+        if (ud.kind === 'work') {
+          const slot = workSlots[ud.slotIdx];
+          if (!slot || !slot.active || !slot.entry || !slot.root.visible || !ud.workId) continue;
+          if (slot.pos.y < floorWorldY + 0.08 || slot.depthFade < 0.15) continue;
+          if (currentStation === 'overview' && slot.entry.index >= ITEMS_PER_SHELF) continue;
+        }
         if (currentStation === 'overview') return ud;
         if (currentStation === 'works' && ud.kind === 'work') return ud;
         if (currentStation === 'contact' && ud.kind === 'contact') return ud;
@@ -3322,8 +5094,16 @@
       return null;
     }
 
+    function isPreviewBlocking() {
+      return Boolean(workPreviewState.targetOpen || workPreviewState.progress > 0.05);
+    }
+
     function updateHoverFromPointer(clientX, clientY) {
       if (starPhysics.dragging) {
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+      if (shelfState.dragging) {
         canvas.style.cursor = 'grabbing';
         return;
       }
@@ -3331,7 +5111,7 @@
       if (!hit) {
         starPhysics.hovering = false;
         hoveredKey = null;
-        canvas.style.cursor = 'default';
+        canvas.style.cursor = (currentStation === 'works' && !isPreviewBlocking() && shelfState.maxShelf > 0) ? 'grab' : 'default';
         return;
       }
       if (hit.kind === 'star') {
@@ -3357,7 +5137,35 @@
     }
 
     function onWindowPointerMove(e) {
-      if (!active || suspended || !starPhysics.dragging) return;
+      if (!active || suspended) return;
+      if (shelfState.dragging && currentStation === 'works') {
+        if (shelfState.pointerId !== null && e.pointerId !== undefined && e.pointerId !== shelfState.pointerId) {
+          return;
+        }
+        const dx = e.clientX - shelfState.lastX;
+        const dy = e.clientY - shelfState.lastY;
+        shelfState.moveDist += Math.hypot(dx, dy);
+        if (shelfState.moveDist > 8 && shelfState.maxShelf > 0) {
+          const dragSens = isMobile() ? 0.0052 : 0.0044;
+          const deltaShelf = -dy * dragSens;
+          shelfState.target = clamp(shelfState.target + deltaShelf, 0, shelfState.maxShelf);
+          shelfState.freeScrolling = false;
+          const nowMs = performance.now();
+          const segDt = Math.max((nowMs - shelfState.lastMoveMs) / 1000, 0.008);
+          const instVel = clamp(deltaShelf / segDt, -6, 6);
+          shelfState.velocity = shelfState.velocity * 0.5 + instVel * 0.5;
+          shelfState.lastMoveMs = nowMs;
+          if (isReduced()) {
+            shelfState.current = shelfState.target;
+            shelfState.velocity = 0;
+            renderOneFrame();
+          }
+        }
+        shelfState.lastX = e.clientX;
+        shelfState.lastY = e.clientY;
+        return;
+      }
+      if (!starPhysics.dragging) return;
       if (starPhysics.pointerId !== null && e.pointerId !== undefined && e.pointerId !== starPhysics.pointerId) {
         return;
       }
@@ -3396,7 +5204,7 @@
     }
 
     function onCanvasPointerMove(e) {
-      if (!active || suspended || starPhysics.dragging) return;
+      if (!active || suspended || starPhysics.dragging || shelfState.dragging) return;
       if (swipeState.down && Math.abs(e.clientX - swipeState.startX) > 14) {
         swipeState.moved = true;
       }
@@ -3430,6 +5238,20 @@
           canvas.style.cursor = 'grabbing';
           document.body.style.cursor = 'grabbing';
           return;
+        }
+      }
+      if (currentStation === 'works' && !isPreviewBlocking()) {
+        shelfState.dragging = true;
+        shelfState.pointerId = e.pointerId !== undefined ? e.pointerId : null;
+        shelfState.startX = e.clientX;
+        shelfState.startY = e.clientY;
+        shelfState.lastX = e.clientX;
+        shelfState.lastY = e.clientY;
+        shelfState.lastMoveMs = performance.now();
+        shelfState.moveDist = 0;
+        shelfState.velocity = 0;
+        if (shelfState.maxShelf > 0) {
+          canvas.style.cursor = 'grabbing';
         }
       }
       swipeState.down = true;
@@ -3493,13 +5315,36 @@
         finishStarDrag(e, false);
         return;
       }
+      if (shelfState.dragging) {
+        const dx = e.clientX - shelfState.startX;
+        const dy = e.clientY - shelfState.startY;
+        const wasDrag = shelfState.moveDist >= 8;
+        shelfState.dragging = false;
+        shelfState.pointerId = null;
+        if (wasDrag) {
+          swipeState.suppressClickUntil = performance.now() + 260;
+          if (shelfState.maxShelf > 0) {
+            const flickBias = (performance.now() - shelfState.lastMoveMs < 110)
+              ? clamp(shelfState.velocity * 0.22, -0.45, 0.45)
+              : 0;
+            const snapped = clamp(Math.round(shelfState.target + flickBias), 0, shelfState.maxShelf);
+            goToShelf(snapped, false);
+          }
+        } else if (isMobile() && currentStation === 'works' && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          swipeState.suppressClickUntil = performance.now() + 260;
+          stepShelf(dx < 0 ? 1 : -1);
+        }
+        swipeState.down = false;
+        updateHoverFromPointer(e.clientX, e.clientY);
+        return;
+      }
       if (!swipeState.down) return;
       const dx = e.clientX - swipeState.startX;
       swipeState.down = false;
 
       if (isMobile() && currentStation === 'works' && Math.abs(dx) > 42) {
         swipeState.suppressClickUntil = performance.now() + 260;
-        stepMobileWork(dx < 0 ? 1 : -1);
+        stepShelf(dx < 0 ? 1 : -1);
       }
     }
 
@@ -3507,7 +5352,70 @@
       if (starPhysics.dragging) {
         finishStarDrag(e, true);
       }
+      if (shelfState.dragging && shelfState.maxShelf > 0) {
+        goToShelf(Math.round(shelfState.target), false);
+      }
+      shelfState.dragging = false;
+      shelfState.pointerId = null;
       swipeState.down = false;
+    }
+
+    function onWorksWheel(e) {
+      if (!active || suspended || !initialized) return;
+      if (currentStation !== 'works' || isPreviewBlocking() || modalPaused) return;
+      let dy = e.deltaY || 0;
+      if (Math.abs(dy) < 0.01 && Math.abs(e.deltaX || 0) > 0.01) {
+        dy = e.deltaX;
+      }
+      if (Math.abs(dy) < 0.01) return;
+      e.preventDefault();
+      if (e.deltaMode === 1) dy *= 32;
+      else if (e.deltaMode === 2) dy *= 240;
+
+      if (shelfState.maxShelf <= 0) return;
+
+      const WHEEL_TO_SHELF = 0.0046;
+      shelfState.target = clamp(shelfState.target + dy * WHEEL_TO_SHELF, 0, shelfState.maxShelf);
+      shelfState.freeScrolling = true;
+      shelfState.lastInputMs = performance.now();
+      if (isReduced()) {
+        shelfState.current = shelfState.target;
+        shelfState.velocity = 0;
+        renderOneFrame();
+        updateYearMarkerUI();
+      } else {
+        syncLoop();
+      }
+    }
+
+    function onWorksKeyDown(e) {
+      if (!active || suspended || !initialized) return;
+      if (currentStation !== 'works' || isPreviewBlocking() || modalPaused) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable)) {
+        return;
+      }
+
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        stepShelf(1);
+      } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        e.preventDefault();
+        stepShelf(-1);
+      } else if (e.key === 'PageDown') {
+        e.preventDefault();
+        stepShelf(1);
+      } else if (e.key === 'PageUp') {
+        e.preventDefault();
+        stepShelf(-1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        goToShelf(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        goToShelf(shelfState.maxShelf);
+      }
     }
 
     function onCanvasClick(e) {
@@ -3541,9 +5449,11 @@
     canvas.addEventListener('pointerdown', onCanvasPointerDown, { passive: false });
     window.addEventListener('pointerup', onCanvasPointerUp, { passive: true });
     window.addEventListener('pointercancel', onCanvasPointerCancel, { passive: true });
+    section.addEventListener('wheel', onWorksWheel, { passive: false });
+    window.addEventListener('keydown', onWorksKeyDown);
     canvas.addEventListener('click', onCanvasClick);
     canvas.addEventListener('pointerleave', () => {
-      if (!starPhysics.dragging) {
+      if (!starPhysics.dragging && !shelfState.dragging) {
         starPhysics.hovering = false;
         hoveredKey = null;
         canvas.style.cursor = 'default';
@@ -3566,7 +5476,7 @@
         camState.useKnightMove = false;
         camState.flightT = 1;
         renderOneFrame();
-        updateMobileStepperUI();
+        updateYearMarkerUI();
       }, 110);
     }
 
@@ -3580,28 +5490,56 @@
        10. Public API
        ---------------------------------------------------------------------- */
     function setWorksData(works) {
-      worksData = Array.isArray(works) ? works.slice(0, 4) : [];
-      if (initialized && scene && sceneMats && workStations.length === 0 && worksData.length > 0) {
-        buildWorksWing(sceneMats);
+      const sorted = sortWorksChronologically(Array.isArray(works) ? works : []);
+      worksData = sorted;
+
+      workEntries.length = 0;
+      sorted.forEach((work, idx) => {
+        workEntries.push({
+          work,
+          index: idx,
+          overviewShelfPos: THREE ? new THREE.Vector3() : { x: 0, y: 0, z: 0 },
+          overviewFloatPos: THREE ? new THREE.Vector3() : { x: 0, y: 0, z: 0 },
+          overviewScale: 1.0,
+          hoverEnergy: 0,
+          spinAngle: idx * 1.15,
+        });
+      });
+
+      shelfState.maxShelf = computeMaxShelf(workEntries.length);
+      shelfState.current = clamp(shelfState.current, 0, shelfState.maxShelf);
+      shelfState.target = clamp(shelfState.target, 0, shelfState.maxShelf);
+
+      if (initialized && scene && sceneMats) {
+        if (!worksWingGroup) {
+          buildWorksWing(sceneMats);
+        } else {
+          workSlots.forEach((s) => {
+            s.boundWorkId = null;
+            clearSlot(s);
+          });
+          ensureWorkPool(sceneMats);
+        }
         updateShelfLayout();
         buildProjectedDomItems();
-        updateMobileStepperUI();
+        syncVirtualizedWorkSlots();
+        updateYearMarkerUI();
         if (currentStation === 'works') {
           flyToStation('works', true);
         }
         if (active && !suspended) {
           renderOneFrame();
         }
+      } else {
+        updateYearMarkerUI();
       }
     }
 
-    function stepMobileWork(delta) {
-      if (workStations.length <= 1) return;
-      mobileWorkIndex = (mobileWorkIndex + delta + workStations.length) % workStations.length;
-      updateMobileStepperUI();
-      if (initialized && currentStation === 'works' && isMobile()) {
-        flyToStation('works', false);
-      }
+    function stepShelf(delta) {
+      if (workEntries.length <= ITEMS_PER_SHELF || shelfState.maxShelf <= 0) return;
+      const curIdx = Math.round(shelfState.target);
+      const nextIdx = clamp(curIdx + delta, 0, shelfState.maxShelf);
+      goToShelf(nextIdx, false);
     }
 
     function highlightStation(station) {
@@ -3670,6 +5608,8 @@
       starPhysics.dragging = false;
       starPhysics.hovering = false;
       starPhysics.pointerId = null;
+      shelfState.dragging = false;
+      shelfState.pointerId = null;
       document.body.style.cursor = '';
       portalTransit.active = false;
       portalTransit.direction = 'idle';
@@ -3702,8 +5642,19 @@
       window.removeEventListener('pointermove', onWindowPointerMove);
       window.removeEventListener('pointerup', onCanvasPointerUp);
       window.removeEventListener('pointercancel', onCanvasPointerCancel);
+      window.removeEventListener('keydown', onWorksKeyDown);
+      section.removeEventListener('wheel', onWorksWheel);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', syncLoop);
+      shelfDecks.forEach((d) => {
+        if (d.slabMesh && d.slabMesh.geometry) d.slabMesh.geometry.dispose();
+        if (d.trimMesh && d.trimMesh.geometry) d.trimMesh.geometry.dispose();
+      });
+      if (floorCutoutState) {
+        if (floorCutoutState.rimMesh && floorCutoutState.rimMesh.geometry) floorCutoutState.rimMesh.geometry.dispose();
+        if (floorCutoutState.cavityMesh && floorCutoutState.cavityMesh.geometry) floorCutoutState.cavityMesh.geometry.dispose();
+        if (floorCutoutState.goldTrimMesh && floorCutoutState.goldTrimMesh.geometry) floorCutoutState.goldTrimMesh.geometry.dispose();
+      }
       disposables.forEach((res) => {
         if (res && typeof res.dispose === 'function') res.dispose();
       });
@@ -3731,7 +5682,11 @@
       getCurrentStation: () => currentStation,
       focusWorkById,
       whenBackdropReady,
-      stepMobileWork,
+      stepShelf,
+      stepWorkGlide: stepShelf,
+      stepMobileWork: stepShelf,
+      goToShelf,
+      glideToDepth: goToShelf,
       highlightStation,
       pulseContactEmblem,
       toggleEmailEnvelope,
@@ -3763,47 +5718,90 @@
         if (initialized && active && !suspended) renderOneFrame();
       },
       dispose,
-      getDebugStats: () => ({
-        initialized,
-        webglFailed,
-        active,
-        suspended,
-        currentStation,
-        backdropLoaded,
-        starLoaded,
-        starTriangleCount,
-        worksCount: workStations.length,
-        contactCount: contactStations.length,
-        starRotX: Number(starPhysics.rotX.toFixed(3)),
-        starRotY: Number(starPhysics.rotY.toFixed(3)),
-        starVelX: Number(starPhysics.velX.toFixed(3)),
-        starVelY: Number(starPhysics.velY.toFixed(3)),
-        camX: camera ? Number(camera.position.x.toFixed(3)) : (camState.pos ? Number(camState.pos.x.toFixed(3)) : 0),
-        camY: camera ? Number(camera.position.y.toFixed(3)) : (camState.pos ? Number(camState.pos.y.toFixed(3)) : 0),
-        camZ: camera ? Number(camera.position.z.toFixed(3)) : (camState.pos ? Number(camState.pos.z.toFixed(3)) : 0),
-        camYawDeg: (camera && camState.target)
-          ? Number((Math.atan2(camState.target.x - camera.position.x, -(camState.target.z - camera.position.z)) * 180 / Math.PI).toFixed(2))
-          : 0,
-        camPitchDeg: (camera && camState.target)
-          ? Number((Math.atan2(camState.target.y - camera.position.y, Math.hypot(camState.target.x - camera.position.x, camState.target.z - camera.position.z)) * 180 / Math.PI).toFixed(2))
-          : 0,
-        flightT: Number(camState.flightT.toFixed(3)),
-        useKnightMove: camState.useKnightMove,
-        emailEnvelopeOpen: envelopeState.targetOpen,
-        emailEnvelopeProgress: envelopeState.progress,
-        emailEnvelopeScale: Number((envelopeState.openScale || 0).toFixed(3)),
-        emailLetterText: envelopeState.letterText || '',
-        emailEnvelopeCenterX: envelopeState.focusPos ? Number(envelopeState.focusPos.x.toFixed(3)) : 0,
-        emailEnvelopeCenterY: envelopeState.focusPos ? Number(envelopeState.focusPos.y.toFixed(3)) : 0,
-        emailEnvelopeCenterZ: envelopeState.focusPos ? Number(envelopeState.focusPos.z.toFixed(3)) : 0,
-        workPreviewOpen: workPreviewState.targetOpen,
-        workPreviewId: workPreviewState.activeWorkId,
-        workPreviewProgress: Number(workPreviewState.progress.toFixed(3)),
-        workPreviewAnimating: workPreviewState.animating,
-        canvasWidth: canvas.width,
-        canvasHeight: canvas.height,
-        dpr: renderer ? renderer.getPixelRatio() : 0,
-      }),
+      getDebugStats: () => {
+        let activeMeshCount = 0;
+        let activeLabelCount = 0;
+        for (let i = 0; i < workSlots.length; i += 1) {
+          const s = workSlots[i];
+          if (s.active && s.root.visible) activeMeshCount += 1;
+          if (s.placardEl && parseFloat(s.placardEl.style.opacity || '0') > 0.02) activeLabelCount += 1;
+        }
+        const totalShelves = getShelfCount(workEntries.length);
+        const currentShelfIdx = clamp(Math.round(shelfState.current), 0, Math.max(0, totalShelves - 1));
+        const visibleShelfOffsets = shelfDecks
+          .filter((d) => d.group && d.group.visible && d.shelfIdx >= 0)
+          .map((d) => ({
+            shelfIdx: d.shelfIdx,
+            localY: Number(d.group.position.y.toFixed(3)),
+            opacity: Number(d.slabMat.opacity.toFixed(3)),
+          }));
+        return {
+          initialized,
+          webglFailed,
+          active,
+          suspended,
+          currentStation,
+          backdropLoaded,
+          backdropShelfCleaned,
+          floorCutoutVisible: Boolean(floorCutoutGroup && floorCutoutGroup.visible),
+          floorCutoutWorldY: Number(floorWorldY.toFixed(3)),
+          conveyorPitch: SHELF_VERTICAL_PITCH,
+          activeDeckCount: visibleShelfOffsets.length,
+          visibleShelfOffsets,
+          starLoaded,
+          starTriangleCount,
+          worksCount: workEntries.length,
+          worksTotalCount: workEntries.length,
+          worksActiveMeshCount: activeMeshCount,
+          worksActiveLabelCount: activeLabelCount,
+          worksPoolSize: workSlots.length,
+          featuredCount: workEntries.filter((e) => Boolean(e.work && e.work.featured)).length,
+          pavilionContinuous: Boolean(bgMeshRef && bgMeshRef.visible && leftWingMeshRef && leftWingMeshRef.visible),
+          hasRibbonArtifacts: false,
+          hasWireRings: false,
+          hasFeaturedCrowns: false,
+          itemsPerShelf: ITEMS_PER_SHELF,
+          totalShelves,
+          currentShelf: currentShelfIdx,
+          currentShelfDisplay: currentShelfIdx + 1,
+          shelfPosition: Number(shelfState.current.toFixed(3)),
+          shelfTarget: Number(shelfState.target.toFixed(3)),
+          worksViewWeight: Number(worksViewWeight.toFixed(3)),
+          activeYear: activeYearDisplay,
+          activeShelfStepText,
+          plinthProgress: Number(workPreviewState.progress.toFixed(3)),
+          contactCount: contactStations.length,
+          starRotX: Number(starPhysics.rotX.toFixed(3)),
+          starRotY: Number(starPhysics.rotY.toFixed(3)),
+          starVelX: Number(starPhysics.velX.toFixed(3)),
+          starVelY: Number(starPhysics.velY.toFixed(3)),
+          camX: camera ? Number(camera.position.x.toFixed(3)) : (camState.pos ? Number(camState.pos.x.toFixed(3)) : 0),
+          camY: camera ? Number(camera.position.y.toFixed(3)) : (camState.pos ? Number(camState.pos.y.toFixed(3)) : 0),
+          camZ: camera ? Number(camera.position.z.toFixed(3)) : (camState.pos ? Number(camState.pos.z.toFixed(3)) : 0),
+          camYawDeg: (camera && camState.target)
+            ? Number((Math.atan2(camState.target.x - camera.position.x, -(camState.target.z - camera.position.z)) * 180 / Math.PI).toFixed(2))
+            : 0,
+          camPitchDeg: (camera && camState.target)
+            ? Number((Math.atan2(camState.target.y - camera.position.y, Math.hypot(camState.target.x - camera.position.x, camState.target.z - camera.position.z)) * 180 / Math.PI).toFixed(2))
+            : 0,
+          flightT: Number(camState.flightT.toFixed(3)),
+          useKnightMove: camState.useKnightMove,
+          emailEnvelopeOpen: envelopeState.targetOpen,
+          emailEnvelopeProgress: envelopeState.progress,
+          emailEnvelopeScale: Number((envelopeState.openScale || 0).toFixed(3)),
+          emailLetterText: envelopeState.letterText || '',
+          emailEnvelopeCenterX: envelopeState.focusPos ? Number(envelopeState.focusPos.x.toFixed(3)) : 0,
+          emailEnvelopeCenterY: envelopeState.focusPos ? Number(envelopeState.focusPos.y.toFixed(3)) : 0,
+          emailEnvelopeCenterZ: envelopeState.focusPos ? Number(envelopeState.focusPos.z.toFixed(3)) : 0,
+          workPreviewOpen: workPreviewState.targetOpen,
+          workPreviewId: workPreviewState.activeWorkId,
+          workPreviewProgress: Number(workPreviewState.progress.toFixed(3)),
+          workPreviewAnimating: workPreviewState.animating,
+          canvasWidth: canvas.width,
+          canvasHeight: canvas.height,
+          dpr: renderer ? renderer.getPixelRatio() : 0,
+        };
+      },
     };
   };
 })();
