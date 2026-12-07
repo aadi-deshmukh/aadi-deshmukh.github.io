@@ -47,7 +47,8 @@ body.is-preview-open .site-header {
 
 .exhibition-space[data-work-preview="open"] .works-topbar,
 .exhibition-space[data-work-preview="open"] .works-year-marker,
-.exhibition-space[data-work-preview="open"] .works-mobile-stepper {
+.exhibition-space[data-work-preview="open"] .works-mobile-stepper,
+.exhibition-space[data-work-preview="open"] .honours-topbar {
   opacity: calc(1 - var(--preview-p, 0));
   pointer-events: none;
   transition: none;
@@ -938,6 +939,110 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   color: var(--gold-text);
 }
 
+/* Single Auto-Scaling Honours Shelf Labels (Trophy-First Hover/Focus Title Reveal) */
+.honour-terrace-label {
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    max-width 200ms var(--ease-fluid),
+    padding 200ms var(--ease-fluid),
+    filter var(--dur-fast) ease;
+}
+
+.honour-terrace-label--trophy {
+  position: fixed;
+  min-width: 44px;
+  min-height: 44px;
+  width: auto;
+  max-width: 44px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  align-items: center;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.honour-terrace-label--trophy::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: rgba(223, 180, 96, 0.72);
+  box-shadow: 0 0 8px rgba(78, 228, 255, 0.35), 0 0 10px rgba(141, 88, 255, 0.25);
+  transform: rotate(45deg);
+  opacity: 0.42;
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.honour-terrace-label--trophy .terrace-label-title,
+.honour-terrace-label--trophy .terrace-label-year {
+  opacity: 0;
+  max-width: 0;
+  max-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.honour-terrace-label--trophy.is-dimmed::after {
+  opacity: 0.22;
+}
+
+.honour-terrace-label--trophy.is-revealed,
+.honour-terrace-label--trophy:hover,
+.honour-terrace-label--trophy:focus-visible {
+  min-height: 44px;
+  max-width: min(270px, calc(100vw - 2rem));
+  padding: 0.44rem 0.96rem;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(254, 252, 247, 0.95) 0%, rgba(247, 242, 232, 0.92) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(192, 142, 59, 0.78);
+  box-shadow:
+    0 14px 32px -12px rgba(8, 27, 54, 0.26),
+    0 0 20px -4px rgba(223, 180, 96, 0.48),
+    0 0 14px -5px rgba(78, 228, 255, 0.34),
+    0 0 18px -6px rgba(141, 88, 255, 0.28);
+  z-index: 25;
+}
+
+.honour-terrace-label--trophy:focus-visible {
+  outline: 2px solid var(--gold-accent);
+  outline-offset: 2px;
+}
+
+.honour-terrace-label--trophy.is-revealed::after,
+.honour-terrace-label--trophy:hover::after,
+.honour-terrace-label--trophy:focus-visible::after {
+  display: none;
+}
+
+.honour-terrace-label--trophy.is-revealed .terrace-label-title,
+.honour-terrace-label--trophy:hover .terrace-label-title,
+.honour-terrace-label--trophy:focus-visible .terrace-label-title {
+  opacity: 1;
+  max-width: min(244px, calc(100vw - 3rem));
+  max-height: 4.2em;
+  display: -webkit-box;
+  font-size: clamp(0.82rem, 0.96vw, 0.92rem);
+  line-height: 1.24;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  color: var(--ink-oxford);
+}
+
+.honour-terrace-label--trophy.is-revealed .terrace-label-year,
+.honour-terrace-label--trophy:hover .terrace-label-year,
+.honour-terrace-label--trophy:focus-visible .terrace-label-year {
+  display: none;
+}
+
 /* Floating Chronological Year & Shelf Step Marker */
 .works-year-marker {
   pointer-events: auto;
@@ -1258,7 +1363,8 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0.36rem 1rem;
   background: rgba(255, 253, 249, 0.90);
   backdrop-filter: blur(12px);
@@ -1317,7 +1423,7 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0.34rem 0.95rem;
   background: rgba(255, 253, 249, 0.94);
   backdrop-filter: blur(12px);
@@ -1560,6 +1666,24 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   box-shadow:
     0 -28px 74px -22px rgba(154, 107, 47, 0.34),
     0 0 0 1px rgba(223, 180, 96, 0.28) inset;
+}
+
+.work-preview-card--honour {
+  width: min(560px, calc(100vw - 2.5rem));
+  border-top: 2.5px solid rgba(192, 142, 59, 0.88);
+  box-shadow:
+    0 -22px 62px -20px rgba(90, 56, 178, 0.22),
+    0 -10px 36px -16px rgba(46, 200, 238, 0.16),
+    0 -20px 56px -22px rgba(154, 107, 47, 0.28),
+    0 0 0 1px rgba(255, 255, 255, 0.72) inset;
+}
+
+.work-preview-card--honour .preview-scroll-area {
+  padding: 1.15rem 1.45rem 1.25rem;
+}
+
+.work-preview-card--honour .preview-rule {
+  margin: 0.85rem 0;
 }
 
 .plinth-cap-sheen {
@@ -2028,6 +2152,12 @@ html.has-return-veil .editorial-curtain {
    MOBILE & NARROW VIEWPORT ADAPTATION (< 820px)
    ========================================================================== */
 @media (max-width: 819px) {
+  .station-label-pill {
+    min-height: 44px;
+    padding: 0.36rem 0.82rem;
+    font-size: 0.68rem;
+  }
+
   .works-topbar {
     top: 3.9rem;
     left: 0.75rem;
@@ -2121,12 +2251,19 @@ html.has-return-veil .editorial-curtain {
   }
 
   .contact-header-bar {
-    top: 3.9rem;
+    top: auto;
+    bottom: 0.95rem;
     left: 0.75rem;
     right: 0.75rem;
     width: auto;
     transform: none;
-    padding: 0.72rem 0.95rem;
+    padding: 0.64rem 0.9rem;
+    transition: opacity 200ms ease;
+  }
+
+  .contact-ui.is-envelope-open .contact-header-bar {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .work-preview-overlay {
@@ -2163,6 +2300,10 @@ html.has-return-veil .editorial-curtain {
     width: 100%;
     max-height: 58svh;
     transform: translate3d(0, calc((1 - var(--preview-p, 0)) * 104%), 0);
+  }
+
+  .work-preview-card--honour {
+    width: 100%;
   }
 
   .preview-scroll-area {

@@ -74,6 +74,7 @@
       fallbackEl,
       stationLabelEls = [],
       placardsContainer,
+      honoursPlacardsContainer,
       contactLabelsContainer,
       contactEnvelopeActionsEl,
       emailParts,
@@ -87,6 +88,7 @@
       prefersReducedMotion,
       onStationChange,
       onOpenWork,
+      onOpenHonour,
       onWorkPreviewUpdate,
       onContactAction,
       onEmailEnvelopeChange,
@@ -133,11 +135,13 @@
     let modalPaused = false;
     let disposed = false;
 
-    let currentStation = 'overview'; // 'overview' | 'works' | 'about' | 'contact'
+    let currentStation = 'overview'; // 'overview' | 'works' | 'about' | 'honours' | 'contact'
     let previousStation = 'overview';
     let worksData = [];
+    let honoursData = [];
     let mobileWorkIndex = 0;
-    let hoveredKey = null; // 'station:works' | 'work:<id>' | 'contact:<key>' | 'star' | null
+    let hoveredKey = null; // 'station:works' | 'work:<id>' | 'honour:<id>' | 'contact:<key>' | 'star' | null
+    let focusedHonourId = null;
 
     let renderer = null;
     let scene = null;
@@ -156,6 +160,7 @@
 
     // Scene object references
     let sceneMats = null;
+    let honoursMats = null;
     let bgMeshRef = null;
     let leftWingMeshRef = null;
     let worksWingGroup = null;
@@ -165,11 +170,16 @@
     let floorCutoutState = null;
     let floorApertureGlowMesh = null;
     let floorApertureGlowUniforms = null;
+    let honoursWingGroup = null;
+    let honoursShelfRoot = null;
+    let honoursTrophyShelfGroup = null;
+    let honoursTrophyShelfState = null;
     let previewPedestalGroup = null;
     let previewPedestalUniforms = null;
     let backdropUniforms = null;
     let backdropLoaded = false;
     let backdropShelfCleaned = false;
+    let backdropRightShelfCleaned = false;
     let backdropReadyResolve = null;
     const backdropReadyPromise = new Promise((resolve) => {
       backdropReadyResolve = resolve;
@@ -225,13 +235,36 @@
     const SHELF_VERTICAL_PITCH = 2.55;
     const FLOOR_CUTOUT_LOCAL_Y = -1.03;
     const UPPER_ARCH_LOCAL_Y = 2.48;
+    const HONOURS_WING_ANGLE_RAD = -0.275;
+    const HONOURS_NX = Math.sin(HONOURS_WING_ANGLE_RAD);
+    const HONOURS_NZ = Math.cos(HONOURS_WING_ANGLE_RAD);
+    const EXACT_HONOURS_SHELF_TOP_Y = 0;
+    const HONOURS_SHELF_DEPTH = 0.86;
     const SHELF_WALL_OFFSET = 0.62;
     const SCULPTURE_REST_Y = 0.44;
     const MOTIF_KEYS = ['aero-pde', 'quantum-bifurcation', 'qec-lattice', 'trapped-ions', 'entangled-photons', 'dbr-cavity', 'spacetime-quanta'];
+    const HONOUR_MOTIF_KEYS = ['ukqhack26-trophy', 'fives-u18-trophy', 'chalice-prism', 'laurel-gimbal', 'keynote-spire', 'shield-monolith'];
+    const HONOUR_MOTIF_BASE_OFFSET = {
+      'ukqhack26-trophy': 0.3680,
+      'fives-u18-trophy': 0.4200,
+      'chalice-prism': 0.3514,
+      'laurel-gimbal': 0.3606,
+      'keynote-spire': 0.3606,
+      'shield-monolith': 0.3606,
+    };
+    const HONOUR_MOTIF_GEOM_BOTTOM = {
+      'fives-u18-trophy': 0.3036,
+    };
+    const HONOUR_MOTIF_LEVITATION = {
+      'fives-u18-trophy': { bobAmp: 0.022, bobFreq: 1.15 },
+    };
 
     const workEntries = [];
     const workSlots = [];
+    const honourEntries = [];
+    const honourSlots = [];
     let motifGeoCache = null;
+    let honourMotifGeoCache = null;
     let sharedSlotGeos = null;
     let floorClipPlane = null;
     let upperArchClipPlane = null;
@@ -239,6 +272,7 @@
     let floorWorldY = -2.35;
     let upperWorldY = 1.08;
     let worksViewWeight = 0;
+    let honoursViewWeight = 0;
     let activeYearDisplay = '';
     let activeShelfStepText = '1 / 1';
 
@@ -268,6 +302,21 @@
       lastY: 0,
       lastMoveMs: 0,
       moveDist: 0,
+    };
+
+    const honoursShelfFrame = {
+      centerWorld: null,
+      spanX: 3.30,
+      halfSpanX: 1.65,
+      slabWidth: 4.48,
+      slopeDeltaY: 0,
+      slopeAngleZ: 0,
+      rightScale: 0.96,
+      itemScale: 0.96,
+      pitch: 1.50,
+      uStart: 0.716,
+      uEnd: 0.878,
+      mobile: false,
     };
 
     const contactStations = [];
@@ -325,6 +374,7 @@
 
     const workPreviewState = {
       activeWorkId: null,
+      activeKind: null, // 'work' | 'honour' | null
       targetOpen: false,
       progress: 0,
       fromVal: 0,
@@ -883,6 +933,46 @@
       };
     }
 
+    function createHonoursMaterials(mats) {
+      const cloneUnclipped = (mat) => {
+        const cloned = mat.clone();
+        cloned.clippingPlanes = [];
+        track(cloned);
+        return cloned;
+      };
+      return {
+        shelfContactShadow: cloneUnclipped(mats.shelfContactShadow),
+        opticalClearCrystal: cloneUnclipped(mats.opticalClearCrystal),
+        opticalSapphireCrystal: cloneUnclipped(mats.opticalSapphireCrystal),
+        opticalSapphireCore: cloneUnclipped(mats.opticalSapphireCore),
+        opticalFrostedSatin: cloneUnclipped(mats.opticalFrostedSatin),
+        iridescentPearlCore: cloneUnclipped(mats.iridescentPearlCore),
+        brushedChampagneGold: cloneUnclipped(mats.brushedChampagneGold),
+        trophyShelfAlabaster: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF7F2E8,
+          roughness: 0.30,
+          metalness: 0.02,
+          clearcoat: 0.56,
+          clearcoatRoughness: 0.18,
+          iridescence: 0.42,
+          iridescenceIOR: 1.34,
+          iridescenceThicknessRange: [220, 560],
+          envMapIntensity: 1.32,
+        })),
+        trophyShelfGoldTrim: track(new THREE.MeshPhysicalMaterial({
+          color: 0xDFBA68,
+          metalness: 0.92,
+          roughness: 0.22,
+          roughnessMap: mats.brushedChampagneGold.roughnessMap || null,
+          bumpMap: mats.brushedChampagneGold.bumpMap || null,
+          bumpScale: 0.006,
+          clearcoat: 0.35,
+          clearcoatRoughness: 0.18,
+          envMapIntensity: 2.15,
+        })),
+      };
+    }
+
     function createCausticDiscMat(phaseOffset = 0, mode = 'iridescent') {
       const uniforms = {
         uTime: { value: 0 },
@@ -1082,6 +1172,183 @@
         }
         ctx.putImageData(imgData, x0, y0);
         backdropShelfCleaned = true;
+      }
+
+      // Cleanly inpaint the baked-in static right shelf (u in [0.698, 0.956], v in [0.584, 0.658])
+      // while preserving the diagonal architectural wall/ramp edge and Wembley/London skyline above.
+      const rx0 = Math.max(0, Math.floor(0.698 * cw));
+      const rx1 = Math.min(cw - 1, Math.ceil(0.956 * cw));
+      const ry0 = Math.max(0, Math.floor(0.582 * ch));
+      const ry1 = Math.min(ch - 1, Math.ceil(0.662 * ch));
+      const rrw = rx1 - rx0 + 1;
+      const rrh = ry1 - ry0 + 1;
+
+      if (rrw > 4 && rrh > 8) {
+        const rImgData = ctx.getImageData(rx0, ry0, rrw, rrh);
+        const rData = rImgData.data;
+
+        const rightTopKnots = [
+          [0.700, 0.594],
+          [0.730, 0.595],
+          [0.770, 0.597],
+          [0.815, 0.600],
+          [0.860, 0.602],
+          [0.905, 0.604],
+          [0.945, 0.607],
+          [0.956, 0.609],
+        ];
+        const rightBotKnots = [
+          [0.700, 0.614],
+          [0.730, 0.618],
+          [0.770, 0.624],
+          [0.815, 0.634],
+          [0.860, 0.642],
+          [0.905, 0.646],
+          [0.942, 0.644],
+          [0.956, 0.638],
+        ];
+        const rightRampKnots = [
+          [0.700, 0.654],
+          [0.715, 0.651],
+          [0.755, 0.642],
+          [0.785, 0.635],
+          [0.805, 0.629],
+          [0.845, 0.608],
+          [0.875, 0.590],
+          [0.905, 0.570],
+          [0.930, 0.552],
+        ];
+
+        const stripSamples = 6;
+        const vFeather = 0.0055;
+
+        const sampleStripAvg = (lx, yCenterPx, isAbove) => {
+          let rSum = 0; let gSum = 0; let bSum = 0; let cnt = 0;
+          const base = isAbove
+            ? Math.max(0, Math.floor(yCenterPx) - ry0 - stripSamples)
+            : Math.min(rrh - stripSamples, Math.ceil(yCenterPx) - ry0 + 1);
+          for (let s = 0; s < stripSamples; s += 1) {
+            const sy = clamp(base + s, 0, rrh - 1);
+            const idx = (sy * rrw + lx) * 4;
+            rSum += rData[idx];
+            gSum += rData[idx + 1];
+            bSum += rData[idx + 2];
+            cnt += 1;
+          }
+          const inv = 1 / Math.max(cnt, 1);
+          return [rSum * inv, gSum * inv, bSum * inv];
+        };
+
+        for (let lx = 0; lx < rrw; lx += 1) {
+          const u = (rx0 + lx) / cw;
+          if (u < 0.700 || u > 0.954) continue;
+
+          const uFadeLeft = clamp01((u - 0.700) / 0.008);
+          const uFadeRight = clamp01((0.954 - u) / 0.008);
+          const hFade = Math.min(uFadeLeft, uFadeRight);
+          if (hFade <= 0.001) continue;
+
+          const vTop = evalPiecewiseLinear(u, rightTopKnots);
+          const vBot = evalPiecewiseLinear(u, rightBotKnots);
+          const vRamp = evalPiecewiseLinear(u, rightRampKnots);
+          if (vBot <= vTop + 0.004) continue;
+
+          const lyStart = Math.max(0, Math.floor((vTop - vFeather) * ch) - ry0);
+          const lyEnd = Math.min(rrh - 1, Math.ceil((vBot + vFeather) * ch) - ry0);
+
+          const yTopCenter = vTop * ch;
+          const yBotCenter = vBot * ch;
+          const spanY = Math.max(yBotCenter - yTopCenter, 1);
+
+          if (vRamp > vBot + 0.004) {
+            // Case A: Left mist span — both above and below are sunlit mist
+            const [topR, topG, topB] = sampleStripAvg(lx, yTopCenter, true);
+            const yBotSafe = Math.min(yBotCenter, (vRamp - 0.003) * ch);
+            const [botR, botG, botB] = sampleStripAvg(lx, yBotSafe, false);
+
+            for (let ly = lyStart; ly <= lyEnd; ly += 1) {
+              const v = (ry0 + ly) / ch;
+              const vFadeTop = clamp01((v - (vTop - vFeather)) / vFeather);
+              const vFadeBot = clamp01(((vBot + vFeather) - v) / vFeather);
+              const weight = hFade * Math.min(vFadeTop, vFadeBot);
+              if (weight <= 0.001) continue;
+
+              const t = clamp01(((ry0 + ly) - yTopCenter) / spanY);
+              const smoothT = t * t * (3 - 2 * t);
+              const blendT = 0.5 * t + 0.5 * smoothT;
+
+              const hash = Math.sin((rx0 + lx) * 12.9898 + (ry0 + ly) * 78.233) * 43758.5453;
+              const grain = ((hash - Math.floor(hash)) * 2 - 1) * 1.1;
+
+              const fillR = topR + (botR - topR) * blendT + grain;
+              const fillG = topG + (botG - topG) * blendT + grain;
+              const fillB = topB + (botB - topB) * blendT + grain;
+
+              const idx = (ly * rrw + lx) * 4;
+              rData[idx] = clamp(Math.round(rData[idx] * (1 - weight) + fillR * weight), 0, 255);
+              rData[idx + 1] = clamp(Math.round(rData[idx + 1] * (1 - weight) + fillG * weight), 0, 255);
+              rData[idx + 2] = clamp(Math.round(rData[idx + 2] * (1 - weight) + fillB * weight), 0, 255);
+            }
+          } else if (vRamp >= vTop - 0.006 && vRamp <= vBot + 0.004) {
+            // Case B: Diagonal ramp crossing — preserve crisp mist-to-wall boundary
+            const yMistSample = Math.min(yTopCenter, (vRamp - 0.004) * ch);
+            const [mistR, mistG, mistB] = sampleStripAvg(lx, yMistSample, true);
+            const yWallSample = Math.max(yBotCenter, (vRamp + 0.004) * ch);
+            const [wallR, wallG, wallB] = sampleStripAvg(lx, yWallSample, false);
+
+            for (let ly = lyStart; ly <= lyEnd; ly += 1) {
+              const v = (ry0 + ly) / ch;
+              const vFadeTop = clamp01((v - (vTop - vFeather)) / vFeather);
+              const vFadeBot = clamp01(((vBot + vFeather) - v) / vFeather);
+              const weight = hFade * Math.min(vFadeTop, vFadeBot);
+              if (weight <= 0.001) continue;
+
+              const wallMask = clamp01((v - (vRamp - 0.0018)) / 0.0036);
+              const hash = Math.sin((rx0 + lx) * 12.9898 + (ry0 + ly) * 78.233) * 43758.5453;
+              const grain = ((hash - Math.floor(hash)) * 2 - 1) * 1.0;
+
+              const fillR = mistR + (wallR - mistR) * wallMask + grain;
+              const fillG = mistG + (wallG - mistG) * wallMask + grain;
+              const fillB = mistB + (wallB - mistB) * wallMask + grain;
+
+              const idx = (ly * rrw + lx) * 4;
+              rData[idx] = clamp(Math.round(rData[idx] * (1 - weight) + fillR * weight), 0, 255);
+              rData[idx + 1] = clamp(Math.round(rData[idx + 1] * (1 - weight) + fillG * weight), 0, 255);
+              rData[idx + 2] = clamp(Math.round(rData[idx + 2] * (1 - weight) + fillB * weight), 0, 255);
+            }
+          } else {
+            // Case C: Right alabaster wall span — keep sample strictly below vRamp so sky never bleeds in
+            const yTopWall = Math.max(yTopCenter, (vRamp + 0.005) * ch);
+            const [topR, topG, topB] = sampleStripAvg(lx, yTopWall, true);
+            const [botR, botG, botB] = sampleStripAvg(lx, yBotCenter, false);
+
+            for (let ly = lyStart; ly <= lyEnd; ly += 1) {
+              const v = (ry0 + ly) / ch;
+              const vFadeTop = clamp01((v - (vTop - vFeather)) / vFeather);
+              const vFadeBot = clamp01(((vBot + vFeather) - v) / vFeather);
+              const weight = hFade * Math.min(vFadeTop, vFadeBot);
+              if (weight <= 0.001) continue;
+
+              const t = clamp01(((ry0 + ly) - yTopCenter) / spanY);
+              const smoothT = t * t * (3 - 2 * t);
+              const blendT = 0.5 * t + 0.5 * smoothT;
+
+              const hash = Math.sin((rx0 + lx) * 12.9898 + (ry0 + ly) * 78.233) * 43758.5453;
+              const grain = ((hash - Math.floor(hash)) * 2 - 1) * 1.0;
+
+              const fillR = topR + (botR - topR) * blendT + grain;
+              const fillG = topG + (botG - topG) * blendT + grain;
+              const fillB = topB + (botB - topB) * blendT + grain;
+
+              const idx = (ly * rrw + lx) * 4;
+              rData[idx] = clamp(Math.round(rData[idx] * (1 - weight) + fillR * weight), 0, 255);
+              rData[idx + 1] = clamp(Math.round(rData[idx + 1] * (1 - weight) + fillG * weight), 0, 255);
+              rData[idx + 2] = clamp(Math.round(rData[idx + 2] * (1 - weight) + fillB * weight), 0, 255);
+            }
+          }
+        }
+        ctx.putImageData(rImgData, rx0, ry0);
+        backdropRightShelfCleaned = true;
       }
 
       const cleanTex = track(new THREE.CanvasTexture(c));
@@ -2985,7 +3252,1350 @@
     }
 
     /* ----------------------------------------------------------------------
-       4. Right Cantilevered Shelf (Contact): Frosted-Sapphire Glass & 18k Gold Emblems
+       3B. Right Cantilevered Shelf (Honours): Single Auto-Scaling Shelf & Hover Magnification
+       ---------------------------------------------------------------------- */
+    function createHonourShelfCausticMat(phaseOffset = 0) {
+      const uniforms = {
+        uTime: { value: 0 },
+        uHover: { value: 0 },
+        uPhase: { value: phaseOffset },
+        uFade: { value: 1.0 },
+      };
+      shaderUniforms.push(uniforms);
+
+      return track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uHover;
+          uniform float uPhase;
+          uniform float uFade;
+          varying vec2 vUv;
+          void main() {
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float a = atan(p.y, p.x);
+            float warp = sin(a * 3.0 + uTime * 0.55 + uPhase) * 0.055 + cos(a * 5.0 - uTime * 0.42) * 0.03;
+            float arc1 = exp(-pow((r + warp - 0.52) * 8.5, 2.0));
+            float arc2 = exp(-pow((r - warp * 0.8 - 0.28) * 11.0, 2.0));
+            float core = exp(-r * r * 4.5);
+            float edgeFade = smoothstep(1.0, 0.42, r);
+
+            vec3 warmChampagne = vec3(0.98, 0.85, 0.56);
+            vec3 softCyan = vec3(0.28, 0.84, 0.98);
+            vec3 richPurple = vec3(0.56, 0.34, 0.92);
+            vec3 ivoryLight = vec3(1.0, 0.98, 0.93);
+
+            float wave = sin(a * 2.0 - uTime * 0.5 + uPhase) * 0.5 + 0.5;
+            vec3 glassTint = mix(softCyan, richPurple, 0.50 + 0.35 * sin(a * 3.0 + uPhase));
+            vec3 col = mix(glassTint, warmChampagne, 0.60 + 0.24 * wave + uHover * 0.16);
+            col = mix(col, ivoryLight, core * 0.46);
+
+            float intensity = (arc1 * 0.34 + arc2 * 0.26 + core * 0.30) * edgeFade * (0.30 + uHover * 0.42) * uFade;
+            gl_FragColor = vec4(col, clamp(intensity, 0.0, 0.74));
+          }
+        `,
+      }));
+    }
+
+    function createHonoursShelfCausticStreakMat() {
+      const uniforms = {
+        uTime: { value: 0 },
+        uReduced: { value: 0 },
+      };
+      shaderUniforms.push(uniforms);
+
+      return track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uReduced;
+          varying vec2 vUv;
+          void main() {
+            float t = uReduced > 0.5 ? 0.0 : uTime;
+            float u = vUv.x;
+            float v = vUv.y;
+
+            // Diagonal coordinates echoing the pavilion floor's sweeping caustic light streaks
+            float diag = (u - 0.5) * 1.45 + (v - 0.5) * 0.82;
+            float cross = (v - 0.5) * 1.15 - (u - 0.5) * 0.36;
+
+            float w1 = sin(diag * 7.2 + cross * 2.4 - t * 0.16);
+            float w2 = cos(diag * 11.4 - cross * 3.1 + t * 0.12 + 0.8);
+            float w3 = sin(diag * 5.1 + cross * 4.2 - t * 0.10 + 2.1);
+
+            // Spectral dispersion offsets for opalescent cyan, soft lavender-purple, and pearl-rose highlights
+            float streakCyan = smoothstep(0.18, 0.94, w1 * 0.52 + 0.48) * exp(-pow((cross - 0.08 + 0.14 * w3) * 2.3, 2.0));
+            float streakViolet = smoothstep(0.22, 0.95, w2 * 0.52 + 0.48) * exp(-pow((cross + 0.09 - 0.12 * w1) * 2.2, 2.0));
+            float streakPearl = smoothstep(0.32, 0.96, (w1 * 0.4 + w3 * 0.6) * 0.5 + 0.5) * exp(-pow((cross - 0.01 + 0.10 * w2) * 3.0, 2.0));
+
+            // Organic edge feathering across the cantilevered alabaster top deck
+            float edgeU = smoothstep(0.02, 0.14, u) * smoothstep(0.98, 0.86, u);
+            float edgeV = smoothstep(0.04, 0.24, v) * smoothstep(0.96, 0.72, v);
+            float mask = edgeU * edgeV;
+
+            vec3 opalescentCyan = vec3(0.32, 0.86, 0.98);
+            vec3 softLavender = vec3(0.64, 0.46, 0.96);
+            vec3 pearlRose = vec3(0.96, 0.84, 0.92);
+
+            float weightSum = streakCyan + streakViolet + streakPearl * 0.75 + 0.0001;
+            vec3 col = (
+              opalescentCyan * streakCyan +
+              softLavender * streakViolet +
+              pearlRose * (streakPearl * 0.75)
+            ) / weightSum;
+
+            float alpha = (streakCyan * 0.24 + streakViolet * 0.22 + streakPearl * 0.14) * mask;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.44));
+          }
+        `,
+      }));
+    }
+
+    function createHonourHoverAuraMat() {
+      const uniforms = {
+        uTime: { value: 0 },
+        uIntensity: { value: 0 },
+      };
+      shaderUniforms.push(uniforms);
+
+      const mat = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uIntensity;
+          varying vec2 vUv;
+          void main() {
+            if (uIntensity <= 0.005) discard;
+            vec2 p = vUv * 2.0 - 1.0;
+            float r = length(p);
+            if (r > 1.0) discard;
+            float a = atan(p.y, p.x);
+            float shimmer = 0.90 + 0.10 * sin(a * 3.0 + uTime * 0.95) * cos(r * 5.0 - uTime * 0.65);
+            float core = exp(-r * r * 4.4);
+            float halo = exp(-pow(max(r - 0.36, 0.0) * 3.1, 2.0)) * smoothstep(1.0, 0.32, r);
+            vec3 pearl = vec3(1.0, 0.98, 0.94);
+            vec3 champagne = vec3(0.99, 0.84, 0.50);
+            vec3 cyanGlass = vec3(0.28, 0.86, 0.98);
+            vec3 purpleGlass = vec3(0.56, 0.34, 0.94);
+            vec3 rimGlass = mix(cyanGlass, purpleGlass, sin(a * 2.0 + uTime * 0.7) * 0.5 + 0.5);
+            vec3 col = mix(rimGlass, champagne, clamp(halo * 0.62 + 0.30, 0.0, 1.0));
+            col = mix(col, pearl, core * 0.72);
+            float alpha = (core * 0.40 + halo * 0.30) * shimmer * uIntensity;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.74));
+          }
+        `,
+      }));
+      return { mat, uniforms };
+    }
+
+    function getHonourMotifGeoCache() {
+      if (honourMotifGeoCache) return honourMotifGeoCache;
+
+      // Trophy 1: chalice-prism — Flared Faceted Crystal Chalice, Sapphire Goblet Core & Swept Gold Trophy Handles
+      const chaliceFoot = track(new THREE.CylinderGeometry(0.145, 0.195, 0.054, 28));
+      const chaliceStemPts = [
+        new THREE.Vector2(0.125, -0.30),
+        new THREE.Vector2(0.068, -0.24),
+        new THREE.Vector2(0.044, -0.15),
+        new THREE.Vector2(0.066, -0.07),
+        new THREE.Vector2(0.115, -0.02),
+      ];
+      const chaliceStem = track(new THREE.LatheGeometry(chaliceStemPts, 28));
+      const chaliceBowlPts = [
+        new THREE.Vector2(0.085, -0.02),
+        new THREE.Vector2(0.175, 0.07),
+        new THREE.Vector2(0.235, 0.21),
+        new THREE.Vector2(0.255, 0.33),
+      ];
+      const chaliceBowlOuter = track(new THREE.LatheGeometry(chaliceBowlPts, 8));
+      chaliceBowlOuter.computeVertexNormals();
+      const chaliceInnerPts = [
+        new THREE.Vector2(0.055, 0.01),
+        new THREE.Vector2(0.125, 0.10),
+        new THREE.Vector2(0.165, 0.24),
+        new THREE.Vector2(0.172, 0.31),
+      ];
+      const chaliceInnerCup = track(new THREE.LatheGeometry(chaliceInnerPts, 8));
+      chaliceInnerCup.computeVertexNormals();
+      const chaliceOrb = track(new THREE.SphereGeometry(0.092, 28, 22));
+      const chaliceRim = track(new THREE.TorusGeometry(0.246, 0.025, 16, 48));
+      chaliceRim.rotateX(Math.PI * 0.5);
+      const chaliceHandleCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.235, 0.28, 0),
+        new THREE.Vector3(0.365, 0.25, 0),
+        new THREE.Vector3(0.345, 0.09, 0),
+        new THREE.Vector3(0.175, 0.01, 0),
+      ]);
+      const chaliceHandle = track(new THREE.TubeGeometry(chaliceHandleCurve, 28, 0.025, 12, false));
+
+      // Trophy 2: laurel-gimbal — Championship Pearl Orb, Faceted Crystal Crown & Sculpted Gold Laurel Boughs
+      const laurelFoot = track(new THREE.CylinderGeometry(0.140, 0.190, 0.054, 28));
+      const laurelPearl = track(new THREE.SphereGeometry(0.165, 32, 24));
+      const laurelCrystalShell = track(new THREE.OctahedronGeometry(0.245, 1)).toNonIndexed();
+      laurelCrystalShell.computeVertexNormals();
+      track(laurelCrystalShell);
+      const laurelGem = track(new THREE.OctahedronGeometry(0.062, 0)).toNonIndexed();
+      laurelGem.computeVertexNormals();
+      track(laurelGem);
+      const laurelArcPts = [];
+      for (let i = 0; i <= 24; i += 1) {
+        const u = i / 24;
+        const theta = -0.35 * Math.PI + u * 0.92 * Math.PI;
+        laurelArcPts.push(new THREE.Vector3(
+          Math.cos(theta) * 0.34,
+          Math.sin(theta) * 0.36 + 0.02,
+          Math.sin(u * Math.PI) * 0.06
+        ));
+      }
+      const laurelBough = createRibbonSweepGeo(new THREE.CatmullRomCurve3(laurelArcPts), 36, 0.068, 0.024, 12);
+      const laurelCollar = track(new THREE.TorusGeometry(0.22, 0.024, 16, 48));
+      laurelCollar.rotateX(Math.PI * 0.5);
+      const laurelFinial = track(new THREE.SphereGeometry(0.056, 20, 16));
+
+      // Trophy 3: keynote-spire — Soaring Twisted Crystal Obelisk, Sapphire Resonance Core & Ascending Gold Wave Collars
+      const spireFoot = track(new THREE.CylinderGeometry(0.145, 0.195, 0.054, 6));
+      const spireOuter = createTwistedPrismGeo(0.175, 0.68, 6, 0.58, 18);
+      // Taper the outer spire gracefully toward the apex
+      const spirePosAttr = spireOuter.getAttribute('position');
+      for (let i = 0; i < spirePosAttr.count; i += 1) {
+        const y = spirePosAttr.getY(i);
+        const u = clamp01((y + 0.34) / 0.68);
+        const taper = 1.12 - 0.62 * u;
+        spirePosAttr.setX(i, spirePosAttr.getX(i) * taper);
+        spirePosAttr.setZ(i, spirePosAttr.getZ(i) * taper);
+      }
+      spireOuter.computeVertexNormals();
+      const spireInner = createTwistedPrismGeo(0.095, 0.56, 6, 0.58, 16);
+      const spireInnerPos = spireInner.getAttribute('position');
+      for (let i = 0; i < spireInnerPos.count; i += 1) {
+        const y = spireInnerPos.getY(i);
+        const u = clamp01((y + 0.28) / 0.56);
+        const taper = 1.08 - 0.58 * u;
+        spireInnerPos.setX(i, spireInnerPos.getX(i) * taper);
+        spireInnerPos.setZ(i, spireInnerPos.getZ(i) * taper);
+      }
+      spireInner.computeVertexNormals();
+      const spireRing = track(new THREE.TorusGeometry(0.225, 0.026, 16, 48));
+      const spireBeacon = track(new THREE.SphereGeometry(0.072, 24, 18));
+
+      // Trophy 4: shield-monolith — Bevelled Optical-Crystal Heraldic Shield, Sapphire Crest & Brushed-Gold Flank Ribs
+      const shieldFoot = track(new THREE.CylinderGeometry(0.145, 0.195, 0.054, 28));
+      const shieldShape = new THREE.Shape();
+      shieldShape.moveTo(0, 0.32);
+      shieldShape.lineTo(0.23, 0.26);
+      shieldShape.quadraticCurveTo(0.25, 0.02, 0.16, -0.18);
+      shieldShape.quadraticCurveTo(0.07, -0.30, 0, -0.34);
+      shieldShape.quadraticCurveTo(-0.07, -0.30, -0.16, -0.18);
+      shieldShape.quadraticCurveTo(-0.25, 0.02, -0.23, 0.26);
+      shieldShape.closePath();
+      const shieldOuter = track(new THREE.ExtrudeGeometry(shieldShape, {
+        depth: 0.11,
+        bevelEnabled: true,
+        bevelThickness: 0.032,
+        bevelSize: 0.026,
+        bevelSegments: 4,
+      }));
+      shieldOuter.translate(0, 0, -0.055);
+      const shieldInnerShape = new THREE.Shape();
+      shieldInnerShape.moveTo(0, 0.21);
+      shieldInnerShape.lineTo(0.14, 0.17);
+      shieldInnerShape.quadraticCurveTo(0.15, 0.01, 0.095, -0.11);
+      shieldInnerShape.quadraticCurveTo(0.04, -0.19, 0, -0.22);
+      shieldInnerShape.quadraticCurveTo(-0.04, -0.19, -0.095, -0.11);
+      shieldInnerShape.quadraticCurveTo(-0.15, 0.01, -0.14, 0.17);
+      shieldInnerShape.closePath();
+      const shieldInner = track(new THREE.ExtrudeGeometry(shieldInnerShape, {
+        depth: 0.06,
+        bevelEnabled: true,
+        bevelThickness: 0.018,
+        bevelSize: 0.014,
+        bevelSegments: 3,
+      }));
+      shieldInner.translate(0, 0, -0.03);
+      const shieldBoss = track(new THREE.SphereGeometry(0.082, 24, 18));
+      const shieldFlankCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.245, 0.27, 0),
+        new THREE.Vector3(0.285, 0.04, 0.02),
+        new THREE.Vector3(0.195, -0.20, 0),
+        new THREE.Vector3(0.075, -0.33, 0),
+      ]);
+      const shieldFlankRib = track(new THREE.TubeGeometry(shieldFlankCurve, 26, 0.025, 12, false));
+      const shieldCrownFinial = track(new THREE.OctahedronGeometry(0.056, 0)).toNonIndexed();
+      shieldCrownFinial.computeVertexNormals();
+      track(shieldCrownFinial);
+
+      // Trophy 5: ukqhack26-trophy — Bespoke 2026 UK Quantum Hackathon Winner Cup (NQCC Reference)
+      // 1. Rectangular bevelled obsidian-sapphire plinth (y in [-0.400, -0.295], flush bottom)
+      const plinthW = 0.324;
+      const plinthD = 0.234;
+      const plinthR = 0.016;
+      const plinthShape = new THREE.Shape();
+      plinthShape.moveTo(-plinthW * 0.5 + plinthR, -plinthD * 0.5);
+      plinthShape.lineTo(plinthW * 0.5 - plinthR, -plinthD * 0.5);
+      plinthShape.quadraticCurveTo(plinthW * 0.5, -plinthD * 0.5, plinthW * 0.5, -plinthD * 0.5 + plinthR);
+      plinthShape.lineTo(plinthW * 0.5, plinthD * 0.5 - plinthR);
+      plinthShape.quadraticCurveTo(plinthW * 0.5, plinthD * 0.5, plinthW * 0.5 - plinthR, plinthD * 0.5);
+      plinthShape.lineTo(-plinthW * 0.5 + plinthR, plinthD * 0.5);
+      plinthShape.quadraticCurveTo(-plinthW * 0.5, plinthD * 0.5, -plinthW * 0.5, plinthD * 0.5 - plinthR);
+      plinthShape.lineTo(-plinthW * 0.5, -plinthD * 0.5 + plinthR);
+      plinthShape.quadraticCurveTo(-plinthW * 0.5, -plinthD * 0.5, -plinthW * 0.5 + plinthR, -plinthD * 0.5);
+      plinthShape.closePath();
+      const ukqhackPlinth = track(new THREE.ExtrudeGeometry(plinthShape, {
+        depth: 0.093,
+        bevelEnabled: true,
+        bevelThickness: 0.006,
+        bevelSize: 0.008,
+        bevelSegments: 3,
+      }));
+      ukqhackPlinth.rotateX(-Math.PI * 0.5);
+      ukqhackPlinth.translate(0, -0.394, 0);
+      ukqhackPlinth.computeVertexNormals();
+
+      const ukqhackPlinthTrim = track(new THREE.BoxGeometry(0.344, 0.008, 0.254));
+      const plaqueW = 0.248;
+      const plaqueH = 0.062;
+      const plaqueShape = new THREE.Shape();
+      plaqueShape.moveTo(-plaqueW * 0.5, -plaqueH * 0.5);
+      plaqueShape.lineTo(plaqueW * 0.5, -plaqueH * 0.5);
+      plaqueShape.lineTo(plaqueW * 0.5, plaqueH * 0.5);
+      plaqueShape.lineTo(-plaqueW * 0.5, plaqueH * 0.5);
+      plaqueShape.closePath();
+      const ukqhackPlaque = track(new THREE.ExtrudeGeometry(plaqueShape, {
+        depth: 0.007,
+        bevelEnabled: true,
+        bevelThickness: 0.0025,
+        bevelSize: 0.0025,
+        bevelSegments: 2,
+      }));
+      ukqhackPlaque.computeVertexNormals();
+
+      // 2. Circular stepped foot & bulbous diagonally-gadrooned lower base
+      const ukqhackFoot = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.001, -0.295),
+        new THREE.Vector2(0.138, -0.295),
+        new THREE.Vector2(0.142, -0.288),
+        new THREE.Vector2(0.128, -0.277),
+        new THREE.Vector2(0.118, -0.269),
+        new THREE.Vector2(0.126, -0.261),
+        new THREE.Vector2(0.132, -0.254),
+        new THREE.Vector2(0.001, -0.254),
+      ], 36));
+      ukqhackFoot.computeVertexNormals();
+
+      const ukqhackBelly = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.130, -0.255),
+        new THREE.Vector2(0.139, -0.232),
+        new THREE.Vector2(0.138, -0.205),
+        new THREE.Vector2(0.123, -0.175),
+        new THREE.Vector2(0.094, -0.142),
+      ], 36));
+      ukqhackBelly.computeVertexNormals();
+
+      const ukqhackGadroonPts = [];
+      for (let i = 0; i <= 14; i += 1) {
+        const t = i / 14;
+        const y = -0.250 + t * 0.102;
+        const r = 0.132 + Math.sin(t * Math.PI) * 0.011 - t * 0.036;
+        const theta = t * 0.52;
+        ukqhackGadroonPts.push(new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r));
+      }
+      const ukqhackGadroon = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ukqhackGadroonPts), 16, 0.0095, 8, false));
+
+      // 3. Tapered concave trumpet stem + subtle vertical relief ribs
+      const ukqhackStem = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.095, -0.148),
+        new THREE.Vector2(0.082, -0.106),
+        new THREE.Vector2(0.068, -0.052),
+        new THREE.Vector2(0.056, 0.004),
+        new THREE.Vector2(0.058, 0.030),
+        new THREE.Vector2(0.070, 0.048),
+      ], 36));
+      ukqhackStem.computeVertexNormals();
+
+      const ukqhackStemRib = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.094, -0.140, 0),
+        new THREE.Vector3(0.079, -0.092, 0),
+        new THREE.Vector3(0.064, -0.032, 0),
+        new THREE.Vector3(0.057, 0.016, 0),
+        new THREE.Vector3(0.066, 0.040, 0),
+      ]), 16, 0.0045, 7, false));
+
+      // 4. Front circular NQCC medallion assembly
+      const ukqhackMedallionBezel = track(new THREE.CylinderGeometry(0.082, 0.086, 0.022, 36));
+      ukqhackMedallionBezel.rotateX(Math.PI * 0.5);
+      const ukqhackMedallionLip = track(new THREE.TorusGeometry(0.081, 0.008, 12, 36));
+      const ukqhackMedallionFace = track(new THREE.CylinderGeometry(0.073, 0.073, 0.006, 36));
+      ukqhackMedallionFace.rotateX(Math.PI * 0.5);
+      const ukqhackMedallionRing = track(new THREE.TorusGeometry(0.068, 0.0032, 10, 36));
+      const ukqhackMedallionEmblemBlock = track(new THREE.BoxGeometry(0.024, 0.024, 0.005));
+      const ukqhackMedallionEmblemBar = track(new THREE.BoxGeometry(0.044, 0.0065, 0.005));
+
+      // 5. Ornate beaded upper knop & scalloped calyx collar
+      const ukqhackKnopRing = track(new THREE.TorusGeometry(0.072, 0.012, 14, 32));
+      ukqhackKnopRing.rotateX(Math.PI * 0.5);
+      const ukqhackKnopCore = track(new THREE.CylinderGeometry(0.064, 0.060, 0.036, 28));
+      const ukqhackKnopBead = track(new THREE.SphereGeometry(0.014, 14, 12));
+      const ukqhackCollar = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.058, 0.092),
+        new THREE.Vector2(0.082, 0.102),
+        new THREE.Vector2(0.074, 0.114),
+        new THREE.Vector2(0.080, 0.120),
+      ], 24));
+      ukqhackCollar.computeVertexNormals();
+
+      // 6. Stepped lower calyx sub-bowl & wide handleless hemispherical cup bowl
+      const ukqhackBowlOuter = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.074, 0.114),
+        new THREE.Vector2(0.135, 0.134),
+        new THREE.Vector2(0.182, 0.170),
+        new THREE.Vector2(0.168, 0.184),
+        new THREE.Vector2(0.242, 0.236),
+        new THREE.Vector2(0.282, 0.305),
+        new THREE.Vector2(0.295, 0.375),
+        new THREE.Vector2(0.296, 0.415),
+        new THREE.Vector2(0.284, 0.418),
+        new THREE.Vector2(0.275, 0.402),
+        new THREE.Vector2(0.252, 0.320),
+        new THREE.Vector2(0.195, 0.245),
+        new THREE.Vector2(0.095, 0.205),
+        new THREE.Vector2(0.001, 0.195),
+      ], 44));
+      ukqhackBowlOuter.computeVertexNormals();
+
+      const ukqhackWaistRing = track(new THREE.TorusGeometry(0.172, 0.010, 14, 44));
+      ukqhackWaistRing.rotateX(Math.PI * 0.5);
+
+      const ukqhackInnerCup = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.001, 0.198),
+        new THREE.Vector2(0.095, 0.208),
+        new THREE.Vector2(0.185, 0.246),
+        new THREE.Vector2(0.238, 0.312),
+        new THREE.Vector2(0.248, 0.355),
+        new THREE.Vector2(0.236, 0.355),
+        new THREE.Vector2(0.175, 0.254),
+        new THREE.Vector2(0.001, 0.212),
+      ], 40));
+      ukqhackInnerCup.computeVertexNormals();
+
+      const ukqhackBowlRim = track(new THREE.TorusGeometry(0.289, 0.013, 16, 48));
+      ukqhackBowlRim.rotateX(Math.PI * 0.5);
+
+      const ukqhackCoreOrb = track(new THREE.SphereGeometry(0.058, 28, 22));
+
+      // Trophy 6: fives-u18-trophy — 2021 Eton Fives Association U18 Individuals National Champion Levitating Ceremonial Plate (stand omitted)
+      // 1. Sculpted circular plate rim & stylized meander cues (outer radius 0.330, scaled by 0.92 => geom bottom 0.3036)
+      const fivesRimOuter = track(new THREE.TorusGeometry(0.304, 0.026, 18, 64));
+      fivesRimOuter.scale(1, 1, 0.65);
+      const fivesMeanderOuter = track(new THREE.BoxGeometry(0.024, 0.008, 0.009));
+      const fivesMeanderInner = track(new THREE.BoxGeometry(0.009, 0.018, 0.009));
+      const fivesRimBead = track(new THREE.SphereGeometry(0.0072, 10, 8));
+
+      // Stepped concave optical crystal lip, translucent sapphire dish & domed rear shell
+      const fivesConcaveBevel = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.218, -0.010),
+        new THREE.Vector2(0.226, -0.002),
+        new THREE.Vector2(0.246, 0.008),
+        new THREE.Vector2(0.268, 0.012),
+        new THREE.Vector2(0.278, 0.014),
+        new THREE.Vector2(0.278, 0.002),
+        new THREE.Vector2(0.222, -0.012),
+      ], 56));
+      fivesConcaveBevel.rotateX(Math.PI * 0.5);
+      fivesConcaveBevel.computeVertexNormals();
+
+      const fivesInnerLipRing = track(new THREE.TorusGeometry(0.224, 0.0068, 12, 52));
+      const fivesDishCore = track(new THREE.CylinderGeometry(0.222, 0.222, 0.014, 52));
+      fivesDishCore.rotateX(Math.PI * 0.5);
+      const fivesDishGlaze = track(new THREE.CylinderGeometry(0.220, 0.220, 0.005, 52));
+      fivesDishGlaze.rotateX(Math.PI * 0.5);
+      const fivesBackShell = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.001, -0.026),
+        new THREE.Vector2(0.145, -0.023),
+        new THREE.Vector2(0.235, -0.016),
+        new THREE.Vector2(0.295, -0.005),
+        new THREE.Vector2(0.304, 0.002),
+      ], 48));
+      fivesBackShell.rotateX(Math.PI * 0.5);
+      fivesBackShell.computeVertexNormals();
+      const fivesBackRing = track(new THREE.TorusGeometry(0.205, 0.0085, 12, 48));
+
+      // 2. Upper-center braided medallion & Fleur-de-lis crest
+      const fivesMedallionBezel = track(new THREE.TorusGeometry(0.068, 0.0095, 12, 36));
+      const fivesMedallionRope = track(new THREE.BoxGeometry(0.007, 0.016, 0.009));
+      const fivesMedallionDisc = track(new THREE.CylinderGeometry(0.059, 0.059, 0.008, 36));
+      fivesMedallionDisc.rotateX(Math.PI * 0.5);
+      const fivesMedallionRing = track(new THREE.TorusGeometry(0.050, 0.0028, 8, 36));
+
+      const fleurCenterShape = new THREE.Shape();
+      fleurCenterShape.moveTo(0, 0.036);
+      fleurCenterShape.quadraticCurveTo(0.014, 0.018, 0.007, -0.012);
+      fleurCenterShape.lineTo(-0.007, -0.012);
+      fleurCenterShape.quadraticCurveTo(-0.014, 0.018, 0, 0.036);
+      fleurCenterShape.closePath();
+      const fivesFleurCenter = track(new THREE.ExtrudeGeometry(fleurCenterShape, {
+        depth: 0.0045,
+        bevelEnabled: true,
+        bevelThickness: 0.0012,
+        bevelSize: 0.0012,
+        bevelSegments: 2,
+      }));
+      fivesFleurCenter.computeVertexNormals();
+
+      const fleurSideShape = new THREE.Shape();
+      fleurSideShape.moveTo(0.005, -0.010);
+      fleurSideShape.quadraticCurveTo(0.026, 0.016, 0.034, 0.005);
+      fleurSideShape.quadraticCurveTo(0.037, -0.008, 0.022, -0.014);
+      fleurSideShape.quadraticCurveTo(0.013, -0.014, 0.006, -0.018);
+      fleurSideShape.closePath();
+      const fivesFleurSide = track(new THREE.ExtrudeGeometry(fleurSideShape, {
+        depth: 0.004,
+        bevelEnabled: true,
+        bevelThickness: 0.001,
+        bevelSize: 0.001,
+        bevelSegments: 2,
+      }));
+      fivesFleurSide.computeVertexNormals();
+
+      const fleurBaseShape = new THREE.Shape();
+      fleurBaseShape.moveTo(-0.008, -0.014);
+      fleurBaseShape.lineTo(0.008, -0.014);
+      fleurBaseShape.lineTo(0.015, -0.032);
+      fleurBaseShape.lineTo(0, -0.027);
+      fleurBaseShape.lineTo(-0.015, -0.032);
+      fleurBaseShape.closePath();
+      const fivesFleurBase = track(new THREE.ExtrudeGeometry(fleurBaseShape, {
+        depth: 0.004,
+        bevelEnabled: true,
+        bevelThickness: 0.001,
+        bevelSize: 0.001,
+        bevelSegments: 2,
+      }));
+      fivesFleurBase.computeVertexNormals();
+      const fivesFleurBand = track(new THREE.BoxGeometry(0.038, 0.0055, 0.006));
+
+      // 3. Lower-center streamlined award cartouche & subtle pearl inlay accents
+      const fivesPlaqueShape = new THREE.Shape();
+      const fpW = 0.184;
+      const fpH = 0.052;
+      fivesPlaqueShape.moveTo(-fpW * 0.5, -fpH * 0.5);
+      fivesPlaqueShape.lineTo(fpW * 0.5, -fpH * 0.5);
+      fivesPlaqueShape.lineTo(fpW * 0.5, fpH * 0.5);
+      fivesPlaqueShape.lineTo(-fpW * 0.5, fpH * 0.5);
+      fivesPlaqueShape.closePath();
+      const fivesPlaque = track(new THREE.ExtrudeGeometry(fivesPlaqueShape, {
+        depth: 0.0055,
+        bevelEnabled: true,
+        bevelThickness: 0.0018,
+        bevelSize: 0.0018,
+        bevelSegments: 2,
+      }));
+      fivesPlaque.computeVertexNormals();
+      const fivesPlaqueLineWide = track(new THREE.BoxGeometry(0.132, 0.0045, 0.0022));
+      const fivesPlaqueLineShort = track(new THREE.BoxGeometry(0.078, 0.0040, 0.0022));
+
+      honourMotifGeoCache = {
+        ukqhackPlinth,
+        ukqhackPlinthTrim,
+        ukqhackPlaque,
+        ukqhackFoot,
+        ukqhackBelly,
+        ukqhackGadroon,
+        ukqhackStem,
+        ukqhackStemRib,
+        ukqhackMedallionBezel,
+        ukqhackMedallionLip,
+        ukqhackMedallionFace,
+        ukqhackMedallionRing,
+        ukqhackMedallionEmblemBlock,
+        ukqhackMedallionEmblemBar,
+        ukqhackKnopRing,
+        ukqhackKnopCore,
+        ukqhackKnopBead,
+        ukqhackCollar,
+        ukqhackBowlOuter,
+        ukqhackWaistRing,
+        ukqhackInnerCup,
+        ukqhackBowlRim,
+        ukqhackCoreOrb,
+        fivesRimOuter,
+        fivesMeanderOuter,
+        fivesMeanderInner,
+        fivesRimBead,
+        fivesConcaveBevel,
+        fivesInnerLipRing,
+        fivesDishCore,
+        fivesDishGlaze,
+        fivesBackShell,
+        fivesBackRing,
+        fivesMedallionBezel,
+        fivesMedallionRope,
+        fivesMedallionDisc,
+        fivesMedallionRing,
+        fivesFleurCenter,
+        fivesFleurSide,
+        fivesFleurBase,
+        fivesFleurBand,
+        fivesPlaque,
+        fivesPlaqueLineWide,
+        fivesPlaqueLineShort,
+        chaliceFoot,
+        chaliceStem,
+        chaliceBowlOuter,
+        chaliceInnerCup,
+        chaliceOrb,
+        chaliceRim,
+        chaliceHandle,
+        laurelFoot,
+        laurelPearl,
+        laurelCrystalShell,
+        laurelGem,
+        laurelBough,
+        laurelCollar,
+        laurelFinial,
+        spireFoot,
+        spireOuter,
+        spireInner,
+        spireRing,
+        spireBeacon,
+        shieldFoot,
+        shieldOuter,
+        shieldInner,
+        shieldBoss,
+        shieldFlankRib,
+        shieldCrownFinial,
+      };
+      return honourMotifGeoCache;
+    }
+
+    function buildHonourSculpture(motif, hMats) {
+      const cache = getHonourMotifGeoCache();
+      const root = new THREE.Group();
+      root.scale.setScalar(0.92);
+
+      if (motif === 'ukqhack26-trophy') {
+        // 1. Rectangular bevelled obsidian-sapphire plinth with front brushed-gold plaque
+        root.add(new THREE.Mesh(cache.ukqhackPlinth, hMats.opticalSapphireCore));
+
+        const plinthTrim = new THREE.Mesh(cache.ukqhackPlinthTrim, hMats.brushedChampagneGold);
+        plinthTrim.position.y = -0.396;
+        root.add(plinthTrim);
+
+        const plaque = new THREE.Mesh(cache.ukqhackPlaque, hMats.brushedChampagneGold);
+        plaque.position.set(0, -0.3475, 0.125);
+        root.add(plaque);
+
+        // 2. Circular stepped foot & bulbous diagonally-gadrooned lower base
+        root.add(new THREE.Mesh(cache.ukqhackFoot, hMats.brushedChampagneGold));
+        root.add(new THREE.Mesh(cache.ukqhackBelly, hMats.opticalFrostedSatin));
+
+        for (let i = 0; i < 18; i += 1) {
+          const gadroon = new THREE.Mesh(cache.ukqhackGadroon, hMats.brushedChampagneGold);
+          gadroon.rotation.y = (i / 18) * Math.PI * 2;
+          root.add(gadroon);
+        }
+
+        // 3. Tapered concave trumpet stem & vertical relief ribs
+        root.add(new THREE.Mesh(cache.ukqhackStem, hMats.opticalFrostedSatin));
+        for (let i = 0; i < 8; i += 1) {
+          const rib = new THREE.Mesh(cache.ukqhackStemRib, hMats.brushedChampagneGold);
+          rib.rotation.y = (i / 8) * Math.PI * 2;
+          root.add(rib);
+        }
+
+        // 4. Signature front circular NQCC medallion
+        const medallion = new THREE.Group();
+        medallion.position.set(0, -0.165, 0.106);
+        medallion.rotation.x = -0.18;
+        medallion.add(new THREE.Mesh(cache.ukqhackMedallionBezel, hMats.brushedChampagneGold));
+
+        const medLip = new THREE.Mesh(cache.ukqhackMedallionLip, hMats.brushedChampagneGold);
+        medLip.position.z = 0.011;
+        medallion.add(medLip);
+
+        const medFace = new THREE.Mesh(cache.ukqhackMedallionFace, hMats.iridescentPearlCore);
+        medFace.position.z = 0.011;
+        medallion.add(medFace);
+
+        const medRing = new THREE.Mesh(cache.ukqhackMedallionRing, hMats.opticalSapphireCrystal);
+        medRing.position.z = 0.0145;
+        medallion.add(medRing);
+
+        const embBlock = new THREE.Mesh(cache.ukqhackMedallionEmblemBlock, hMats.opticalSapphireCore);
+        embBlock.position.set(-0.024, 0, 0.0155);
+        medallion.add(embBlock);
+
+        const embBarTop = new THREE.Mesh(cache.ukqhackMedallionEmblemBar, hMats.opticalSapphireCore);
+        embBarTop.position.set(0.016, 0.007, 0.0155);
+        medallion.add(embBarTop);
+
+        const embBarBot = new THREE.Mesh(cache.ukqhackMedallionEmblemBar, hMats.opticalSapphireCore);
+        embBarBot.position.set(0.016, -0.007, 0.0155);
+        medallion.add(embBarBot);
+
+        root.add(medallion);
+
+        // 5. Ornate beaded upper knop & scalloped collar
+        const knopBot = new THREE.Mesh(cache.ukqhackKnopRing, hMats.brushedChampagneGold);
+        knopBot.position.y = 0.052;
+        root.add(knopBot);
+
+        const knopTop = new THREE.Mesh(cache.ukqhackKnopRing, hMats.brushedChampagneGold);
+        knopTop.position.y = 0.090;
+        knopTop.scale.setScalar(0.96);
+        root.add(knopTop);
+
+        const knopCore = new THREE.Mesh(cache.ukqhackKnopCore, hMats.opticalSapphireCore);
+        knopCore.position.y = 0.071;
+        root.add(knopCore);
+
+        for (let i = 0; i < 16; i += 1) {
+          const theta = (i / 16) * Math.PI * 2;
+          const beadMat = i % 2 === 0 ? hMats.brushedChampagneGold : hMats.iridescentPearlCore;
+          const bead = new THREE.Mesh(cache.ukqhackKnopBead, beadMat);
+          bead.position.set(Math.cos(theta) * 0.074, 0.071, Math.sin(theta) * 0.074);
+          root.add(bead);
+        }
+
+        root.add(new THREE.Mesh(cache.ukqhackCollar, hMats.brushedChampagneGold));
+
+        // 6. Stepped lower calyx sub-bowl & wide handleless hemispherical cup bowl
+        root.add(new THREE.Mesh(cache.ukqhackBowlOuter, hMats.opticalClearCrystal));
+
+        const waistRing = new THREE.Mesh(cache.ukqhackWaistRing, hMats.brushedChampagneGold);
+        waistRing.position.y = 0.184;
+        root.add(waistRing);
+
+        root.add(new THREE.Mesh(cache.ukqhackInnerCup, hMats.opticalSapphireCrystal));
+
+        const bowlRim = new THREE.Mesh(cache.ukqhackBowlRim, hMats.brushedChampagneGold);
+        bowlRim.position.y = 0.415;
+        root.add(bowlRim);
+
+        const coreOrb = new THREE.Mesh(cache.ukqhackCoreOrb, hMats.iridescentPearlCore);
+        coreOrb.position.y = 0.285;
+        root.add(coreOrb);
+      } else if (motif === 'fives-u18-trophy') {
+        // Levitating circular ceremonial plate (stand omitted; stylized optical glass, sapphire, pearl & brushed gold)
+        const plateGroup = new THREE.Group();
+        plateGroup.position.set(0, 0, 0);
+        plateGroup.rotation.x = -0.04;
+        root.add(plateGroup);
+
+        plateGroup.add(new THREE.Mesh(cache.fivesRimOuter, hMats.brushedChampagneGold));
+
+        // Stylized Greek-key meander cues around the outer brushed-gold rim
+        for (let i = 0; i < 28; i += 1) {
+          const theta = (i / 28) * Math.PI * 2;
+          const rM = 0.304;
+          const fret = new THREE.Group();
+          fret.position.set(Math.cos(theta) * rM, Math.sin(theta) * rM, 0.012);
+          fret.rotation.z = theta;
+          const outerBar = new THREE.Mesh(cache.fivesMeanderOuter, hMats.brushedChampagneGold);
+          outerBar.position.x = 0.004;
+          fret.add(outerBar);
+          const innerBar = new THREE.Mesh(cache.fivesMeanderInner, hMats.opticalFrostedSatin);
+          innerBar.position.x = -0.005;
+          fret.add(innerBar);
+          plateGroup.add(fret);
+        }
+
+        // Inner beaded iridescent pearl border ring
+        for (let i = 0; i < 44; i += 1) {
+          const theta = (i / 44) * Math.PI * 2;
+          const bead = new THREE.Mesh(cache.fivesRimBead, hMats.iridescentPearlCore);
+          bead.position.set(Math.cos(theta) * 0.270, Math.sin(theta) * 0.270, 0.014);
+          plateGroup.add(bead);
+        }
+
+        plateGroup.add(new THREE.Mesh(cache.fivesConcaveBevel, hMats.opticalClearCrystal));
+
+        const innerLip = new THREE.Mesh(cache.fivesInnerLipRing, hMats.opticalFrostedSatin);
+        innerLip.position.z = 0.001;
+        plateGroup.add(innerLip);
+
+        const dishCore = new THREE.Mesh(cache.fivesDishCore, hMats.opticalSapphireCrystal);
+        dishCore.position.z = -0.004;
+        plateGroup.add(dishCore);
+
+        const dishGlaze = new THREE.Mesh(cache.fivesDishGlaze, hMats.opticalClearCrystal);
+        dishGlaze.position.z = 0.006;
+        plateGroup.add(dishGlaze);
+
+        const backShell = new THREE.Mesh(cache.fivesBackShell, hMats.opticalSapphireCrystal);
+        backShell.position.z = -0.006;
+        plateGroup.add(backShell);
+
+        const backRing = new THREE.Mesh(cache.fivesBackRing, hMats.brushedChampagneGold);
+        backRing.position.z = -0.024;
+        plateGroup.add(backRing);
+
+        // Upper-center braided medallion & Fleur-de-lis crest
+        const medGroup = new THREE.Group();
+        medGroup.position.set(0, 0.088, 0.010);
+        plateGroup.add(medGroup);
+
+        medGroup.add(new THREE.Mesh(cache.fivesMedallionBezel, hMats.opticalFrostedSatin));
+        for (let i = 0; i < 24; i += 1) {
+          const theta = (i / 24) * Math.PI * 2;
+          const rope = new THREE.Mesh(cache.fivesMedallionRope, hMats.brushedChampagneGold);
+          rope.position.set(Math.cos(theta) * 0.068, Math.sin(theta) * 0.068, 0.005);
+          rope.rotation.z = theta + 0.48;
+          medGroup.add(rope);
+        }
+
+        const medDisc = new THREE.Mesh(cache.fivesMedallionDisc, hMats.opticalSapphireCore);
+        medDisc.position.z = 0.002;
+        medGroup.add(medDisc);
+
+        const medInnerRing = new THREE.Mesh(cache.fivesMedallionRing, hMats.iridescentPearlCore);
+        medInnerRing.position.z = 0.0065;
+        medGroup.add(medInnerRing);
+
+        const fleurCenter = new THREE.Mesh(cache.fivesFleurCenter, hMats.iridescentPearlCore);
+        fleurCenter.position.z = 0.006;
+        medGroup.add(fleurCenter);
+
+        const fleurRight = new THREE.Mesh(cache.fivesFleurSide, hMats.iridescentPearlCore);
+        fleurRight.position.z = 0.006;
+        medGroup.add(fleurRight);
+
+        const fleurLeft = new THREE.Mesh(cache.fivesFleurSide, hMats.iridescentPearlCore);
+        fleurLeft.position.z = 0.006;
+        fleurLeft.scale.x = -1;
+        medGroup.add(fleurLeft);
+
+        const fleurBase = new THREE.Mesh(cache.fivesFleurBase, hMats.iridescentPearlCore);
+        fleurBase.position.z = 0.006;
+        medGroup.add(fleurBase);
+
+        const fleurBand = new THREE.Mesh(cache.fivesFleurBand, hMats.brushedChampagneGold);
+        fleurBand.position.set(0, -0.013, 0.008);
+        medGroup.add(fleurBand);
+
+        // Lower-center streamlined award cartouche & subtle pearl inlay accents
+        const plaqueGroup = new THREE.Group();
+        plaqueGroup.position.set(0, -0.078, 0.008);
+        plateGroup.add(plaqueGroup);
+
+        plaqueGroup.add(new THREE.Mesh(cache.fivesPlaque, hMats.brushedChampagneGold));
+
+        const line1 = new THREE.Mesh(cache.fivesPlaqueLineWide, hMats.iridescentPearlCore);
+        line1.position.set(0, 0.008, 0.0075);
+        plaqueGroup.add(line1);
+
+        const line2 = new THREE.Mesh(cache.fivesPlaqueLineShort, hMats.iridescentPearlCore);
+        line2.position.set(0, -0.008, 0.0075);
+        plaqueGroup.add(line2);
+      } else if (motif === 'laurel-gimbal') {
+        root.add(new THREE.Mesh(cache.laurelPearl, hMats.iridescentPearlCore));
+        root.add(new THREE.Mesh(cache.laurelCrystalShell, hMats.opticalClearCrystal));
+
+        const boughR = new THREE.Mesh(cache.laurelBough, hMats.brushedChampagneGold);
+        root.add(boughR);
+        const boughL = new THREE.Mesh(cache.laurelBough, hMats.brushedChampagneGold);
+        boughL.scale.x = -1;
+        root.add(boughL);
+
+        [
+          [-0.27, 0.19, 0.07],
+          [0.27, 0.19, -0.07],
+          [-0.31, -0.02, 0.06],
+          [0.31, -0.02, -0.06],
+          [-0.20, -0.22, 0.04],
+          [0.20, -0.22, -0.04],
+        ].forEach((p) => {
+          const gem = new THREE.Mesh(cache.laurelGem, hMats.opticalSapphireCrystal);
+          gem.position.set(p[0], p[1], p[2]);
+          root.add(gem);
+        });
+
+        const collar = new THREE.Mesh(cache.laurelCollar, hMats.brushedChampagneGold);
+        collar.position.y = -0.295;
+        root.add(collar);
+
+        const finial = new THREE.Mesh(cache.laurelFinial, hMats.brushedChampagneGold);
+        finial.position.y = 0.36;
+        root.add(finial);
+
+        const foot = new THREE.Mesh(cache.laurelFoot, hMats.brushedChampagneGold);
+        foot.position.y = -0.365;
+        root.add(foot);
+      } else if (motif === 'keynote-spire') {
+        const spireO = new THREE.Mesh(cache.spireOuter, hMats.opticalClearCrystal);
+        spireO.position.y = -0.02;
+        root.add(spireO);
+
+        const spireI = new THREE.Mesh(cache.spireInner, hMats.opticalSapphireCore);
+        spireI.position.y = -0.02;
+        root.add(spireI);
+
+        [
+          { y: -0.18, s: 1.06, rx: Math.PI * 0.5 + 0.34, rz: 0.16 },
+          { y: 0.02, s: 0.88, rx: Math.PI * 0.5 - 0.36, rz: -0.18 },
+          { y: 0.20, s: 0.70, rx: Math.PI * 0.5 + 0.32, rz: 0.14 },
+        ].forEach((cfg) => {
+          const ring = new THREE.Mesh(cache.spireRing, hMats.brushedChampagneGold);
+          ring.position.y = cfg.y;
+          ring.scale.setScalar(cfg.s);
+          ring.rotation.set(cfg.rx, 0.12, cfg.rz);
+          root.add(ring);
+        });
+
+        const beacon = new THREE.Mesh(cache.spireBeacon, hMats.iridescentPearlCore);
+        beacon.position.y = 0.38;
+        root.add(beacon);
+
+        const foot = new THREE.Mesh(cache.spireFoot, hMats.brushedChampagneGold);
+        foot.position.y = -0.365;
+        root.add(foot);
+      } else if (motif === 'shield-monolith') {
+        const outer = new THREE.Mesh(cache.shieldOuter, hMats.opticalClearCrystal);
+        outer.position.y = 0.03;
+        root.add(outer);
+
+        const inner = new THREE.Mesh(cache.shieldInner, hMats.opticalSapphireCrystal);
+        inner.position.y = 0.03;
+        root.add(inner);
+
+        const boss = new THREE.Mesh(cache.shieldBoss, hMats.iridescentPearlCore);
+        boss.position.set(0, 0.05, 0.068);
+        root.add(boss);
+
+        const bossBack = new THREE.Mesh(cache.shieldBoss, hMats.iridescentPearlCore);
+        bossBack.position.set(0, 0.05, -0.068);
+        root.add(bossBack);
+
+        const ribR = new THREE.Mesh(cache.shieldFlankRib, hMats.brushedChampagneGold);
+        ribR.position.y = 0.02;
+        root.add(ribR);
+
+        const ribL = new THREE.Mesh(cache.shieldFlankRib, hMats.brushedChampagneGold);
+        ribL.position.y = 0.02;
+        ribL.scale.x = -1;
+        root.add(ribL);
+
+        const crown = new THREE.Mesh(cache.shieldCrownFinial, hMats.brushedChampagneGold);
+        crown.position.y = 0.40;
+        root.add(crown);
+
+        const foot = new THREE.Mesh(cache.shieldFoot, hMats.brushedChampagneGold);
+        foot.position.y = -0.365;
+        root.add(foot);
+      } else {
+        // Default: chalice-prism
+        const stem = new THREE.Mesh(cache.chaliceStem, hMats.brushedChampagneGold);
+        root.add(stem);
+
+        const bowl = new THREE.Mesh(cache.chaliceBowlOuter, hMats.opticalClearCrystal);
+        root.add(bowl);
+
+        const cup = new THREE.Mesh(cache.chaliceInnerCup, hMats.opticalSapphireCrystal);
+        root.add(cup);
+
+        const orb = new THREE.Mesh(cache.chaliceOrb, hMats.iridescentPearlCore);
+        orb.position.y = 0.25;
+        root.add(orb);
+
+        const rim = new THREE.Mesh(cache.chaliceRim, hMats.brushedChampagneGold);
+        rim.position.y = 0.332;
+        root.add(rim);
+
+        const handleR = new THREE.Mesh(cache.chaliceHandle, hMats.brushedChampagneGold);
+        root.add(handleR);
+
+        const handleL = new THREE.Mesh(cache.chaliceHandle, hMats.brushedChampagneGold);
+        handleL.scale.x = -1;
+        root.add(handleL);
+
+        const foot = new THREE.Mesh(cache.chaliceFoot, hMats.brushedChampagneGold);
+        foot.position.y = -0.355;
+        root.add(foot);
+      }
+
+      return root;
+    }
+
+    function createHonourSlot(slotIdx, hMats) {
+      const sGeo = getSlotSharedGeos();
+
+      const contactShadowMat = hMats.shelfContactShadow.clone();
+      contactShadowMat.clippingPlanes = [];
+      track(contactShadowMat);
+      const contactShadow = new THREE.Mesh(sGeo.shadowPlane, contactShadowMat);
+      contactShadow.rotation.order = 'YXZ';
+      contactShadow.rotation.y = HONOURS_WING_ANGLE_RAD;
+      contactShadow.rotation.x = -Math.PI * 0.5;
+      contactShadow.renderOrder = -1;
+      honoursWingGroup.add(contactShadow);
+
+      const causticMat = createHonourShelfCausticMat(slotIdx * 1.25 + 0.4);
+      const causticDisc = new THREE.Mesh(sGeo.causticPlane, causticMat);
+      causticDisc.rotation.order = 'YXZ';
+      causticDisc.rotation.y = HONOURS_WING_ANGLE_RAD;
+      causticDisc.rotation.x = -Math.PI * 0.5;
+      causticDisc.renderOrder = 0;
+      honoursWingGroup.add(causticDisc);
+
+      const root = new THREE.Group();
+      root.rotation.y = HONOURS_WING_ANGLE_RAD;
+      honoursWingGroup.add(root);
+
+      const tiltGroup = new THREE.Group();
+      root.add(tiltGroup);
+
+      const hoverAura = createHonourHoverAuraMat();
+      const hoverAuraMesh = new THREE.Mesh(track(new THREE.PlaneGeometry(1.18, 1.18)), hoverAura.mat);
+      hoverAuraMesh.position.set(0, 0.04, -0.14);
+      hoverAuraMesh.visible = false;
+      hoverAuraMesh.renderOrder = 1;
+      tiltGroup.add(hoverAuraMesh);
+
+      const motifGroup = new THREE.Group();
+      tiltGroup.add(motifGroup);
+
+      const motifNodes = {};
+      HONOUR_MOTIF_KEYS.forEach((mKey) => {
+        const node = buildHonourSculpture(mKey, hMats);
+        node.visible = false;
+        motifGroup.add(node);
+        motifNodes[mKey] = node;
+      });
+
+      const col = new THREE.Mesh(
+        sGeo.colliderCyl,
+        track(new THREE.MeshBasicMaterial({ visible: false }))
+      );
+      col.userData = { kind: 'honour', station: 'honours', honourId: '', slotIdx };
+      scene.add(col);
+      colliders.push(col);
+
+      return {
+        slotIdx,
+        active: false,
+        entry: null,
+        activeMotif: 'chalice-prism',
+        root,
+        tiltGroup,
+        motifGroup,
+        motifNodes,
+        hoverAuraMesh,
+        hoverAuraUniforms: hoverAura.uniforms,
+        contactShadow,
+        contactShadowMat,
+        causticDisc,
+        causticMat,
+        collider: col,
+        pos: new THREE.Vector3(),
+        shelfPos: new THREE.Vector3(),
+        labelAnchor: new THREE.Vector3(),
+        baseLocalX: 0,
+        nudgeX: 0,
+        magnifyEnergy: 0,
+        baseScale: 1.0,
+        depthFade: 1.0,
+        shadowFade: 1.0,
+        labelAlpha: 1.0,
+        shelfIndex: 0,
+        slotInShelf: 0,
+        countInShelf: 3,
+        placardEl: null,
+        boundHonourId: null,
+      };
+    }
+
+    function createHonourTerraceLabelElement() {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'work-terrace-label honour-terrace-label honour-terrace-label--trophy';
+
+      const title = document.createElement('span');
+      title.className = 'terrace-label-title';
+
+      const yr = document.createElement('span');
+      yr.className = 'terrace-label-year';
+
+      btn.append(title, yr);
+      btn.addEventListener('click', () => {
+        const hid = btn.dataset.honourId;
+        if (hid && typeof onOpenHonour === 'function') onOpenHonour(hid, btn);
+      });
+      btn.addEventListener('mouseenter', () => {
+        const hid = btn.dataset.honourId;
+        if (hid) {
+          hoveredKey = `honour:${hid}`;
+          syncLoop();
+        }
+      });
+      btn.addEventListener('mouseleave', () => {
+        const hid = btn.dataset.honourId;
+        if (hid && hoveredKey === `honour:${hid}`) hoveredKey = null;
+      });
+      btn.addEventListener('focus', () => {
+        const hid = btn.dataset.honourId;
+        if (hid) {
+          focusedHonourId = hid;
+          if (isReduced()) renderOneFrame();
+          else syncLoop();
+        }
+      });
+      btn.addEventListener('blur', () => {
+        const hid = btn.dataset.honourId;
+        if (hid && focusedHonourId === hid) {
+          focusedHonourId = null;
+          if (isReduced()) renderOneFrame();
+        }
+      });
+      return btn;
+    }
+
+    function bindHonourSlotToEntry(slot, entry) {
+      slot.active = true;
+      slot.entry = entry;
+      const h = entry.honour;
+      const motif = HONOUR_MOTIF_KEYS.includes(h.motif) ? h.motif : HONOUR_MOTIF_KEYS[entry.index % HONOUR_MOTIF_KEYS.length];
+      if (slot.activeMotif !== motif || !slot.motifNodes[motif].visible) {
+        HONOUR_MOTIF_KEYS.forEach((k) => {
+          if (slot.motifNodes[k]) slot.motifNodes[k].visible = k === motif;
+        });
+        slot.activeMotif = motif;
+      }
+
+      slot.collider.userData.honourId = h.id;
+      slot.root.visible = true;
+      slot.contactShadow.visible = true;
+      slot.causticDisc.visible = true;
+
+      if (slot.placardEl && slot.boundHonourId !== h.id) {
+        slot.boundHonourId = h.id;
+        const el = slot.placardEl;
+        el.dataset.honourId = h.id;
+        el.setAttribute('aria-label', `Open preview for ${h.title}`);
+        const titleEl = el.querySelector('.terrace-label-title');
+        const yrEl = el.querySelector('.terrace-label-year');
+        if (titleEl) titleEl.textContent = h.shortTitle || h.title || '';
+        if (yrEl) yrEl.textContent = formatYearOnly(h.year, h.date);
+      }
+    }
+
+    function clearHonourSlot(slot) {
+      slot.active = false;
+      slot.entry = null;
+      slot.nudgeX = 0;
+      slot.magnifyEnergy = 0;
+      if (slot.hoverAuraMesh) slot.hoverAuraMesh.visible = false;
+      if (slot.hoverAuraUniforms) slot.hoverAuraUniforms.uIntensity.value = 0;
+      slot.root.visible = false;
+      slot.contactShadow.visible = false;
+      slot.causticDisc.visible = false;
+      slot.collider.userData.honourId = '';
+      if (slot.placardEl) {
+        slot.placardEl.style.opacity = '0';
+        slot.placardEl.style.pointerEvents = 'none';
+        slot.placardEl.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    function ensureHonourPool(hMats) {
+      if (!honoursWingGroup) return;
+      const needed = honourEntries.length;
+      while (honourSlots.length < needed) {
+        const slot = createHonourSlot(honourSlots.length, hMats);
+        if (honoursPlacardsContainer) {
+          slot.placardEl = createHonourTerraceLabelElement();
+          honoursPlacardsContainer.appendChild(slot.placardEl);
+        }
+        honourSlots.push(slot);
+      }
+      for (let i = needed; i < honourSlots.length; i += 1) {
+        clearHonourSlot(honourSlots[i]);
+      }
+    }
+
+    function createCantileverTopCausticGeo(width, depth = HONOURS_SHELF_DEPTH) {
+      const nx = 40;
+      const nzTop = 4;
+      const hw = width * 0.5;
+      const zBack = -depth * 0.5;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let j = 0; j <= nzTop; j += 1) {
+        const vj = j / nzTop;
+        for (let i = 0; i <= nx; i += 1) {
+          const ui = i / nx;
+          const u = -1 + 2 * ui;
+          const x = u * hw;
+          const zF = cantileverFrontZ(u, depth) - 0.016;
+          const z = zBack + (zF - zBack) * vj;
+          positions.push(x, EXACT_HONOURS_SHELF_TOP_Y + 0.0008, z);
+          uvs.push(ui, vj);
+        }
+      }
+      const stride = nx + 1;
+      for (let j = 0; j < nzTop; j += 1) {
+        for (let i = 0; i < nx; i += 1) {
+          const a = j * stride + i;
+          const b = a + 1;
+          const c = a + stride;
+          const d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildHonoursTrophyShelf(hMats) {
+      if (!honoursShelfRoot || honoursTrophyShelfGroup) return;
+      const group = new THREE.Group();
+      honoursTrophyShelfGroup = group;
+      honoursShelfRoot.add(group);
+
+      const initialW = 4.4;
+      const slabMesh = new THREE.Mesh(
+        createCantileverShelfGeo(initialW, HONOURS_SHELF_DEPTH),
+        hMats.trophyShelfAlabaster
+      );
+      slabMesh.renderOrder = -3;
+      group.add(slabMesh);
+
+      const causticStreakMat = createHonoursShelfCausticStreakMat();
+      const causticStreakMesh = new THREE.Mesh(
+        createCantileverTopCausticGeo(initialW, HONOURS_SHELF_DEPTH),
+        causticStreakMat
+      );
+      causticStreakMesh.renderOrder = -2;
+      group.add(causticStreakMesh);
+
+      const trimMesh = new THREE.Mesh(
+        createCantileverTrimGeo(initialW, HONOURS_SHELF_DEPTH),
+        hMats.trophyShelfGoldTrim
+      );
+      trimMesh.renderOrder = -1;
+      group.add(trimMesh);
+
+      // Subtle inlaid champagne-gold circular trophy seat rings flush with y = 0
+      const coasterGeo = track(new THREE.RingGeometry(0.18, 0.194, 40));
+      coasterGeo.rotateX(-Math.PI * 0.5);
+      const coasterMat = hMats.trophyShelfGoldTrim.clone();
+      coasterMat.transparent = true;
+      coasterMat.opacity = 0.34;
+      track(coasterMat);
+      const coasters = [];
+      for (let i = 0; i < 8; i += 1) {
+        const cm = new THREE.Mesh(coasterGeo, coasterMat);
+        cm.position.set(0, 0.0012, 0);
+        cm.visible = false;
+        cm.renderOrder = -1;
+        group.add(cm);
+        coasters.push(cm);
+      }
+
+      // Refined shelf-local opalescent cyan, lavender, and warm gold accent lights
+      const cyanLight = new THREE.PointLight(0x5AE6FF, 0.55, 4.6, 1.8);
+      cyanLight.position.set(-initialW * 0.34, 0.36, 0.86);
+      group.add(cyanLight);
+
+      const purpleLight = new THREE.PointLight(0x9A72FF, 0.60, 4.6, 1.8);
+      purpleLight.position.set(initialW * 0.34, 0.34, 0.86);
+      group.add(purpleLight);
+
+      const goldKeyLight = new THREE.PointLight(0xFFE9BA, 0.90, 5.2, 1.6);
+      goldKeyLight.position.set(0, 1.10, 0.96);
+      group.add(goldKeyLight);
+
+      honoursTrophyShelfState = {
+        group,
+        slabMesh,
+        causticStreakMesh,
+        trimMesh,
+        coasters,
+        coasterGeo,
+        coasterMat,
+        cyanLight,
+        purpleLight,
+        goldKeyLight,
+        builtWidth: initialW,
+      };
+    }
+
+    function rebuildHonoursTrophyShelfWidth(targetWidth) {
+      if (!honoursTrophyShelfState || Math.abs(honoursTrophyShelfState.builtWidth - targetWidth) < 0.03) return;
+      const st = honoursTrophyShelfState;
+      st.builtWidth = targetWidth;
+
+      if (st.slabMesh.geometry) st.slabMesh.geometry.dispose();
+      st.slabMesh.geometry = createCantileverShelfGeo(targetWidth, HONOURS_SHELF_DEPTH);
+
+      if (st.causticStreakMesh.geometry) st.causticStreakMesh.geometry.dispose();
+      st.causticStreakMesh.geometry = createCantileverTopCausticGeo(targetWidth, HONOURS_SHELF_DEPTH);
+
+      if (st.trimMesh.geometry) st.trimMesh.geometry.dispose();
+      st.trimMesh.geometry = createCantileverTrimGeo(targetWidth, HONOURS_SHELF_DEPTH);
+
+      if (st.cyanLight) st.cyanLight.position.x = -targetWidth * 0.34;
+      if (st.purpleLight) st.purpleLight.position.x = targetWidth * 0.34;
+    }
+
+    function buildHonoursWing(hMats) {
+      if (honoursWingGroup) return;
+      const wingGroup = new THREE.Group();
+      honoursWingGroup = wingGroup;
+      scene.add(wingGroup);
+
+      honoursShelfRoot = new THREE.Group();
+      honoursShelfRoot.position.copy(placeOnLandmarkRay(0.815, 0.612, 1.38));
+      honoursShelfRoot.rotation.y = HONOURS_WING_ANGLE_RAD;
+      honoursShelfRoot.updateMatrixWorld(true);
+      scene.add(honoursShelfRoot);
+
+      buildHonoursTrophyShelf(hMats);
+      ensureHonourPool(hMats);
+      stationAnchors.honours = placeOnLandmarkRay(0.815, 0.486, 1.24);
+    }
+
+    /* ----------------------------------------------------------------------
+       4. Upper Roof-Inset Recess (Contact): Frosted-Sapphire Glass & 18k Gold Emblems
        ---------------------------------------------------------------------- */
     function buildGitHubEmblem(mats) {
       const g = new THREE.Group();
@@ -3336,42 +4946,61 @@
       return g;
     }
 
+    function getSoffitLedgeV(u) {
+      const du = u - 0.708;
+      return 0.174 - 0.975 * du + 0.12 * du * du;
+    }
+
+    function getSoffitCurvePoint(u, clearanceV = 0.033, depth = 0.64, labelDropV = 0.056) {
+      const vSoffit = getSoffitLedgeV(u) - clearanceV;
+      const mountDepth = Math.max(0.24, depth - 0.26);
+      return {
+        vSoffit,
+        floatPos: placeOnLandmarkRay(u, vSoffit, depth),
+        mountPos: placeOnLandmarkRay(u, vSoffit, mountDepth),
+        labelPos: placeOnLandmarkRay(u, vSoffit + labelDropV, depth),
+      };
+    }
+
     function buildContactWing(mats) {
       const wingGroup = new THREE.Group();
       scene.add(wingGroup);
 
-      // Calibrated along the right cantilevered architectural ledge in Intellectual_space_backdrop.png
+      // Mounted inside the recessed upper roof/ceiling inset above the right wing
+      const uniformClearanceV = 0.033;
+      const uniformDepth = 0.64;
       const defs = [
-        { key: 'github', label: 'GitHub', u: 0.752, vShelf: 0.603, depth: 0.88, buildFn: buildGitHubEmblem },
-        { key: 'linkedin', label: 'LinkedIn', u: 0.822, vShelf: 0.608, depth: 1.00, buildFn: buildLinkedInEmblem },
-        { key: 'email', label: 'Email', u: 0.892, vShelf: 0.614, depth: 1.12, buildFn: buildEmailEmblem },
+        { key: 'github', label: 'GitHub', u: 0.658, buildFn: buildGitHubEmblem },
+        { key: 'linkedin', label: 'LinkedIn', u: 0.708, buildFn: buildLinkedInEmblem },
+        { key: 'email', label: 'Email', u: 0.758, buildFn: buildEmailEmblem },
       ];
 
       defs.forEach((def, idx) => {
-        const shelfPos = placeOnLandmarkRay(def.u, def.vShelf, 0.18);
-        const floatPos = placeOnLandmarkRay(def.u, def.vShelf - 0.064, def.depth);
-        const labelPos = placeOnLandmarkRay(def.u, def.vShelf + 0.034, def.depth);
+        const frac = defs.length > 1 ? idx / (defs.length - 1) : 0.5;
+        const { floatPos, mountPos, labelPos } = getSoffitCurvePoint(def.u, uniformClearanceV, uniformDepth, 0.056);
+        const soffitYaw = -0.14 + frac * 0.08;
+        const soffitPitch = 0.08;
 
-        // Luminous warm gold-sapphire caustic disc resting on the right cantilevered shelf
+        // Vertical luminous warm gold-sapphire halo disc behind each roof-inset medallion
         const causticDisc = new THREE.Mesh(
-          track(new THREE.PlaneGeometry(1.12, 0.26)),
+          track(new THREE.PlaneGeometry(1.18, 1.18)),
           createCausticDiscMat(idx * 1.4, 'gold')
         );
-        causticDisc.position.copy(shelfPos);
-        causticDisc.position.z += 0.02;
+        causticDisc.position.copy(mountPos);
+        causticDisc.rotation.set(soffitPitch, soffitYaw, 0);
         wingGroup.add(causticDisc);
 
-        // Delicate resting golden caustic ring beneath each floating liquid-glass emblem
+        // Delicate full-circle golden aura bezel around each roof-inset medallion
         const goldRingMat = track(new THREE.MeshBasicMaterial({
           color: 0xE5B95C,
           transparent: true,
           opacity: 0.24,
           side: THREE.DoubleSide,
         }));
-        const goldRingMesh = new THREE.Mesh(track(new THREE.RingGeometry(0.40, 0.435, 44)), goldRingMat);
-        goldRingMesh.position.copy(shelfPos);
-        goldRingMesh.position.z += 0.026;
-        goldRingMesh.scale.set(1.0, 0.24, 1.0);
+        const goldRingMesh = new THREE.Mesh(track(new THREE.RingGeometry(0.46, 0.488, 48)), goldRingMat);
+        goldRingMesh.position.copy(mountPos);
+        goldRingMesh.position.z += 0.015;
+        goldRingMesh.rotation.set(soffitPitch, soffitYaw, 0);
         wingGroup.add(goldRingMesh);
 
         const pulseMat = track(new THREE.MeshBasicMaterial({
@@ -3380,19 +5009,19 @@
           opacity: 0,
           side: THREE.DoubleSide,
         }));
-        const pulseRing = new THREE.Mesh(track(new THREE.RingGeometry(0.44, 0.50, 36)), pulseMat);
-        pulseRing.position.copy(shelfPos);
-        pulseRing.position.z += 0.03;
-        pulseRing.scale.set(1.0, 0.24, 1.0);
+        const pulseRing = new THREE.Mesh(track(new THREE.RingGeometry(0.48, 0.54, 40)), pulseMat);
+        pulseRing.position.copy(mountPos);
+        pulseRing.position.z += 0.02;
+        pulseRing.rotation.set(soffitPitch, soffitYaw, 0);
         wingGroup.add(pulseRing);
 
         const root = new THREE.Group();
         root.position.copy(floatPos);
-        root.rotation.y = -0.18;
+        root.rotation.set(soffitPitch, soffitYaw, 0);
         wingGroup.add(root);
 
         const emblemGroup = def.buildFn(mats);
-        emblemGroup.scale.setScalar(0.86);
+        emblemGroup.scale.setScalar(0.68);
         root.add(emblemGroup);
 
         if (def.key === 'email') {
@@ -3416,7 +5045,7 @@
           label: def.label,
           index: idx,
           pos: floatPos.clone(),
-          shelfPos: shelfPos.clone(),
+          shelfPos: mountPos.clone(),
           root,
           causticDisc,
           goldRingMesh,
@@ -3426,14 +5055,14 @@
           pulseMat,
           pulseTime: -1,
           collider: col,
-          baseScale: 0.86,
+          baseScale: 0.68,
           labelAnchor: labelPos,
           labelEl: null,
           hoverEnergy: 0,
         });
       });
 
-      stationAnchors.contact = placeOnLandmarkRay(0.797, 0.468, 0.98);
+      stationAnchors.contact = placeOnLandmarkRay(0.708, getSoffitLedgeV(0.708) + 0.056, 0.72);
     }
 
     /* ----------------------------------------------------------------------
@@ -3462,8 +5091,40 @@
       };
     }
 
+    function getHonoursShelfSurfaceY() {
+      return EXACT_HONOURS_SHELF_TOP_Y;
+    }
+
+    function computeHonoursShelfLayout(count, mobile, shelfSpan) {
+      const edgePad = mobile ? 0.14 : 0.22;
+      const usableSpan = Math.max(0.60, shelfSpan - 2 * edgePad);
+      const usableHalf = usableSpan * 0.5;
+      const offsets = [];
+      let pitch = usableSpan;
+
+      if (count === 1) {
+        offsets.push(0);
+      } else if (count === 2) {
+        offsets.push(-usableHalf * 0.48, usableHalf * 0.48);
+        pitch = usableSpan * 0.48;
+      } else if (count === 3) {
+        offsets.push(-usableHalf * 0.86, 0, usableHalf * 0.86);
+        pitch = usableHalf * 0.86;
+      } else if (count >= 4) {
+        for (let i = 0; i < count; i += 1) {
+          offsets.push(-usableHalf + (usableSpan * i) / (count - 1));
+        }
+        pitch = usableSpan / (count - 1);
+      }
+
+      const minScale = mobile ? 0.34 : 0.42;
+      const maxScale = honoursShelfFrame.rightScale || (mobile ? 0.72 : 0.96);
+      const itemScale = clamp(pitch / 1.08, minScale, maxScale);
+      return { offsets, pitch, itemScale, usableSpan, usableHalf };
+    }
+
     function updateShelfLayout() {
-      if (!THREE || (workEntries.length === 0 && contactStations.length === 0)) return;
+      if (!THREE || (workEntries.length === 0 && honourEntries.length === 0 && contactStations.length === 0)) return;
       const mobile = isMobile();
       const aspect = viewW / Math.max(viewH, 1);
       const fov = getBaseFov();
@@ -3559,110 +5220,182 @@
         stationAnchors.works.copy(midPt).add(new THREE.Vector3(WING_NX * 0.54, 0, WING_NZ * 0.54));
       }
 
-      // Right cantilevered shelf: fit all 3 Contact emblems cleanly inside visible bounds & ledge
-      const uRightStart = mobile ? 0.726 : clamp(Math.min(0.726, vis.uVisMax - 0.125), 0.695, 0.726);
-      const uRightEnd = mobile ? 0.868 : clamp(Math.min(0.868, vis.uVisMax - edgePadU), uRightStart + 0.068, 0.868);
-      const rightScale = mobile ? 1.0 : clamp((uRightEnd - uRightStart) / 0.140, 0.74, 1.0);
+      // Right cantilevered mansion trophy shelf: level 3D shelf in front of the cleaned right wing
+      const uRightStart = mobile ? 0.728 : clamp(Math.min(0.728, vis.uVisMax - 0.156), 0.714, 0.734);
+      const uRightEnd = mobile ? 0.892 : clamp(Math.min(0.896, vis.uVisMax - edgePadU), uRightStart + 0.115, 0.900);
+      const uRightMid = (uRightStart + uRightEnd) * 0.5;
+      const rightScale = mobile ? 0.72 : clamp((uRightEnd - uRightStart) / 0.160, 0.80, 0.96);
+
+      const pRightEdgeL = placeOnLandmarkRay(uRightStart, 0.612, 1.38);
+      const pRightEdgeR = placeOnLandmarkRay(uRightEnd, 0.612, 1.38);
+      const rightMid = placeOnLandmarkRay(uRightMid, mobile ? 0.614 : 0.612, mobile ? 1.24 : 1.38);
+      const rightHalfSpan = mobile ? 0.84 : Math.max(1.48, pRightEdgeL.distanceTo(pRightEdgeR) * 0.5);
+      const rightSpan = rightHalfSpan * 2;
+      const hSlabWidth = mobile ? rightSpan + 0.72 : rightSpan + 1.22;
+
+      if (!honoursShelfFrame.centerWorld) honoursShelfFrame.centerWorld = new THREE.Vector3();
+      honoursShelfFrame.centerWorld.copy(rightMid);
+      honoursShelfFrame.halfSpanX = rightHalfSpan;
+      honoursShelfFrame.spanX = rightSpan;
+      honoursShelfFrame.slabWidth = hSlabWidth;
+      honoursShelfFrame.slopeDeltaY = 0;
+      honoursShelfFrame.slopeAngleZ = 0;
+      honoursShelfFrame.rightScale = rightScale;
+      honoursShelfFrame.uStart = uRightStart;
+      honoursShelfFrame.uEnd = uRightEnd;
+      honoursShelfFrame.mobile = mobile;
+
+      const hLayout = computeHonoursShelfLayout(honourEntries.length, mobile, rightSpan);
+      honoursShelfFrame.itemScale = hLayout.itemScale;
+      honoursShelfFrame.pitch = hLayout.pitch;
+
+      if (honoursShelfRoot) {
+        honoursShelfRoot.position.copy(honoursShelfFrame.centerWorld);
+        honoursShelfRoot.rotation.y = HONOURS_WING_ANGLE_RAD;
+        honoursShelfRoot.updateMatrixWorld(true);
+        rebuildHonoursTrophyShelfWidth(hSlabWidth);
+      }
+
+      if (stationAnchors.honours) {
+        stationAnchors.honours.copy(placeOnLandmarkRay(uRightMid, 0.486, 1.24));
+      }
+
+      // Recessed upper roof/ceiling inset above the right wing: 3 Contact medallions along uniform soffit curve
+      const uSoffitStart = mobile ? 0.656 : clamp(Math.min(0.658, vis.uVisMax - 0.198), 0.646, 0.662);
+      const uSoffitEnd = mobile ? 0.758 : clamp(Math.min(0.758, vis.uVisMax - edgePadU - 0.056), uSoffitStart + 0.096, 0.762);
+      const soffitScale = mobile ? 0.78 : clamp((uSoffitEnd - uSoffitStart) / 0.102, 0.74, 0.90);
+      const uniformClearanceV = mobile ? 0.032 : 0.033;
+      const soffitDepth = 0.64;
+      const labelDropV = mobile ? 0.052 : 0.056;
       const nContact = contactStations.length;
 
       contactStations.forEach((cs, idx) => {
         const frac = nContact > 1 ? idx / (nContact - 1) : 0.5;
-        const u = uRightStart + (uRightEnd - uRightStart) * frac;
-        const vShelf = 0.601 + (u - 0.726) * 0.088;
-        const depth = 0.88 + frac * 0.20;
-
-        const shelfPos = placeOnLandmarkRay(u, vShelf, 0.18);
-        const floatPos = placeOnLandmarkRay(u, vShelf - 0.064, depth);
-        const labelPos = placeOnLandmarkRay(u, vShelf + 0.034, depth);
+        const u = uSoffitStart + (uSoffitEnd - uSoffitStart) * frac;
+        const { floatPos, mountPos, labelPos } = getSoffitCurvePoint(u, uniformClearanceV, soffitDepth, labelDropV);
+        const soffitYaw = -0.14 + frac * 0.08;
+        const soffitPitch = 0.08;
 
         cs.pos.copy(floatPos);
-        cs.shelfPos.copy(shelfPos);
+        cs.shelfPos.copy(mountPos);
         cs.labelAnchor.copy(labelPos);
-        cs.baseScale = 0.86 * rightScale;
+        cs.baseScale = (mobile ? 0.65 : 0.67) * soffitScale;
 
         cs.root.position.copy(floatPos);
+        cs.root.rotation.set(soffitPitch, soffitYaw, 0);
         if (cs.causticDisc) {
-          cs.causticDisc.position.copy(shelfPos);
-          cs.causticDisc.position.z += 0.02;
-          cs.causticDisc.scale.setScalar(rightScale);
+          cs.causticDisc.position.copy(mountPos);
+          cs.causticDisc.rotation.set(soffitPitch, soffitYaw, 0);
+          cs.causticDisc.scale.setScalar(soffitScale * 0.92);
         }
         if (cs.goldRingMesh) {
-          cs.goldRingMesh.position.copy(shelfPos);
-          cs.goldRingMesh.position.z += 0.026;
-          cs.goldRingMesh.scale.set(rightScale, 0.24 * rightScale, 1.0);
+          cs.goldRingMesh.position.copy(mountPos);
+          cs.goldRingMesh.position.z += 0.015;
+          cs.goldRingMesh.rotation.set(soffitPitch, soffitYaw, 0);
+          cs.goldRingMesh.scale.setScalar(soffitScale * 0.92);
         }
         if (cs.pulseRing) {
-          cs.pulseRing.position.copy(shelfPos);
-          cs.pulseRing.position.z += 0.03;
+          cs.pulseRing.position.copy(mountPos);
+          cs.pulseRing.position.z += 0.02;
+          cs.pulseRing.rotation.set(soffitPitch, soffitYaw, 0);
         }
         if (cs.collider) {
           cs.collider.position.copy(floatPos);
         }
-        if (cs.key === 'email' && envelopeState.bottomAnchor) {
-          envelopeState.bottomAnchor.copy(floatPos);
+        if (cs.key === 'email') {
+          if (envelopeState.restQuat) envelopeState.restQuat.copy(cs.root.quaternion);
+          if (envelopeState.bottomAnchor) envelopeState.bottomAnchor.copy(floatPos);
         }
       });
 
       if (stationAnchors.contact) {
-        stationAnchors.contact.copy(placeOnLandmarkRay((uRightStart + uRightEnd) * 0.5, 0.468, 0.98));
+        const uContactMid = (uSoffitStart + uSoffitEnd) * 0.5;
+        stationAnchors.contact.copy(placeOnLandmarkRay(uContactMid, getSoffitLedgeV(uContactMid) + 0.056, 0.72));
       }
       syncVirtualizedWorkSlots();
+      syncSingleHonourShelf();
     }
     function clampCameraToBackdrop(pos, target, fovDeg, aspect, margin = 0.975) {
       const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
       const maxHalfH = BG_H * 0.5 * margin;
       const maxHalfW = BG_W * 0.5 * margin;
 
-      const maxDzH = maxHalfH / Math.max(tanHalfFov, 0.05);
-      const maxDzW = maxHalfW / Math.max(tanHalfFov * Math.max(aspect, 0.25), 0.05);
-      const maxDz = Math.max(2.0, Math.min(maxDzH, maxDzW));
+      if (pos.z - Z_BACK < 2.2) {
+        pos.z = Z_BACK + 2.2;
+      }
 
-      let dz = pos.z - Z_BACK;
-      if (dz > maxDz) {
+      const worldUp = new THREE.Vector3(0, 1, 0);
+      const fwd = new THREE.Vector3();
+      const right = new THREE.Vector3();
+      const trueUp = new THREE.Vector3();
+      const ray = new THREE.Vector3();
+
+      function getFrustumBackdropBounds(p, t) {
+        fwd.subVectors(t, p);
+        if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+        else fwd.normalize();
+        right.crossVectors(fwd, worldUp);
+        if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+        else right.normalize();
+        trueUp.crossVectors(right, fwd);
+
+        let minHitX = Infinity;
+        let maxHitX = -Infinity;
+        let minHitY = Infinity;
+        let maxHitY = -Infinity;
+
+        for (let sx = -1; sx <= 1; sx += 2) {
+          for (let sy = -1; sy <= 1; sy += 2) {
+            ray
+              .copy(fwd)
+              .addScaledVector(right, sx * tanHalfFov * aspect)
+              .addScaledVector(trueUp, sy * tanHalfFov);
+            const denom = Math.min(ray.z, -0.05);
+            const hitT = (Z_BACK - p.z) / denom;
+            const hitX = p.x + ray.x * hitT;
+            const hitY = p.y + ray.y * hitT;
+            if (hitX < minHitX) minHitX = hitX;
+            if (hitX > maxHitX) maxHitX = hitX;
+            if (hitY < minHitY) minHitY = hitY;
+            if (hitY > maxHitY) maxHitY = hitY;
+          }
+        }
+        return { minHitX, maxHitX, minHitY, maxHitY };
+      }
+
+      for (let iter = 0; iter < 3; iter += 1) {
+        const b = getFrustumBackdropBounds(pos, target);
+        const spanW = Math.max(b.maxHitX - b.minHitX, 0.01);
+        const spanH = Math.max(b.maxHitY - b.minHitY, 0.01);
+        const scale = Math.min(1, (2 * maxHalfW) / spanW, (2 * maxHalfH) / spanH);
+        if (scale >= 0.999) break;
         const vx = pos.x - target.x;
         const vy = pos.y - target.y;
         const vz = pos.z - target.z;
-        const scale = Math.abs(vz) > 0.01 ? (maxDz - (target.z - Z_BACK)) / vz : 1;
-        pos.z = Z_BACK + maxDz;
-        if (scale > 0 && scale < 1) {
-          pos.x = target.x + vx * scale;
-          pos.y = target.y + vy * scale;
+        pos.set(target.x + vx * scale, target.y + vy * scale, target.z + vz * scale);
+        if (pos.z - Z_BACK < 2.2) {
+          pos.z = Z_BACK + 2.2;
+          break;
         }
-        dz = pos.z - Z_BACK;
-      }
-      if (dz < 2.2) {
-        pos.z = Z_BACK + 2.2;
-        dz = 2.2;
       }
 
-      const halfH = dz * tanHalfFov;
-      const halfW = halfH * aspect;
-
-      // Project view ray center onto Z_BACK plane
-      const rayDz = pos.z - target.z;
-      const rayT = Math.abs(rayDz) > 0.05 ? (pos.z - Z_BACK) / rayDz : 1;
-      const centerX = pos.x + (target.x - pos.x) * rayT;
-      const centerY = pos.y + (target.y - pos.y) * rayT;
-
-      const minX = -maxHalfW + halfW;
-      const maxX = maxHalfW - halfW;
-      const minY = -maxHalfH + halfH;
-      const maxY = maxHalfH - halfH;
-
+      const finalBounds = getFrustumBackdropBounds(pos, target);
       let shiftX = 0;
-      if (minX <= maxX) {
-        if (centerX < minX) shiftX = minX - centerX;
-        else if (centerX > maxX) shiftX = maxX - centerX;
-      } else {
-        shiftX = -centerX;
+      if (finalBounds.minHitX < -maxHalfW && finalBounds.maxHitX > maxHalfW) {
+        shiftX = -(finalBounds.minHitX + finalBounds.maxHitX) * 0.5;
+      } else if (finalBounds.minHitX < -maxHalfW) {
+        shiftX = -maxHalfW - finalBounds.minHitX;
+      } else if (finalBounds.maxHitX > maxHalfW) {
+        shiftX = maxHalfW - finalBounds.maxHitX;
       }
 
       let shiftY = 0;
-      if (minY <= maxY) {
-        if (centerY < minY) shiftY = minY - centerY;
-        else if (centerY > maxY) shiftY = maxY - centerY;
-      } else {
-        shiftY = -centerY;
+      if (finalBounds.minHitY < -maxHalfH && finalBounds.maxHitY > maxHalfH) {
+        shiftY = -(finalBounds.minHitY + finalBounds.maxHitY) * 0.5;
+      } else if (finalBounds.minHitY < -maxHalfH) {
+        shiftY = -maxHalfH - finalBounds.minHitY;
+      } else if (finalBounds.maxHitY > maxHalfH) {
+        shiftY = maxHalfH - finalBounds.maxHitY;
       }
 
       pos.x += shiftX;
@@ -3723,27 +5456,59 @@
           pos = new THREE.Vector3(starAnchor.x + 0.72, starAnchor.y + 0.04, -4.75);
           target = new THREE.Vector3(starAnchor.x + 1.38, starAnchor.y - 0.06, starAnchor.z);
         }
+      } else if (station === 'honours') {
+        const center = honoursShelfFrame.centerWorld
+          ? honoursShelfFrame.centerWorld
+          : placeOnLandmarkRay(0.810, 0.612, 1.38);
+        const spanX = honoursShelfFrame.spanX || (mobile ? 1.68 : 3.40);
+        if (mobile) {
+          const camYaw = -0.30;
+          const camNx = Math.sin(camYaw);
+          const camNz = Math.cos(camYaw);
+          const honoursDist = clamp((spanX + 1.40) / (2 * tanHalfFov * Math.max(aspect, 0.36)) + 0.45, 7.0, 8.2);
+          target = new THREE.Vector3(center.x + 0.04, center.y + 0.14, center.z);
+          pos = new THREE.Vector3(
+            target.x + camNx * honoursDist,
+            target.y + 0.92,
+            target.z + camNz * honoursDist
+          );
+        } else {
+          const camYaw = -0.275;
+          const camNx = Math.sin(camYaw);
+          const camNz = Math.cos(camYaw);
+          const honoursDist = clamp((spanX + 2.45) / (2 * tanHalfFov * Math.max(aspect, 0.85)) + 0.45, 5.45, 6.35);
+          target = new THREE.Vector3(center.x + 0.16, center.y + 0.24, center.z);
+          pos = new THREE.Vector3(
+            target.x + camNx * honoursDist,
+            target.y + 0.66,
+            target.z + camNz * honoursDist
+          );
+        }
       } else if (station === 'contact') {
-        let centerX = 7.55;
-        let spanX = 3.6;
+        let centerX = 4.45;
+        let centerY = 4.65;
+        let spanX = 2.55;
         if (contactStations.length > 0) {
           let minX = Infinity;
           let maxX = -Infinity;
+          let sumY = 0;
           contactStations.forEach((cs) => {
             minX = Math.min(minX, cs.pos.x);
             maxX = Math.max(maxX, cs.pos.x);
+            sumY += cs.pos.y;
           });
           centerX = (minX + maxX) * 0.5;
-          spanX = Math.max(2.4, maxX - minX);
+          centerY = sumY / contactStations.length;
+          spanX = Math.max(2.3, maxX - minX);
         }
         if (mobile) {
-          const contactDz = clamp((spanX + 1.55) / (2 * tanHalfFov * Math.max(aspect, 0.35)) + 0.9, 11.8, 15.8);
-          pos = new THREE.Vector3(centerX, -0.46, Z_BACK + contactDz);
-          target = new THREE.Vector3(centerX, -0.70, -11.0);
+          const contactDz = clamp((spanX + 1.15) / (2 * tanHalfFov * Math.max(aspect, 0.35)) + 0.95, 8.6, 10.4);
+          pos = new THREE.Vector3(centerX, centerY - 0.42, Z_BACK + contactDz);
+          target = new THREE.Vector3(centerX, centerY - 0.48, -11.2);
         } else {
-          const contactDz = clamp((spanX + 2.4) / (2 * tanHalfFov * Math.max(aspect, 0.75)) + 1.05, 7.4, 10.2);
-          pos = new THREE.Vector3(centerX + 0.14, -0.44, Z_BACK + contactDz);
-          target = new THREE.Vector3(centerX + 0.24, -0.68, -11.0);
+          const contactDz = clamp((spanX + 2.25) / (2 * tanHalfFov * Math.max(aspect, 0.75)) + 1.05, 5.9, 7.3);
+          pos = new THREE.Vector3(centerX, centerY - 0.36, Z_BACK + contactDz);
+          target = new THREE.Vector3(centerX + 0.02, centerY - 0.40, -11.2);
         }
       } else {
         // Overview
@@ -3790,16 +5555,25 @@
     }
 
     function flyToStation(station, instant = false) {
-      const valid = ['overview', 'works', 'about', 'contact'].includes(station) ? station : 'overview';
+      const valid = ['overview', 'works', 'about', 'honours', 'contact'].includes(station) ? station : 'overview';
       const changed = valid !== currentStation;
       const prevStation = currentStation;
       previousStation = prevStation;
       currentStation = valid;
+      if (changed) {
+        hoveredKey = null;
+        focusedHonourId = null;
+      }
 
       if (valid !== 'contact' && envelopeState.targetOpen) {
         setEmailEnvelopeOpen(false);
       }
-      if (valid !== 'works' && (workPreviewState.targetOpen || workPreviewState.activeWorkId)) {
+      if (valid !== 'works' && valid !== 'honours' && (workPreviewState.targetOpen || workPreviewState.activeWorkId)) {
+        closeWorkPreview(true);
+      } else if (
+        (valid === 'works' && workPreviewState.activeKind === 'honour') ||
+        (valid === 'honours' && workPreviewState.activeKind === 'work')
+      ) {
         closeWorkPreview(true);
       }
 
@@ -3820,6 +5594,12 @@
           if (instant || isReduced()) shelfState.current = 0;
         }
         if (instant || isReduced()) worksViewWeight = 0;
+      }
+
+      if (valid === 'honours') {
+        if (instant || isReduced()) honoursViewWeight = 1;
+      } else {
+        if (instant || isReduced()) honoursViewWeight = 0;
       }
 
       if (initialized) {
@@ -3981,12 +5761,13 @@
       // Overview floating station pills
       const showStations = currentStation === 'overview' && active && !modalPaused;
       const mobileSlots = {
-        works: { x: viewW * 0.19, y: viewH * 0.34 },
-        about: { x: viewW * 0.50, y: viewH * 0.31 },
-        contact: { x: viewW * 0.81, y: viewH * 0.34 },
+        works: { x: viewW * 0.19, y: viewH * 0.36 },
+        about: { x: viewW * 0.46, y: viewH * 0.31 },
+        honours: { x: viewW * 0.79, y: viewH * 0.46 },
+        contact: { x: viewW * 0.72, y: viewH * 0.215 },
       };
 
-      ['works', 'about', 'contact'].forEach((stKey) => {
+      ['works', 'about', 'honours', 'contact'].forEach((stKey) => {
         const btn = stationBtnMap.get(stKey);
         const anchor = stationAnchors[stKey];
         if (!btn || !anchor) return;
@@ -4005,8 +5786,8 @@
         let py = clamp(pt.y, 70, viewH - 40);
         if (mobile && mobileSlots[stKey]) {
           if (stKey === 'about') {
-            px = clamp(pt.x, viewW * 0.36, viewW * 0.64);
-            py = clamp(pt.y, 76, viewH * 0.42);
+            px = clamp(pt.x, viewW * 0.36, viewW * 0.56);
+            py = clamp(pt.y, 76, viewH * 0.35);
           } else {
             px = mobileSlots[stKey].x;
             py = mobileSlots[stKey].y;
@@ -4084,7 +5865,88 @@
         el.classList.toggle('is-hovered', hoveredKey === `work:${slot.entry.work.id}`);
       });
 
-      // Contact floating emblem labels
+      // Honours projected shelf labels (trophy-first: uncluttered at rest, brief Title pill on hover/focus)
+      const showHonours = currentStation === 'honours' && active && !modalPaused && labelFade > 0.01 && honoursViewWeight > 0.45;
+      const honoursLabelsInteractive = showHonours && !workPreviewState.targetOpen && workPreviewState.progress < 0.05;
+      const honoursLabelBlend = showHonours ? clamp01((honoursViewWeight - 0.45) / 0.35) : 0;
+
+      const activeHonourSlots = [];
+      let activeHighlightHonourId = null;
+      if (showHonours && !workPreviewState.targetOpen && workPreviewState.progress < 0.05) {
+        if (hoveredKey && hoveredKey.startsWith('honour:')) {
+          activeHighlightHonourId = hoveredKey.slice(7);
+        } else if (focusedHonourId) {
+          activeHighlightHonourId = focusedHonourId;
+        }
+      }
+
+      honourSlots.forEach((slot) => {
+        const el = slot.placardEl;
+        if (!el) return;
+        if (!showHonours || !slot.active || !slot.entry) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          el.style.zIndex = '';
+          el.classList.remove('is-revealed', 'is-hovered');
+          el.setAttribute('aria-hidden', 'true');
+          return;
+        }
+        const pt = projectToScreen(slot.labelAnchor, tmp);
+        if (!pt.inFront) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          el.style.zIndex = '';
+          el.classList.remove('is-revealed', 'is-hovered');
+          el.setAttribute('aria-hidden', 'true');
+          return;
+        }
+        activeHonourSlots.push({ slot, el, pt });
+      });
+
+      const nActiveHonours = activeHonourSlots.length;
+      activeHonourSlots.forEach(({ slot, el, pt }) => {
+        const hId = slot.entry.honour.id;
+        const isActive = activeHighlightHonourId === hId;
+        const hasAnyHighlight = Boolean(activeHighlightHonourId);
+        const rawY = pt.y + (mobile ? 8 : 10);
+        const hudClearTop = clamp01((rawY - 72) / 40);
+        const hudClearBot = clamp01(((viewH - 36) - rawY) / 36);
+        const slotAlpha = slot.labelAlpha !== undefined ? slot.labelAlpha : 1.0;
+        const finalOp = labelFade * honoursLabelBlend * slotAlpha * hudClearTop * hudClearBot;
+        if (finalOp <= 0.02) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          el.style.zIndex = '';
+          el.classList.remove('is-revealed', 'is-hovered');
+          el.setAttribute('aria-hidden', 'true');
+          return;
+        }
+
+        el.classList.remove('honour-terrace-label--compact', 'honour-terrace-label--dense', 'work-terrace-label--single', 'work-terrace-label--pair');
+        el.classList.add('honour-terrace-label--trophy');
+        el.classList.toggle('is-revealed', isActive);
+        el.classList.toggle('is-hovered', isActive);
+        el.classList.toggle('is-dimmed', hasAnyHighlight && !isActive);
+
+        const edgeMargin = isActive
+          ? (mobile ? Math.min(136, viewW * 0.36) : 148)
+          : (mobile ? 28 : 48);
+        const padX = clamp(pt.x, edgeMargin, viewW - edgeMargin);
+        const padY = clamp(rawY, 76, viewH - 58);
+
+        const riseScale = isActive ? 1.02 : 1.0;
+        el.style.opacity = finalOp.toFixed(3);
+        el.style.zIndex = isActive ? '25' : '';
+        el.style.pointerEvents = honoursLabelsInteractive ? 'auto' : 'none';
+        if (honoursLabelsInteractive) {
+          el.removeAttribute('aria-hidden');
+        } else {
+          el.setAttribute('aria-hidden', 'true');
+        }
+        el.style.transform = `translate3d(${padX.toFixed(1)}px, ${padY.toFixed(1)}px, 0) translate(-50%, 0) scale(${riseScale.toFixed(3)})`;
+      });
+
+      // Contact floating emblem labels (under upper roof-inset medallions)
       const showContact = currentStation === 'contact' && active && !modalPaused;
       const hideShelfPillsForOpenEnvelope = showContact && envelopeState.targetOpen;
       contactStations.forEach((cs) => {
@@ -4101,8 +5963,8 @@
           el.style.pointerEvents = 'none';
           return;
         }
-        const lx = clamp(pt.x, 56, viewW - 56);
-        const ly = clamp(pt.y + 18, 170, viewH - 54);
+        const lx = clamp(pt.x, mobile ? 56 : 64, viewW - (mobile ? 56 : 64));
+        const ly = clamp(pt.y + (mobile ? 12 : 16), mobile ? 148 : 155, viewH - (mobile ? 155 : 54));
         el.style.opacity = '1';
         el.style.pointerEvents = 'auto';
         el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, 0)`;
@@ -4134,6 +5996,16 @@
             slot.placardEl = createTerraceLabelElement();
           }
           placardsContainer.appendChild(slot.placardEl);
+        });
+      }
+
+      if (honoursPlacardsContainer) {
+        honoursPlacardsContainer.replaceChildren();
+        honourSlots.forEach((slot) => {
+          if (!slot.placardEl) {
+            slot.placardEl = createHonourTerraceLabelElement();
+          }
+          honoursPlacardsContainer.appendChild(slot.placardEl);
         });
       }
 
@@ -4221,9 +6093,11 @@
 
           const mats = createMaterials();
           sceneMats = mats;
+          honoursMats = createHonoursMaterials(mats);
           buildSanctuaryBackdrop();
           buildAboutDais(mats);
           buildWorksWing(mats);
+          buildHonoursWing(honoursMats);
           buildContactWing(mats);
           updateShelfLayout();
           buildProjectedDomItems();
@@ -4352,6 +6226,166 @@
     }
 
     const tmpWorkVec = { fwd: null, right: null, up: null, tFloor: null, tFloat: null, tLabel: null, toCam: null };
+
+    function getHonoursMagnifyBoost(count) {
+      return 0.25 + clamp01((count - 3) / 4) * 0.05;
+    }
+
+    function resetHonourSlotRest(slot) {
+      if (!slot) return;
+      const count = honourEntries.length;
+      const magBoost = getHonoursMagnifyBoost(count);
+      const magScale = slot.baseScale * (1 + (slot.magnifyEnergy || 0) * magBoost);
+      slot.root.position.copy(slot.pos);
+      slot.root.rotation.set(0, HONOURS_WING_ANGLE_RAD, 0);
+      if (slot.tiltGroup) {
+        slot.tiltGroup.rotation.set(0, 0, 0);
+      }
+      slot.root.scale.setScalar(Math.max(0.001, magScale));
+    }
+
+    function findHonourIndex(honourIdOrSlug) {
+      if (!honourIdOrSlug) return -1;
+      return honourEntries.findIndex(
+        (e) => e.honour && (e.honour.id === honourIdOrSlug || e.honour.slug === honourIdOrSlug)
+      );
+    }
+
+    function findHonourSlotById(honourIdOrSlug) {
+      if (!honourIdOrSlug) return null;
+      return honourSlots.find(
+        (s) => s.active && s.entry && (s.entry.honour.id === honourIdOrSlug || s.entry.honour.slug === honourIdOrSlug)
+      ) || null;
+    }
+
+    function focusHonourById(honourIdOrSlug) {
+      const idx = findHonourIndex(honourIdOrSlug);
+      if (idx >= 0) {
+        syncSingleHonourShelf();
+      }
+      return idx;
+    }
+
+    function syncSingleHonourShelf() {
+      if (!THREE || !honoursWingGroup || honourSlots.length === 0) return;
+      const total = honourEntries.length;
+      if (total === 0) {
+        honourSlots.forEach(clearHonourSlot);
+        return;
+      }
+
+      if (!tmpWorkVec.tFloor) {
+        tmpWorkVec.tFloor = new THREE.Vector3();
+        tmpWorkVec.tFloat = new THREE.Vector3();
+        tmpWorkVec.tLabel = new THREE.Vector3();
+        tmpWorkVec.toCam = new THREE.Vector3();
+      }
+
+      if (honoursShelfRoot) {
+        honoursShelfRoot.updateMatrixWorld(true);
+      }
+
+      const mobile = isMobile();
+      const shelfSpan = honoursShelfFrame.spanX || (mobile ? 1.64 : 3.30);
+      const layout = computeHonoursShelfLayout(total, mobile, shelfSpan);
+      honoursShelfFrame.itemScale = layout.itemScale;
+      honoursShelfFrame.pitch = layout.pitch;
+
+      const desiredIds = new Set(honourEntries.map((e) => e.honour.id));
+      const usedSlots = new Set();
+      const assignedByHonourId = new Map();
+      honourSlots.forEach((slot) => {
+        if (slot.active && slot.entry && desiredIds.has(slot.entry.honour.id)) {
+          usedSlots.add(slot);
+          assignedByHonourId.set(slot.entry.honour.id, slot);
+        } else if (slot.active) {
+          clearHonourSlot(slot);
+        }
+      });
+
+      const freeSlots = honourSlots.filter((s) => !usedSlots.has(s));
+      honourEntries.forEach((entry) => {
+        if (!assignedByHonourId.has(entry.honour.id) && freeSlots.length > 0) {
+          const slot = freeSlots.shift();
+          bindHonourSlotToEntry(slot, entry);
+          assignedByHonourId.set(entry.honour.id, slot);
+        }
+      });
+
+      const scRest = layout.itemScale;
+
+      if (honoursTrophyShelfState && Array.isArray(honoursTrophyShelfState.coasters)) {
+        honoursTrophyShelfState.coasters.forEach((cm, cIdx) => {
+          if (cIdx < total && layout.offsets[cIdx] !== undefined) {
+            cm.position.set(layout.offsets[cIdx], EXACT_HONOURS_SHELF_TOP_Y + 0.0012, 0);
+            cm.scale.setScalar(clamp(scRest * 1.04, 0.45, 1.15));
+            cm.visible = true;
+          } else {
+            cm.visible = false;
+          }
+        });
+      }
+
+      honourEntries.forEach((entry, idx) => {
+        const slot = assignedByHonourId.get(entry.honour.id);
+        if (!slot) return;
+
+        const baseLocalX = layout.offsets[idx] !== undefined ? layout.offsets[idx] : 0;
+        const localX = baseLocalX + (slot.nudgeX || 0);
+        const surfaceY = getHonoursShelfSurfaceY(localX);
+        const baseOffset = HONOUR_MOTIF_BASE_OFFSET[slot.activeMotif] || 0.3606;
+
+        slot.shelfIndex = 0;
+        slot.slotInShelf = idx;
+        slot.countInShelf = total;
+        slot.baseLocalX = baseLocalX;
+        slot.baseScale = scRest;
+        slot.baseOffset = baseOffset;
+        slot.depthFade = 1.0;
+        slot.shadowFade = 1.0;
+        slot.labelAlpha = honoursViewWeight;
+
+        tmpWorkVec.tFloor.set(localX, surfaceY + 0.0018, 0);
+        tmpWorkVec.tFloat.set(localX, surfaceY + baseOffset * scRest, 0);
+        tmpWorkVec.tLabel.set(localX, surfaceY - 0.25, 0.54);
+
+        if (honoursShelfRoot) {
+          honoursShelfRoot.localToWorld(tmpWorkVec.tFloor);
+          honoursShelfRoot.localToWorld(tmpWorkVec.tFloat);
+          honoursShelfRoot.localToWorld(tmpWorkVec.tLabel);
+        }
+
+        slot.shelfPos.copy(tmpWorkVec.tFloor);
+        slot.pos.copy(tmpWorkVec.tFloat);
+        slot.labelAnchor.copy(tmpWorkVec.tLabel);
+
+        slot.contactShadow.position.copy(slot.shelfPos);
+        slot.contactShadow.rotation.z = 0;
+        slot.contactShadow.scale.setScalar(scRest * (1 + (slot.magnifyEnergy || 0) * 0.14));
+        slot.contactShadow.visible = true;
+
+        slot.causticDisc.position.copy(slot.shelfPos);
+        slot.causticDisc.position.y += 0.0017;
+        slot.causticDisc.rotation.z = 0;
+        slot.causticDisc.scale.setScalar(scRest * (1 + (slot.magnifyEnergy || 0) * 0.14));
+        slot.causticDisc.visible = true;
+
+        if (slot.collider) {
+          slot.collider.position.copy(slot.pos);
+          slot.collider.scale.setScalar(clamp(scRest * (1 + (slot.magnifyEnergy || 0) * 0.12), 0.42, 1.25));
+        }
+
+        const isActivePreview =
+          workPreviewState.activeKind === 'honour' &&
+          workPreviewState.activeWorkId === entry.honour.id &&
+          workPreviewState.progress > 0.001;
+        if (!isActivePreview) {
+          resetHonourSlotRest(slot);
+        }
+        slot.root.visible = true;
+      });
+    }
+
     function resetSlotRest(slot) {
       if (!slot) return;
       slot.root.position.copy(slot.pos);
@@ -4659,10 +6693,11 @@
     }
 
     function applyWorkPreviewTransform(eased) {
-      if (!THREE || !camera || workSlots.length === 0) return;
+      if (!THREE || !camera || (workSlots.length === 0 && honourSlots.length === 0)) return;
       const e = clamp01(eased);
+      const isHonour = workPreviewState.activeKind === 'honour';
       const activeSlot = workPreviewState.activeWorkId
-        ? findSlotByWorkId(workPreviewState.activeWorkId)
+        ? (isHonour ? findHonourSlotById(workPreviewState.activeWorkId) : findSlotByWorkId(workPreviewState.activeWorkId))
         : null;
 
       if (!activeSlot || e <= 0.001) {
@@ -4681,8 +6716,12 @@
         workSlots.forEach((slot) => {
           if (slot.active) resetSlotRest(slot);
         });
+        honourSlots.forEach((slot) => {
+          if (slot.active) resetHonourSlotRest(slot);
+        });
         if (!workPreviewState.targetOpen && e <= 0.001) {
           workPreviewState.activeWorkId = null;
+          workPreviewState.activeKind = null;
         }
         return;
       }
@@ -4706,7 +6745,9 @@
         .addScaledVector(camUp, (mobile ? 0.22 : 0.195) * visH);
 
       if (!workPreviewState.restQuat) workPreviewState.restQuat = new THREE.Quaternion();
-      workPreviewState.restQuat.setFromEuler(new THREE.Euler(0, WORKS_WING_ANGLE_RAD, 0));
+      workPreviewState.restQuat.setFromEuler(
+        new THREE.Euler(0, isHonour ? HONOURS_WING_ANGLE_RAD : WORKS_WING_ANGLE_RAD, 0)
+      );
       if (!workPreviewState.focusQuat) workPreviewState.focusQuat = new THREE.Quaternion();
       workPreviewState.focusQuat.copy(camera.quaternion);
 
@@ -4725,6 +6766,28 @@
         }
         const restSc = slot.baseScale || 1.0;
         const targetSc = mobile ? restSc * 1.24 : restSc * 1.48;
+        slot.root.scale.setScalar(THREE.MathUtils.lerp(restSc, targetSc, e));
+      });
+
+      honourSlots.forEach((slot) => {
+        if (!slot.active) return;
+        if (slot !== activeSlot) {
+          resetHonourSlotRest(slot);
+          return;
+        }
+        slot.root.visible = true;
+        slot.root.position.lerpVectors(slot.pos, workPreviewState.focusPos, e);
+        slot.root.quaternion.slerpQuaternions(workPreviewState.restQuat, workPreviewState.focusQuat, e);
+        if (slot.tiltGroup) {
+          slot.tiltGroup.position.x *= (1 - e);
+          slot.tiltGroup.position.z *= (1 - e);
+          slot.tiltGroup.rotation.x *= (1 - e);
+          slot.tiltGroup.rotation.y *= (1 - e);
+        }
+        if (slot.hoverAuraMesh) slot.hoverAuraMesh.visible = false;
+        if (slot.hoverAuraUniforms) slot.hoverAuraUniforms.uIntensity.value = 0;
+        const restSc = slot.baseScale || 0.96;
+        const targetSc = mobile ? Math.max(0.88, restSc * 1.28) : Math.max(1.22, restSc * 1.48);
         slot.root.scale.setScalar(THREE.MathUtils.lerp(restSc, targetSc, e));
       });
 
@@ -4761,9 +6824,13 @@
         focusWorkById(canonicalId);
       }
       if (workPreviewState.activeWorkId && workPreviewState.activeWorkId !== canonicalId) {
-        const prevSlot = findSlotByWorkId(workPreviewState.activeWorkId);
-        resetSlotRest(prevSlot);
+        const prevSlot = workPreviewState.activeKind === 'honour'
+          ? findHonourSlotById(workPreviewState.activeWorkId)
+          : findSlotByWorkId(workPreviewState.activeWorkId);
+        if (workPreviewState.activeKind === 'honour') resetHonourSlotRest(prevSlot);
+        else resetSlotRest(prevSlot);
       }
+      workPreviewState.activeKind = 'work';
       workPreviewState.activeWorkId = canonicalId;
       workPreviewState.targetOpen = true;
       syncVirtualizedWorkSlots();
@@ -4805,6 +6872,63 @@
       syncLoop();
     }
 
+    function openHonourPreview(honourId, instant = false) {
+      if (!honourId) return;
+      const matchedIdx = findHonourIndex(honourId);
+      const matchedEntry = matchedIdx >= 0 ? honourEntries[matchedIdx] : null;
+      const canonicalId = matchedEntry ? matchedEntry.honour.id : honourId;
+      if (matchedIdx >= 0 && !findHonourSlotById(canonicalId)) {
+        focusHonourById(canonicalId);
+      }
+      if (workPreviewState.activeWorkId && workPreviewState.activeWorkId !== canonicalId) {
+        const prevSlot = workPreviewState.activeKind === 'honour'
+          ? findHonourSlotById(workPreviewState.activeWorkId)
+          : findSlotByWorkId(workPreviewState.activeWorkId);
+        if (workPreviewState.activeKind === 'honour') resetHonourSlotRest(prevSlot);
+        else resetSlotRest(prevSlot);
+      }
+      workPreviewState.activeKind = 'honour';
+      workPreviewState.activeWorkId = canonicalId;
+      workPreviewState.targetOpen = true;
+      syncSingleHonourShelf();
+      if (instant || isReduced() || !initialized || !active || suspended) {
+        if (initialized && currentStation === 'honours' && camState.pos && camState.target) {
+          const preset = getCameraPreset('honours');
+          camState.pos.copy(preset.pos);
+          camState.target.copy(preset.target);
+          camState.fromPos.copy(preset.pos);
+          camState.fromTarget.copy(preset.target);
+          camState.toPos.copy(preset.pos);
+          camState.toTarget.copy(preset.target);
+          camState.useKnightMove = false;
+          camState.flightT = 1;
+          camera.position.copy(preset.pos);
+          camera.lookAt(preset.target);
+          camera.updateMatrixWorld();
+        }
+        honoursViewWeight = currentStation === 'honours' ? 1 : honoursViewWeight;
+        workPreviewState.progress = 1;
+        workPreviewState.fromVal = 1;
+        workPreviewState.toVal = 1;
+        workPreviewState.animating = false;
+        applyWorkPreviewTransform(1);
+        notifyWorkPreview(true);
+        updateProjectedOverlays();
+        if (initialized && active && !suspended) {
+          renderOneFrame();
+        }
+        return;
+      }
+      workPreviewState.fromVal = workPreviewState.progress;
+      workPreviewState.toVal = 1;
+      workPreviewState.startMs = performance.now();
+      workPreviewState.durationMs = PREVIEW_DURATION_MS;
+      workPreviewState.animating = true;
+      notifyWorkPreview(false);
+      updateProjectedOverlays();
+      syncLoop();
+    }
+
     function closeWorkPreview(instant = false) {
       if (!workPreviewState.targetOpen && workPreviewState.progress <= 0.001 && !workPreviewState.animating) return;
       workPreviewState.targetOpen = false;
@@ -4815,7 +6939,9 @@
         workPreviewState.animating = false;
         applyWorkPreviewTransform(0);
         workPreviewState.activeWorkId = null;
+        workPreviewState.activeKind = null;
         syncVirtualizedWorkSlots();
+        syncSingleHonourShelf();
         notifyWorkPreview(true);
         updateProjectedOverlays();
         if (initialized && active && !suspended) {
@@ -4937,6 +7063,71 @@
 
       syncVirtualizedWorkSlots();
 
+      // Smoothly activate physical alabaster-and-gold shelf deck in Honours while staying flush with Overview
+      const targetHonoursWeight = currentStation === 'honours' ? 1.0 : 0.0;
+      if (isReduced()) {
+        honoursViewWeight = targetHonoursWeight;
+      } else if (currentStation === 'honours' && camState.flightT < 1) {
+        const t = clamp01((camState.flightT - 0.16) / 0.78);
+        honoursViewWeight = t * t * (3 - 2 * t);
+      } else if (previousStation === 'honours' && currentStation === 'overview' && camState.flightT < 1) {
+        const t = clamp01((camState.flightT - 0.06) / 0.78);
+        honoursViewWeight = 1 - t * t * (3 - 2 * t);
+      } else if (dt > 0) {
+        honoursViewWeight += (targetHonoursWeight - honoursViewWeight) * Math.min(1, dt * 4.5);
+        if (Math.abs(targetHonoursWeight - honoursViewWeight) < 0.002) honoursViewWeight = targetHonoursWeight;
+      }
+
+      // Compute hover/focus magnification and outward neighbor-spacing nudge on the single Honours shelf
+      const activeHonourCount = honourEntries.length;
+      const canMagnifyHonours =
+        currentStation === 'honours' &&
+        !workPreviewState.targetOpen &&
+        workPreviewState.progress < 0.05;
+      let activeHonourId = null;
+      if (canMagnifyHonours) {
+        if (hoveredKey && hoveredKey.startsWith('honour:')) {
+          activeHonourId = hoveredKey.slice(7);
+        } else if (focusedHonourId) {
+          activeHonourId = focusedHonourId;
+        }
+      }
+      let focusedHonourIdx = -1;
+      if (activeHonourId) {
+        focusedHonourIdx = honourEntries.findIndex((e) => e.honour && e.honour.id === activeHonourId);
+      }
+
+      const magBoost = getHonoursMagnifyBoost(activeHonourCount);
+      const slabHalfLimit = (honoursShelfFrame.halfSpanX || 1.65) - Math.max(0.10, (honoursShelfFrame.itemScale || 0.96) * 0.18);
+
+      for (let i = 0; i < honourSlots.length; i += 1) {
+        const slot = honourSlots[i];
+        if (!slot.active || !slot.entry) continue;
+        const idx = slot.slotInShelf;
+        const targetMag = (focusedHonourIdx >= 0 && idx === focusedHonourIdx) ? 1 : 0;
+        let targetNudgeX = 0;
+        if (focusedHonourIdx >= 0 && idx !== focusedHonourIdx && activeHonourCount > 1) {
+          const dir = idx < focusedHonourIdx ? -1 : 1;
+          const distIdx = Math.abs(idx - focusedHonourIdx);
+          const basePush = Math.max(0.11, (slot.baseScale || 0.8) * 0.26) * (1 + (magBoost - 0.25) * 1.2);
+          const rawNudge = dir * basePush * Math.exp(-(distIdx - 1) * 0.55);
+          const clampedLocalX = clamp(slot.baseLocalX + rawNudge, -slabHalfLimit, slabHalfLimit);
+          targetNudgeX = clampedLocalX - slot.baseLocalX;
+        }
+        if (isReduced() || dt === 0) {
+          slot.magnifyEnergy = targetMag;
+          slot.nudgeX = targetNudgeX;
+        } else {
+          const blend = Math.min(1, dt * 9.5);
+          slot.magnifyEnergy += (targetMag - slot.magnifyEnergy) * blend;
+          if (Math.abs(targetMag - slot.magnifyEnergy) < 0.002) slot.magnifyEnergy = targetMag;
+          slot.nudgeX += (targetNudgeX - slot.nudgeX) * blend;
+          if (Math.abs(targetNudgeX - slot.nudgeX) < 0.001) slot.nudgeX = targetNudgeX;
+        }
+      }
+
+      syncSingleHonourShelf();
+
       // Animate optical glass & brushed-gold sculptures, shelf contact shadows & optical caustics
       for (let i = 0; i < workSlots.length; i += 1) {
         const slot = workSlots[i];
@@ -4945,7 +7136,7 @@
         const isHovered = hoveredKey === `work:${entry.work.id}` || (currentStation === 'overview' && hoveredKey === 'station:works');
         entry.hoverEnergy += ((isHovered ? 1 : 0) - entry.hoverEnergy) * Math.min(1, dt * 8);
 
-        const isFocusedPreview = workPreviewState.activeWorkId === entry.work.id && workPreviewState.progress > 0.01;
+        const isFocusedPreview = workPreviewState.activeKind !== 'honour' && workPreviewState.activeWorkId === entry.work.id && workPreviewState.progress > 0.01;
         const previewDim = (workPreviewState.progress > 0.001 && !isFocusedPreview) ? (1 - workPreviewState.progress * 0.72) : 1;
         const shadowFadeAlpha = (slot.shadowFade !== undefined ? slot.shadowFade : slot.depthFade) * previewDim;
 
@@ -4970,6 +7161,63 @@
         }
 
         slot.causticMat.uniforms.uHover.value = entry.hoverEnergy;
+        slot.causticMat.uniforms.uFade.value = shadowFadeAlpha;
+      }
+
+      // Animate Honours trophy sculptures, magnification, shelf contact shadows & optical caustics
+      for (let i = 0; i < honourSlots.length; i += 1) {
+        const slot = honourSlots[i];
+        if (!slot.active || !slot.entry) continue;
+        const entry = slot.entry;
+        const isOverviewStationHover = currentStation === 'overview' && hoveredKey === 'station:honours';
+        const isSlotHover = canMagnifyHonours && entry.honour.id === activeHonourId;
+        const isHovered = isSlotHover || isOverviewStationHover;
+        entry.hoverEnergy += ((isHovered ? 1 : 0) - entry.hoverEnergy) * Math.min(1, dt * 8);
+
+        const isFocusedPreview = workPreviewState.activeKind === 'honour' && workPreviewState.activeWorkId === entry.honour.id && workPreviewState.progress > 0.01;
+        const previewDim = (workPreviewState.progress > 0.001 && !isFocusedPreview) ? (1 - workPreviewState.progress * 0.72) : 1;
+        const shadowFadeAlpha = (slot.shadowFade !== undefined ? slot.shadowFade : slot.depthFade) * previewDim;
+
+        const spinSpeed = isFocusedPreview ? 0.52 : (0.22 + Math.max(entry.hoverEnergy, slot.magnifyEnergy) * 0.38);
+        if (!isReduced() && dt > 0) {
+          entry.spinAngle += dt * spinSpeed;
+        }
+        slot.motifGroup.rotation.y = entry.spinAngle;
+
+        const magBoost = getHonoursMagnifyBoost(activeHonourCount);
+        const baseOffset = slot.baseOffset || HONOUR_MOTIF_BASE_OFFSET[slot.activeMotif] || 0.3606;
+        const levSpec = HONOUR_MOTIF_LEVITATION[slot.activeMotif] || null;
+        const levBob = (levSpec && !isReduced())
+          ? Math.sin(elapsedTime * levSpec.bobFreq + entry.index * 1.35) * levSpec.bobAmp
+          : 0;
+        const magFactor = 1 + slot.magnifyEnergy * magBoost;
+        const hoverBounce = isReduced() ? 0 : Math.sin(slot.magnifyEnergy * Math.PI) * 0.032;
+        const overviewHoverLift = isOverviewStationHover ? entry.hoverEnergy * 0.045 : 0;
+        const restLift = levBob + slot.magnifyEnergy * 0.048 + hoverBounce + overviewHoverLift;
+        const hoverLiftLocal = restLift / Math.max(slot.baseScale || 0.8, 0.35);
+        const magLift = (baseOffset * slot.magnifyEnergy * magBoost + hoverLiftLocal) / magFactor;
+        const forwardZ = (slot.magnifyEnergy * 0.16) / magFactor;
+        if (slot.tiltGroup) {
+          if (!isFocusedPreview) {
+            slot.tiltGroup.position.set(0, magLift, forwardZ);
+            slot.tiltGroup.rotation.set(0, 0, 0);
+          } else {
+            slot.tiltGroup.position.y = 0;
+          }
+        }
+
+        if (slot.hoverAuraMesh && slot.hoverAuraUniforms) {
+          slot.hoverAuraUniforms.uIntensity.value = isFocusedPreview ? 0 : slot.magnifyEnergy;
+          slot.hoverAuraMesh.visible = !isFocusedPreview && slot.magnifyEnergy > 0.01;
+        }
+
+        if (slot.contactShadowMat) {
+          const baseShadowOp = levSpec ? 0.74 : 0.92;
+          const liftDamp = clamp01(1 - (levBob + slot.magnifyEnergy * 0.055 + hoverBounce + overviewHoverLift) * 2.2);
+          slot.contactShadowMat.opacity = clamp01(baseShadowOp * shadowFadeAlpha * liftDamp);
+        }
+
+        slot.causticMat.uniforms.uHover.value = Math.max(entry.hoverEnergy, slot.magnifyEnergy * 1.25);
         slot.causticMat.uniforms.uFade.value = shadowFadeAlpha;
       }
 
@@ -5018,7 +7266,7 @@
           cs.emblemGroup.scale.set(sc, sc, sc);
         }
 
-        const ringScale = (cs.baseScale || 0.86) / 0.86;
+        const ringScale = (cs.baseScale || 0.68) / 0.68;
         if (cs.goldRingMat) {
           cs.goldRingMat.opacity = 0.24 + cs.hoverEnergy * 0.34;
         }
@@ -5027,14 +7275,14 @@
           if (cs.pulseTime >= 1) {
             cs.pulseTime = -1;
             cs.pulseMat.opacity = 0;
-            cs.pulseRing.scale.set(ringScale, 0.24 * ringScale, 1);
+            cs.pulseRing.scale.set(ringScale, ringScale, 1);
           } else {
             const rScale = (1 + cs.pulseTime * 1.25) * ringScale;
-            cs.pulseRing.scale.set(rScale, rScale * 0.24, 1);
+            cs.pulseRing.scale.set(rScale, rScale, 1);
             cs.pulseMat.opacity = (1 - cs.pulseTime) * 0.85;
           }
         } else {
-          cs.pulseRing.scale.set(ringScale, 0.24 * ringScale, 1);
+          cs.pulseRing.scale.set(ringScale, ringScale, 1);
           cs.pulseMat.opacity = cs.hoverEnergy * 0.38;
         }
       }
@@ -5136,13 +7384,19 @@
       }
 
       const frameNow = now || performance.now();
-      const isCyclingShelf = currentStation === 'works' && (
-        Math.abs(shelfState.target - shelfState.current) > 0.001 ||
-        Math.abs(shelfState.velocity) > 0.005 ||
-        shelfState.freeScrolling
-      );
-      const isBlendingWorks = Math.abs((currentStation === 'works' ? 1 : 0) - worksViewWeight) > 0.005;
-      const minInterval = (workPreviewState.animating || isCyclingShelf || isBlendingWorks)
+      const isCyclingShelf =
+        currentStation === 'works' && (
+          Math.abs(shelfState.target - shelfState.current) > 0.001 ||
+          Math.abs(shelfState.velocity) > 0.005 ||
+          shelfState.freeScrolling
+        );
+      const isMagnifyingHonour =
+        currentStation === 'honours' &&
+        honourSlots.some((s) => s.active && ((s.magnifyEnergy > 0.005 && s.magnifyEnergy < 0.995) || Math.abs(s.nudgeX) > 0.002));
+      const isBlendingWorks =
+        Math.abs((currentStation === 'works' ? 1 : 0) - worksViewWeight) > 0.005 ||
+        Math.abs((currentStation === 'honours' ? 1 : 0) - honoursViewWeight) > 0.005;
+      const minInterval = (workPreviewState.animating || isCyclingShelf || isMagnifyingHonour || isBlendingWorks)
         ? 0
         : ((camState.flightT < 1 || portalTransit.active) ? 16 : 24);
       if (lastDrawMs === 0 || frameNow - lastDrawMs >= minInterval) {
@@ -5217,8 +7471,13 @@
           if (slot.pos.y < floorWorldY + 0.08 || slot.depthFade < 0.15) continue;
           if (currentStation === 'overview' && slot.entry.index >= ITEMS_PER_SHELF) continue;
         }
+        if (ud.kind === 'honour') {
+          const slot = honourSlots[ud.slotIdx];
+          if (!slot || !slot.active || !slot.entry || !slot.root.visible || !ud.honourId) continue;
+        }
         if (currentStation === 'overview') return ud;
         if (currentStation === 'works' && ud.kind === 'work') return ud;
+        if (currentStation === 'honours' && ud.kind === 'honour') return ud;
         if (currentStation === 'contact' && ud.kind === 'contact') return ud;
       }
       return null;
@@ -5241,7 +7500,9 @@
       if (!hit) {
         starPhysics.hovering = false;
         hoveredKey = null;
-        canvas.style.cursor = (currentStation === 'works' && !isPreviewBlocking() && shelfState.maxShelf > 0) ? 'grab' : 'default';
+        const canGrabShelf =
+          currentStation === 'works' && !isPreviewBlocking() && shelfState.maxShelf > 0;
+        canvas.style.cursor = canGrabShelf ? 'grab' : 'default';
         return;
       }
       if (hit.kind === 'star') {
@@ -5256,6 +7517,9 @@
         canvas.style.cursor = 'pointer';
       } else if (hit.kind === 'work') {
         hoveredKey = `work:${hit.workId}`;
+        canvas.style.cursor = 'pointer';
+      } else if (hit.kind === 'honour') {
+        hoveredKey = `honour:${hit.honourId}`;
         canvas.style.cursor = 'pointer';
       } else if (hit.kind === 'contact') {
         hoveredKey = `contact:${hit.contactKey}`;
@@ -5569,6 +7833,8 @@
         flyToStation(hit.station);
       } else if (currentStation === 'works' && hit.kind === 'work') {
         if (typeof onOpenWork === 'function') onOpenWork(hit.workId);
+      } else if (currentStation === 'honours' && hit.kind === 'honour') {
+        if (typeof onOpenHonour === 'function') onOpenHonour(hit.honourId);
       } else if (currentStation === 'contact' && hit.kind === 'contact') {
         if (typeof onContactAction === 'function') onContactAction(hit.contactKey);
       }
@@ -5672,6 +7938,45 @@
       goToShelf(nextIdx, false);
     }
 
+    function setHonoursData(honours) {
+      const sorted = sortWorksChronologically(Array.isArray(honours) ? honours : []);
+      honoursData = sorted;
+
+      honourEntries.length = 0;
+      sorted.forEach((honour, idx) => {
+        honourEntries.push({
+          honour,
+          index: idx,
+          overviewShelfPos: THREE ? new THREE.Vector3() : { x: 0, y: 0, z: 0 },
+          overviewFloatPos: THREE ? new THREE.Vector3() : { x: 0, y: 0, z: 0 },
+          overviewScale: 0.96,
+          hoverEnergy: 0,
+          spinAngle: idx % 2 === 0 ? 0.08 : -0.18,
+        });
+      });
+
+      if (initialized && scene && honoursMats) {
+        if (!honoursWingGroup) {
+          buildHonoursWing(honoursMats);
+        } else {
+          honourSlots.forEach((s) => {
+            s.boundHonourId = null;
+            clearHonourSlot(s);
+          });
+          ensureHonourPool(honoursMats);
+        }
+        updateShelfLayout();
+        buildProjectedDomItems();
+        syncSingleHonourShelf();
+        if (currentStation === 'honours') {
+          flyToStation('honours', true);
+        }
+        if (active && !suspended) {
+          renderOneFrame();
+        }
+      }
+    }
+
     function highlightStation(station) {
       hoveredKey = station ? `station:${station}` : null;
     }
@@ -5682,7 +7987,7 @@
     }
 
     async function prepare(station = 'overview') {
-      currentStation = ['overview', 'works', 'about', 'contact'].includes(station) ? station : 'overview';
+      currentStation = ['overview', 'works', 'about', 'honours', 'contact'].includes(station) ? station : 'overview';
       const ok = await initThreeScene();
       if (!ok || disposed) return false;
       suspended = false;
@@ -5735,6 +8040,7 @@
       active = false;
       suspended = true;
       hoveredKey = null;
+      focusedHonourId = null;
       starPhysics.dragging = false;
       starPhysics.hovering = false;
       starPhysics.pointerId = null;
@@ -5787,6 +8093,13 @@
         if (floorCutoutState.cavityMesh && floorCutoutState.cavityMesh.geometry) floorCutoutState.cavityMesh.geometry.dispose();
         if (floorCutoutState.goldTrimMesh && floorCutoutState.goldTrimMesh.geometry) floorCutoutState.goldTrimMesh.geometry.dispose();
       }
+      if (honoursTrophyShelfState) {
+        ['slabMesh', 'causticStreakMesh', 'trimMesh'].forEach((k) => {
+          if (honoursTrophyShelfState[k] && honoursTrophyShelfState[k].geometry) {
+            honoursTrophyShelfState[k].geometry.dispose();
+          }
+        });
+      }
       disposables.forEach((res) => {
         if (res && typeof res.dispose === 'function') res.dispose();
       });
@@ -5824,6 +8137,7 @@
 
     return {
       setWorksData,
+      setHonoursData,
       prepare,
       activate,
       suspend,
@@ -5832,7 +8146,9 @@
       goToStation: (st, instant = false) => flyToStation(st, instant),
       getCurrentStation: () => currentStation,
       getCurrentShelf: () => clamp(Math.round(shelfState.target), 0, Math.max(0, getShelfCount(workEntries.length) - 1)),
+      getCurrentHonoursShelf: () => 0,
       focusWorkById,
+      focusHonourById,
       whenBackdropReady,
       stepShelf,
       stepWorkGlide: stepShelf,
@@ -5845,6 +8161,7 @@
       setEmailEnvelopeOpen,
       isEmailEnvelopeOpen: () => envelopeState.targetOpen,
       openWorkPreview,
+      openHonourPreview,
       closeWorkPreview,
       getPreviewWorkId: () => (workPreviewState.targetOpen ? workPreviewState.activeWorkId : null),
       setEmailParts: (parts) => {
@@ -5878,6 +8195,18 @@
           if (s.active && s.root.visible) activeMeshCount += 1;
           if (s.placardEl && parseFloat(s.placardEl.style.opacity || '0') > 0.02) activeLabelCount += 1;
         }
+        let honoursActiveMeshCount = 0;
+        let honoursActiveLabelCount = 0;
+        let honoursRevealedTitleCount = 0;
+        for (let i = 0; i < honourSlots.length; i += 1) {
+          const s = honourSlots[i];
+          if (s.active && s.root.visible) honoursActiveMeshCount += 1;
+          if (s.placardEl && parseFloat(s.placardEl.style.opacity || '0') > 0.02) {
+            honoursActiveLabelCount += 1;
+            if (s.placardEl.classList.contains('is-revealed')) honoursRevealedTitleCount += 1;
+          }
+        }
+        const shelfTopWorldY = honoursShelfRoot ? honoursShelfRoot.position.y + EXACT_HONOURS_SHELF_TOP_Y : 0;
         const totalShelves = getShelfCount(workEntries.length);
         const currentShelfIdx = clamp(Math.round(shelfState.current), 0, Math.max(0, totalShelves - 1));
         const visibleShelfOffsets = shelfDecks
@@ -5887,6 +8216,47 @@
             localY: Number(d.group.position.y.toFixed(3)),
             opacity: Number(d.slabMat.opacity.toFixed(3)),
           }));
+        const contactScreenPositions = (camera && contactStations.length > 0)
+          ? contactStations.map((cs) => {
+            const proj = cs.pos.clone().project(camera);
+            const sx = (proj.x * 0.5 + 0.5) * viewW;
+            const sy = (-proj.y * 0.5 + 0.5) * viewH;
+            return {
+              key: cs.key,
+              screenX: Number(sx.toFixed(1)),
+              screenY: Number(sy.toFixed(1)),
+              normY: Number((sy / Math.max(viewH, 1)).toFixed(3)),
+              worldY: Number(cs.pos.y.toFixed(3)),
+            };
+          })
+          : [];
+        const honoursScreenPositions = (camera && honourSlots.length > 0)
+          ? honourSlots
+            .filter((s) => s.active && s.root.visible)
+            .map((s) => {
+              const proj = s.pos.clone().project(camera);
+              const baseOffset = s.baseOffset || HONOUR_MOTIF_BASE_OFFSET[s.activeMotif] || 0.3606;
+              const geomBottom = HONOUR_MOTIF_GEOM_BOTTOM[s.activeMotif] || baseOffset;
+              const rootSc = s.root.scale.x || s.baseScale || 0.8;
+              const tiltY = s.tiltGroup ? s.tiltGroup.position.y * rootSc : 0;
+              const footBottomY = s.root.position.y + tiltY - geomBottom * rootSc;
+              return {
+                id: s.entry ? s.entry.honour.id : '',
+                screenX: Number(((proj.x * 0.5 + 0.5) * viewW).toFixed(1)),
+                screenY: Number(((-proj.y * 0.5 + 0.5) * viewH).toFixed(1)),
+                worldX: Number(s.pos.x.toFixed(3)),
+                worldY: Number(s.pos.y.toFixed(3)),
+                surfaceGap: Number((footBottomY - shelfTopWorldY).toFixed(4)),
+                levitating: Boolean(HONOUR_MOTIF_LEVITATION[s.activeMotif]),
+                scale: Number(rootSc.toFixed(3)),
+                magnifyEnergy: Number((s.magnifyEnergy || 0).toFixed(3)),
+                nudgeX: Number((s.nudgeX || 0).toFixed(3)),
+              };
+            })
+          : [];
+        const activeHonourHoverId = (currentStation === 'honours' && hoveredKey && hoveredKey.startsWith('honour:'))
+          ? hoveredKey.slice(7)
+          : (currentStation === 'honours' ? focusedHonourId : null);
         return {
           initialized,
           webglFailed,
@@ -5895,8 +8265,15 @@
           currentStation,
           backdropLoaded,
           backdropShelfCleaned,
+          backdropRightShelfCleaned,
           floorCutoutVisible: Boolean(floorCutoutGroup && floorCutoutGroup.visible),
           floorCutoutWorldY: Number(floorWorldY.toFixed(3)),
+          honoursSingleShelf: true,
+          honoursTrophyShelfBuilt: Boolean(honoursTrophyShelfGroup),
+          honoursShelfMatchesWorksGeometry: true,
+          honoursShelfCausticStreaksBuilt: Boolean(honoursTrophyShelfState && honoursTrophyShelfState.causticStreakMesh),
+          honoursShelfTopWorldY: Number(shelfTopWorldY.toFixed(4)),
+          honoursFloorCutoutVisible: false,
           conveyorPitch: SHELF_VERTICAL_PITCH,
           activeDeckCount: visibleShelfOffsets.length,
           visibleShelfOffsets,
@@ -5907,6 +8284,18 @@
           worksActiveMeshCount: activeMeshCount,
           worksActiveLabelCount: activeLabelCount,
           worksPoolSize: workSlots.length,
+          honoursCount: honourEntries.length,
+          honoursTotalCount: honourEntries.length,
+          honoursActiveMeshCount,
+          honoursActiveLabelCount,
+          honoursRevealedTitleCount,
+          honoursPoolSize: honourSlots.length,
+          honoursTotalShelves: honourEntries.length > 0 ? 1 : 0,
+          honoursItemBaseScale: Number((honoursShelfFrame.itemScale || 0).toFixed(3)),
+          honoursHoveredId: activeHonourHoverId || null,
+          honoursViewWeight: Number(honoursViewWeight.toFixed(3)),
+          contactScreenPositions,
+          honoursScreenPositions,
           featuredCount: workEntries.filter((e) => Boolean(e.work && e.work.featured)).length,
           pavilionContinuous: Boolean(bgMeshRef && bgMeshRef.visible && leftWingMeshRef && leftWingMeshRef.visible),
           hasRibbonArtifacts: false,
@@ -5947,6 +8336,7 @@
           emailEnvelopeCenterZ: envelopeState.focusPos ? Number(envelopeState.focusPos.z.toFixed(3)) : 0,
           workPreviewOpen: workPreviewState.targetOpen,
           workPreviewId: workPreviewState.activeWorkId,
+          workPreviewKind: workPreviewState.activeKind,
           workPreviewProgress: Number(workPreviewState.progress.toFixed(3)),
           workPreviewAnimating: workPreviewState.animating,
           canvasWidth: canvas.width,

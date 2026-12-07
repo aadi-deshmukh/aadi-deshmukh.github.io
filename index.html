@@ -11,6 +11,7 @@
       var hasReturnFlag = sessionStorage.getItem('sanctuaryReturnTransition') === '1';
       var isGalleryHash =
         lowerHash.indexOf('work/') === 0 ||
+        lowerHash.indexOf('honour/') === 0 ||
         lowerHash === 'contact/email' ||
         [
           'works',
@@ -18,6 +19,11 @@
           'research',
           'projects',
           'writing',
+          'honours',
+          'awards',
+          'trophies',
+          'recognition',
+          'keynotes',
           'about',
           'background',
           'contact',
@@ -187,6 +193,10 @@
           <span class="station-label-dot" aria-hidden="true"></span>
           <span>About</span>
         </button>
+        <button type="button" class="station-label-pill" data-station="honours">
+          <span class="station-label-dot" aria-hidden="true"></span>
+          <span>Honours</span>
+        </button>
         <button type="button" class="station-label-pill" data-station="contact">
           <span class="station-label-dot" aria-hidden="true"></span>
           <span>Contact</span>
@@ -217,6 +227,19 @@
           </div>
           <button type="button" id="works-next-btn" class="year-glide-btn" aria-label="Next shelf (older works)">&darr;</button>
         </div>
+      </div>
+
+      <!-- Honours Zoomed-In UI (Right Cantilevered Shelf) -->
+      <div id="honours-ui" class="pavilion-station-ui honours-ui" hidden>
+        <header class="works-topbar honours-topbar">
+          <div class="works-topbar-row">
+            <div class="works-topbar-title">
+              <h2 id="honours-heading" class="works-heading">Honours</h2>
+            </div>
+          </div>
+        </header>
+
+        <div id="honours-placards" class="works-placards-layer honours-placards-layer"></div>
       </div>
 
       <!-- About Zoomed-In Translucent Architectural Panel -->

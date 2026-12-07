@@ -1,0 +1,41 @@
+{
+  "id": "ukqhack26-win",
+  "slug": "ukqhack26-win",
+  "title": "UK Quantum Hackathon Winner",
+  "shortTitle": "UK Quantum Hackathon Winner",
+  "category": "Quantum Computing",
+  "sublabel": "National Quantum Computing Centre (NQCC)",
+  "placardLabel": "Quantum Computing · 1st Place",
+  "status": "1st Place",
+  "year": "2026",
+  "date": "2026",
+  "sortDate": "2026-07",
+  "venue": "National Quantum Computing Centre (NQCC)",
+  "motif": "ukqhack26-trophy",
+  "featured": true,
+  "previewOnly": false,
+  "hasFullArticle": true,
+  "articleSlug": "ukqhack26",
+  "articleDataUrl": "./data/works/ukqhack26.json",
+  "readingTime": "7 min read",
+  "abstractLabel": "RECOGNITION",
+  "summary": "Awarded 1st Place at the 2026 UK Quantum Hackathon hosted by the National Quantum Computing Centre (NQCC). Our winning architecture mapped dynamic Radio Access Network sleep optimisation onto Pasqal neutral-atom Rydberg blockade arrays and IBM Quantum Heron, achieving ~40% simulated energy reduction.",
+  "abstractPlain": "Awarded 1st Place at the 2026 UK Quantum Hackathon hosted by the National Quantum Computing Centre (NQCC). Our winning architecture mapped dynamic Radio Access Network sleep optimisation onto Pasqal neutral-atom Rydberg blockade arrays and IBM Quantum Heron, achieving ~40% simulated energy reduction.",
+  "abstract": "Awarded 1st Place at the 2026 UK Quantum Hackathon hosted by the National Quantum Computing Centre (NQCC). Our winning architecture mapped dynamic Radio Access Network sleep optimisation onto Pasqal neutral-atom Rydberg blockade arrays and IBM Quantum Heron, achieving ~40% simulated energy reduction.",
+  "authors": [
+    "Aaditya Deshmukh & Team 9"
+  ],
+  "externalLinksLabel": "Official Event Coverage & Film",
+  "externalLinks": [
+    {
+      "label": "NQCC Event & Winning Team Feature ↗",
+      "url": "https://www.nqcc.ac.uk/uk-quantum-hackathon-2026/",
+      "shortLabel": "NQCC Feature"
+    },
+    {
+      "label": "Watch Event Highlight Film ↗",
+      "url": "https://vimeo.com/1221747429",
+      "shortLabel": "Highlight Film"
+    }
+  ]
+}

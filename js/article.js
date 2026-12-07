@@ -11,6 +11,7 @@
   const SCROLL_STATE_KEY = 'sanctuaryArticleScrollState';
   const RETURN_TRANSITION_KEY = 'sanctuaryReturnTransition';
   const RETURN_WORK_KEY = 'sanctuaryReturnWork';
+  const RETURN_HONOUR_KEY = 'sanctuaryReturnHonour';
 
   const els = {
     srAnnouncer: document.getElementById('sr-announcer'),
@@ -61,6 +62,8 @@
   let lastLightboxTrigger = null;
   let currentWorkSlug = '';
   let currentWorkId = '';
+  let currentCollectionKind = 'work'; // 'work' | 'honour'
+  let returnHonourSlug = '';
   let scrollTrackingReady = false;
   let scrollSaveRaf = null;
   let isReturning = false;
@@ -97,6 +100,7 @@
         cameFromSanctuary,
         hasReturnSentinel,
         workSlug: slug || currentWorkSlug,
+        returnHonourSlug,
       };
     },
 
@@ -109,6 +113,7 @@
           cameFromSanctuary,
           hasReturnSentinel,
           workSlug: currentWorkSlug,
+          returnHonourSlug,
         },
         '',
         window.location.href
@@ -167,7 +172,7 @@
       }
 
       history.replaceState(
-        { articleSentinel: 'return-preview', workSlug: slug || '' },
+        { articleSentinel: 'return-preview', workSlug: slug || '', returnHonourSlug },
         '',
         window.location.href
       );
@@ -239,10 +244,34 @@
     });
   }
 
-  function syncReturnLinks(slug) {
-    const targetHref = slug ? `./index.html#work/${encodeURIComponent(slug)}` : './index.html#works';
-    if (els.backSanctuary) els.backSanctuary.href = targetHref;
-    if (els.footerBack) els.footerBack.href = targetHref;
+  function getReturnTarget(fallbackWorkSlug = '') {
+    const effectiveHonourSlug = returnHonourSlug || (currentCollectionKind === 'honour' ? (currentWorkSlug || fallbackWorkSlug) : '');
+    if (effectiveHonourSlug) {
+      return {
+        kind: 'honour',
+        slug: effectiveHonourSlug,
+        url: `./index.html#honour/${encodeURIComponent(effectiveHonourSlug)}`,
+      };
+    }
+    if (currentCollectionKind === 'honour') {
+      return {
+        kind: 'honour',
+        slug: '',
+        url: './index.html#honours',
+      };
+    }
+    const workSlug = currentWorkSlug || fallbackWorkSlug;
+    return {
+      kind: 'work',
+      slug: workSlug,
+      url: workSlug ? `./index.html#work/${encodeURIComponent(workSlug)}` : './index.html#works',
+    };
+  }
+
+  function syncReturnLinks() {
+    const target = getReturnTarget();
+    if (els.backSanctuary) els.backSanctuary.href = target.url;
+    if (els.footerBack) els.footerBack.href = target.url;
   }
 
   function createEl(tag, className, text) {
@@ -781,16 +810,25 @@
     isReturning = true;
     saveArticleScrollPosition(true);
 
-    const targetUrl = currentWorkSlug
-      ? `./index.html#work/${encodeURIComponent(currentWorkSlug)}`
-      : './index.html#works';
+    const target = getReturnTarget();
+    const targetUrl = target.url;
 
     try {
       sessionStorage.setItem(RETURN_TRANSITION_KEY, '1');
-      if (currentWorkSlug) {
-        sessionStorage.setItem(RETURN_WORK_KEY, currentWorkSlug);
-      } else {
+      if (target.kind === 'honour') {
+        if (target.slug) {
+          sessionStorage.setItem(RETURN_HONOUR_KEY, target.slug);
+        } else {
+          sessionStorage.removeItem(RETURN_HONOUR_KEY);
+        }
         sessionStorage.removeItem(RETURN_WORK_KEY);
+      } else {
+        if (target.slug) {
+          sessionStorage.setItem(RETURN_WORK_KEY, target.slug);
+        } else {
+          sessionStorage.removeItem(RETURN_WORK_KEY);
+        }
+        sessionStorage.removeItem(RETURN_HONOUR_KEY);
       }
     } catch (_) {}
 
@@ -967,9 +1005,12 @@
   function consumeArrivalContext(idOrSlug) {
     let cameFromSanctuary = false;
     let preload = null;
+    let returnHonour = '';
     try {
       cameFromSanctuary = sessionStorage.getItem('sanctuaryEditorialTransition') === '1';
       sessionStorage.removeItem('sanctuaryEditorialTransition');
+      returnHonour = sessionStorage.getItem(RETURN_HONOUR_KEY) || '';
+      sessionStorage.removeItem(RETURN_HONOUR_KEY);
       const rawPreload = sessionStorage.getItem('sanctuaryEditorialPreload');
       sessionStorage.removeItem('sanctuaryEditorialPreload');
       if (rawPreload) {
@@ -981,8 +1022,9 @@
     } catch (_) {
       cameFromSanctuary = false;
       preload = null;
+      returnHonour = '';
     }
-    return { cameFromSanctuary, preload };
+    return { cameFromSanctuary, preload, returnHonour };
   }
 
   function dissolveArrivalVeil() {
@@ -1004,12 +1046,23 @@
 
   async function init() {
     const params = new URLSearchParams(window.location.search);
-    const idOrSlug = params.get('work') || params.get('id') || params.get('slug');
-    const { cameFromSanctuary: arrivedFromSanctuary, preload } = consumeArrivalContext(idOrSlug);
+    const honourParam = params.get('honour');
+    if (honourParam) currentCollectionKind = 'honour';
+    const idOrSlug = honourParam || params.get('work') || params.get('id') || params.get('slug');
+    const { cameFromSanctuary: arrivedFromSanctuary, preload, returnHonour } = consumeArrivalContext(idOrSlug);
 
     currentWorkSlug = (preload && (preload.slug || preload.id)) || idOrSlug || '';
     currentWorkId = (preload && preload.id) || '';
-    syncReturnLinks(currentWorkSlug);
+    if (preload && preload.returnKind === 'honour' && preload.returnSlug) {
+      returnHonourSlug = preload.returnSlug;
+    } else if (arrivedFromSanctuary && returnHonour) {
+      returnHonourSlug = returnHonour;
+    } else if (history.state && history.state.returnHonourSlug) {
+      returnHonourSlug = history.state.returnHonourSlug;
+    } else {
+      returnHonourSlug = '';
+    }
+    syncReturnLinks();
     articleNav.seedHistory(currentWorkSlug, arrivedFromSanctuary);
 
     if (preload) {
@@ -1044,19 +1097,29 @@
         pendingSentinelReturn = false;
         isReturning = true;
         saveArticleScrollPosition(true);
-        const slug = currentWorkSlug || st.workSlug || '';
-        const targetUrl = slug
-          ? `./index.html#work/${encodeURIComponent(slug)}`
-          : './index.html#works';
+        if (!returnHonourSlug && st.returnHonourSlug) {
+          returnHonourSlug = st.returnHonourSlug;
+        }
+        const target = getReturnTarget(st.workSlug || '');
         try {
           sessionStorage.setItem(RETURN_TRANSITION_KEY, '1');
-          if (slug) {
-            sessionStorage.setItem(RETURN_WORK_KEY, slug);
-          } else {
+          if (target.kind === 'honour') {
+            if (target.slug) {
+              sessionStorage.setItem(RETURN_HONOUR_KEY, target.slug);
+            } else {
+              sessionStorage.removeItem(RETURN_HONOUR_KEY);
+            }
             sessionStorage.removeItem(RETURN_WORK_KEY);
+          } else {
+            if (target.slug) {
+              sessionStorage.setItem(RETURN_WORK_KEY, target.slug);
+            } else {
+              sessionStorage.removeItem(RETURN_WORK_KEY);
+            }
+            sessionStorage.removeItem(RETURN_HONOUR_KEY);
           }
         } catch (_) {}
-        window.location.replace(targetUrl);
+        window.location.replace(target.url);
       }
     });
 
@@ -1085,6 +1148,7 @@
         try {
           sessionStorage.removeItem(RETURN_TRANSITION_KEY);
           sessionStorage.removeItem(RETURN_WORK_KEY);
+          sessionStorage.removeItem(RETURN_HONOUR_KEY);
         } catch (_) {}
       });
     });
@@ -1131,14 +1195,31 @@
       renderFooter(data.profile);
 
       const works = Array.isArray(data.works) ? data.works : [];
-      const baseWork = works.find((w) => w.slug === idOrSlug || w.id === idOrSlug) || works[0];
+      const honours = Array.isArray(data.honours) ? data.honours : [];
+      let baseWork = null;
+      if (honourParam) {
+        baseWork = honours.find((h) => h.slug === idOrSlug || h.id === idOrSlug) || null;
+        if (baseWork) currentCollectionKind = 'honour';
+      }
+      if (!baseWork) {
+        baseWork = works.find((w) => w.slug === idOrSlug || w.id === idOrSlug) || null;
+      }
+      if (!baseWork && idOrSlug) {
+        baseWork = honours.find((h) => h.slug === idOrSlug || h.id === idOrSlug) || null;
+        if (baseWork) currentCollectionKind = 'honour';
+      }
+      if (!baseWork) {
+        baseWork = works[0] || honours[0];
+      }
       if (!baseWork) throw new Error('No work entry found in content.json');
 
       if (isPreviewOnlyWork(baseWork)) {
         const workKey = baseWork.slug || baseWork.id;
+        const hashPrefix = currentCollectionKind === 'honour' ? 'honour' : 'work';
+        const fallbackHash = currentCollectionKind === 'honour' ? 'honours' : 'works';
         const redirectTarget = workKey
-          ? `./index.html#work/${encodeURIComponent(workKey)}`
-          : './index.html#works';
+          ? `./index.html#${hashPrefix}/${encodeURIComponent(workKey)}`
+          : `./index.html#${fallbackHash}`;
         try {
           sessionStorage.setItem(RETURN_TRANSITION_KEY, '1');
           if (workKey) sessionStorage.setItem(RETURN_WORK_KEY, workKey);
@@ -1175,7 +1256,7 @@
 
       currentWorkSlug = baseWork.slug || baseWork.id || idOrSlug || '';
       currentWorkId = baseWork.id || currentWorkSlug;
-      syncReturnLinks(currentWorkSlug);
+      syncReturnLinks();
       if (!history.state || !history.state.articleOverlay) {
         history.replaceState(articleNav.makeBaseState(currentWorkSlug), '', window.location.href);
       }

@@ -5,12 +5,14 @@
   const SCROLL_STATE_KEY = 'sanctuaryArticleScrollState';
   const RETURN_TRANSITION_KEY = 'sanctuaryReturnTransition';
   const RETURN_WORK_KEY = 'sanctuaryReturnWork';
+  const RETURN_HONOUR_KEY = 'sanctuaryReturnHonour';
 
   const state = {
     data: null,
     stage: 'entrance', // 'entrance' | 'entering' | 'gallery' | 'leaving'
-    activeStation: 'overview', // 'overview' | 'works' | 'about' | 'contact'
+    activeStation: 'overview', // 'overview' | 'works' | 'about' | 'honours' | 'contact'
     activeWorkId: null,
+    activePreviewKind: null, // 'work' | 'honour' | null
     folioLastFocus: null,
     emailParts: ['aadityak', 'deshmukh', 'googlemail', 'com'],
     continuumController: null,
@@ -61,6 +63,9 @@
     worksPrevBtn: document.getElementById('works-prev-btn'),
     worksNextBtn: document.getElementById('works-next-btn'),
     worksMobileCounter: document.getElementById('works-mobile-counter'),
+
+    honoursUi: document.getElementById('honours-ui'),
+    honoursPlacards: document.getElementById('honours-placards'),
 
     aboutUi: document.getElementById('about-ui'),
     aboutKicker: document.getElementById('about-kicker'),
@@ -144,6 +149,7 @@
   function hashForStation(station) {
     if (station === 'works') return '#works';
     if (station === 'about') return '#about';
+    if (station === 'honours') return '#honours';
     if (station === 'contact') return '#contact';
     return '#pavilion';
   }
@@ -233,29 +239,31 @@
       history.replaceState(this.makeState(depth, view, extra), '', hash);
     },
 
-    seedInitialHistory(initialRoute, { resolvedWorkKey = '', shelf = null } = {}) {
+    seedInitialHistory(initialRoute, { resolvedWorkKey = '', resolvedHonourKey = '', shelf = null } = {}) {
       if (!initialRoute || initialRoute.stage === 'entrance') {
         history.replaceState(this.makeState(0, 'home'), '', window.location.href);
         return;
       }
 
       const workKey = resolvedWorkKey || initialRoute.openWorkId || '';
+      const honourKey = resolvedHonourKey || initialRoute.openHonourId || '';
       const isWork = Boolean(workKey);
-      const isEnvelope = Boolean(!isWork && initialRoute.openEnvelope);
+      const isHonour = Boolean(!isWork && honourKey);
+      const isEnvelope = Boolean(!isWork && !isHonour && initialRoute.openEnvelope);
       const station = isWork
         ? 'works'
-        : (isEnvelope ? 'contact' : (initialRoute.station || 'overview'));
-      const depth = (isWork || isEnvelope) ? 3 : (station === 'overview' ? 1 : 2);
+        : (isHonour ? 'honours' : (isEnvelope ? 'contact' : (initialRoute.station || 'overview')));
+      const depth = (isWork || isHonour || isEnvelope) ? 3 : (station === 'overview' ? 1 : 2);
       const view = depth === 1
         ? 'pavilion'
-        : (depth === 2 ? 'station' : (isWork ? 'work-preview' : 'contact-envelope'));
+        : (depth === 2 ? 'station' : (isWork ? 'work-preview' : (isHonour ? 'honour-preview' : 'contact-envelope')));
       const shelfVal = station === 'works' && typeof shelf === 'number' ? shelf : null;
       const targetHash = isWork
         ? `#work/${encodeURIComponent(workKey)}`
-        : (isEnvelope ? '#contact/email' : hashForStation(station));
+        : (isHonour ? `#honour/${encodeURIComponent(honourKey)}` : (isEnvelope ? '#contact/email' : hashForStation(station)));
       const targetState = this.makeState(depth, view, {
         station,
-        slug: isWork ? workKey : null,
+        slug: isWork ? workKey : (isHonour ? honourKey : null),
         shelf: shelfVal,
       });
 
@@ -274,7 +282,7 @@
       history.replaceState(this.makeState(0, 'home'), '', '#home');
       history.pushState(this.makeState(1, 'pavilion', { station: 'overview' }), '', '#pavilion');
       if (depth >= 2) {
-        const st2Station = isWork ? 'works' : (isEnvelope ? 'contact' : (initialRoute.station || 'works'));
+        const st2Station = isWork ? 'works' : (isHonour ? 'honours' : (isEnvelope ? 'contact' : (initialRoute.station || 'works')));
         const st2Shelf = st2Station === 'works' && typeof shelf === 'number' ? shelf : null;
         history.pushState(
           this.makeState(2, 'station', { station: st2Station, shelf: st2Shelf }),
@@ -288,6 +296,12 @@
             this.makeState(3, 'work-preview', { station: 'works', slug: workKey, shelf: shelfVal }),
             '',
             `#work/${encodeURIComponent(workKey)}`
+          );
+        } else if (isHonour) {
+          history.pushState(
+            this.makeState(3, 'honour-preview', { station: 'honours', slug: honourKey, shelf: shelfVal }),
+            '',
+            `#honour/${encodeURIComponent(honourKey)}`
           );
         } else if (isEnvelope) {
           history.pushState(
@@ -411,9 +425,11 @@
   function workMatchesScrollMemory(saved, work) {
     if (!saved || saved.eligible !== true || !work) return false;
     const workSlug = work.slug || work.id;
+    const linkedSlug = String(work.articleSlug || work.workSlug || '').trim();
     return Boolean(
       (workSlug && (saved.work === workSlug || saved.workId === workSlug)) ||
-      (work.id && (saved.workId === work.id || saved.work === work.id))
+      (work.id && (saved.workId === work.id || saved.work === work.id)) ||
+      (linkedSlug && (saved.work === linkedSlug || saved.workId === linkedSlug))
     );
   }
 
@@ -421,8 +437,9 @@
     if (!work) return true;
     if (work.previewOnly === true || work.hasFullArticle === false) return true;
     const hasDataUrl = typeof work.articleDataUrl === 'string' && work.articleDataUrl.trim().length > 0;
+    const hasArticleSlug = typeof (work.articleSlug || work.workSlug) === 'string' && String(work.articleSlug || work.workSlug).trim().length > 0;
     const hasBody = Array.isArray(work.body) && work.body.length > 0;
-    return !hasDataUrl && !hasBody;
+    return !hasDataUrl && !hasArticleSlug && !hasBody;
   }
 
   function collapseStage1CanvasesTo1x1() {
@@ -514,11 +531,15 @@
     if (els.exhibitionSpace) {
       els.exhibitionSpace.dataset.station = station;
     }
+    if (station !== 'contact' && els.contactUi) {
+      els.contactUi.classList.remove('is-envelope-open');
+    }
     syncSanctuaryBackButton(station);
 
     const panelMap = {
       works: els.worksUi,
       about: els.aboutUi,
+      honours: els.honoursUi,
       contact: els.contactUi,
     };
 
@@ -696,6 +717,7 @@
     }
     if (!isWorkPreviewOpen()) {
       state.activeWorkId = null;
+      state.activePreviewKind = null;
     }
     applyPreviewDomProgress(0);
   }
@@ -725,14 +747,33 @@
     state.previewFallbackRaf = requestAnimationFrame(step);
   }
 
-  function populateWorkPreview(work) {
+  function extractConciseSentences(text, maxSentences = 2) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return '';
+    const matches = clean.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g);
+    if (!matches || matches.length === 0) return clean;
+    return matches.slice(0, Math.max(1, maxSentences)).map((s) => s.trim()).join(' ');
+  }
+
+  function populateWorkPreview(work, kind = 'work') {
     state.activeWorkId = work.id;
+    state.activePreviewKind = kind;
+    const isHonour = kind === 'honour';
     const previewOnly = isPreviewOnlyWork(work);
+    const defaultCat = isHonour ? 'Honours & Recognition' : 'Technical Work';
+    const dateText = formatYearOnly(work.date, work.year);
     const catText = work.sublabel
-      ? `${work.category || 'Technical Work'} · ${work.sublabel}`
-      : (work.category || 'Technical Work');
+      ? `${work.category || defaultCat} · ${work.sublabel}`
+      : (work.category || defaultCat);
     const readStr = !previewOnly && work.readingTime ? ` · ${work.readingTime}` : '';
-    if (els.previewMeta) els.previewMeta.textContent = `${catText}${readStr}`;
+    if (els.previewMeta) {
+      els.previewMeta.textContent = isHonour
+        ? [dateText, work.category || defaultCat].filter(Boolean).join(' · ')
+        : `${catText}${readStr}`;
+    }
+    const closeAria = isHonour ? 'Return to Honours shelf' : 'Return to Works terrace';
+    if (els.previewBackdrop) els.previewBackdrop.setAttribute('aria-label', closeAria);
+    if (els.previewCloseBtn) els.previewCloseBtn.setAttribute('aria-label', closeAria);
 
     if (els.previewStatusBadge) {
       const statusText = (work.status || '').trim();
@@ -749,33 +790,46 @@
     const authorsArr = Array.isArray(work.authors) && work.authors.length > 0
       ? work.authors
       : [(state.data && state.data.profile && state.data.profile.name) || 'Aaditya Deshmukh'];
-    const dateText = formatYearOnly(work.date, work.year);
     const locationText = (work.location || '').trim();
-    const bylineParts = [authorsArr.join(', '), dateText, locationText].filter(Boolean);
-    if (els.previewByline) {
-      els.previewByline.textContent = bylineParts.join(' · ');
-    }
-
     const roleText = (work.role || '').trim();
     const venueText = (work.venue || '').trim();
-    const venueDisplay = roleText && venueText
-      ? `${roleText} · ${venueText}`
-      : (roleText || venueText);
-    if (els.previewVenue) {
-      els.previewVenue.textContent = venueDisplay;
-      els.previewVenue.hidden = !venueDisplay;
+
+    if (isHonour) {
+      if (els.previewByline) {
+        const honourByline = [dateText, venueText].filter(Boolean).join(' · ');
+        els.previewByline.textContent = honourByline;
+      }
+      if (els.previewVenue) {
+        els.previewVenue.textContent = '';
+        els.previewVenue.hidden = true;
+      }
+    } else {
+      const bylineParts = [authorsArr.join(', '), dateText, locationText].filter(Boolean);
+      if (els.previewByline) {
+        els.previewByline.textContent = bylineParts.join(' · ');
+      }
+      const venueDisplay = roleText && venueText
+        ? `${roleText} · ${venueText}`
+        : (roleText || venueText);
+      if (els.previewVenue) {
+        els.previewVenue.textContent = venueDisplay;
+        els.previewVenue.hidden = !venueDisplay;
+      }
     }
 
     if (els.previewSectionLabel) {
-      els.previewSectionLabel.textContent = work.abstractLabel || 'ABSTRACT';
+      els.previewSectionLabel.textContent = work.abstractLabel || (isHonour ? 'RECOGNITION' : 'ABSTRACT');
     }
 
-    const abstractText = (work.abstract || '').trim() || (work.summary || '').trim();
+    const rawDescription = isHonour
+      ? ((work.description || work.summary || work.abstract || '').trim())
+      : ((work.abstract || '').trim() || (work.summary || '').trim());
+    const abstractText = isHonour ? extractConciseSentences(rawDescription, 2) : rawDescription;
     if (els.previewAbstract) {
       els.previewAbstract.textContent = abstractText;
     }
 
-    const highlights = Array.isArray(work.highlights)
+    const highlights = !isHonour && Array.isArray(work.highlights)
       ? work.highlights.map((h) => String(h || '').trim()).filter(Boolean)
       : [];
     if (els.previewHighlightsWrap && els.previewHighlights) {
@@ -793,8 +847,14 @@
     }
 
     if (els.previewTags) {
-      const tagEls = (work.tags || []).map((t) => createEl('span', 'mono-tag', t));
-      els.previewTags.replaceChildren(...tagEls);
+      if (isHonour) {
+        els.previewTags.replaceChildren();
+        els.previewTags.hidden = true;
+      } else {
+        const tagEls = (work.tags || []).map((t) => createEl('span', 'mono-tag', t));
+        els.previewTags.replaceChildren(...tagEls);
+        els.previewTags.hidden = false;
+      }
     }
 
     const externalUrl = typeof work.externalUrl === 'string' ? work.externalUrl.trim() : '';
@@ -810,6 +870,7 @@
 
     if (els.previewCard) {
       els.previewCard.classList.toggle('work-preview-card--featured', Boolean(work.featured));
+      els.previewCard.classList.toggle('work-preview-card--honour', isHonour);
       els.previewCard.classList.toggle('work-preview-card--preview-only', previewOnly);
       els.previewCard.classList.toggle('work-preview-card--no-footer', !showFooter);
     }
@@ -885,7 +946,7 @@
     cancelPreviewFallbackRaf();
 
     state.folioLastFocus = triggerEl || document.activeElement;
-    populateWorkPreview(work);
+    populateWorkPreview(work, 'work');
     if (!skipHistorySync) {
       const workKey = work.slug || work.id;
       const shelf = Math.floor(idx / 3);
@@ -934,6 +995,72 @@
     announce(`Previewing ${work.title}`);
   }
 
+  function openHonourPreview(
+    honourId,
+    triggerEl,
+    { instant = false, preserveScrollMemory = false, skipHistorySync = false } = {}
+  ) {
+    const honours = (state.data && Array.isArray(state.data.honours)) ? state.data.honours : [];
+    if (honours.length === 0 || !els.previewOverlay) return;
+    const idx = Math.max(0, honours.findIndex((h) => h.id === honourId || h.slug === honourId));
+    const honour = honours[idx];
+
+    const savedScroll = readArticleScrollMemory();
+    if (!preserveScrollMemory || !workMatchesScrollMemory(savedScroll, honour)) {
+      clearArticleScrollMemory();
+    }
+
+    cancelPreviewFallbackRaf();
+
+    state.folioLastFocus = triggerEl || document.activeElement;
+    populateWorkPreview(honour, 'honour');
+    if (!skipHistorySync) {
+      const honourKey = honour.slug || honour.id;
+      const cur = history.state;
+      if (cur && cur.sanctuaryNav && cur.sanctuaryDepth === 2 && cur.station === 'honours') {
+        history.replaceState(
+          navHistory.makeState(2, 'station', { station: 'honours', shelf: null }),
+          '',
+          '#honours'
+        );
+      }
+      navHistory.pushForward(3, 'honour-preview', `#honour/${encodeURIComponent(honourKey)}`, {
+        station: 'honours',
+        slug: honourKey,
+        shelf: null,
+      });
+    }
+
+    els.previewOverlay.hidden = false;
+    els.previewOverlay.classList.add('is-open');
+    document.body.classList.add('is-preview-open');
+    if (els.exhibitionSpace) {
+      els.exhibitionSpace.dataset.workPreview = 'open';
+    }
+
+    const immediate = Boolean(instant) || prefersReducedMotion.matches;
+    applyPreviewDomProgress(immediate ? 1 : state.previewProgress);
+
+    const stats = state.galleryController && typeof state.galleryController.getDebugStats === 'function'
+      ? state.galleryController.getDebugStats()
+      : null;
+
+    if (state.galleryController && (!stats || !stats.webglFailed) && typeof state.galleryController.openHonourPreview === 'function') {
+      state.galleryController.openHonourPreview(honour.id, immediate);
+    } else if (!immediate) {
+      runPreviewFallbackTimeline(1);
+    }
+
+    if (els.previewReadBtn && !els.previewReadBtn.hidden && !els.previewReadBtn.disabled) {
+      els.previewReadBtn.focus({ preventScroll: true });
+    } else if (els.previewExternalLink && !els.previewExternalLink.hidden) {
+      els.previewExternalLink.focus({ preventScroll: true });
+    } else if (els.previewCloseBtn) {
+      els.previewCloseBtn.focus({ preventScroll: true });
+    }
+    announce(`Previewing ${honour.title}`);
+  }
+
   function closeWorkPreview(
     instant = false,
     { skipHistorySync = false } = {}
@@ -948,7 +1075,9 @@
     cancelPreviewFallbackRaf();
     els.previewOverlay.classList.remove('is-open');
     const closedWorkId = state.activeWorkId;
+    const closedKind = state.activePreviewKind;
     state.activeWorkId = null;
+    state.activePreviewKind = null;
 
     const immediate = Boolean(instant) || prefersReducedMotion.matches;
     const stats = state.galleryController && typeof state.galleryController.getDebugStats === 'function'
@@ -968,6 +1097,13 @@
 
     if (state.folioLastFocus && state.folioLastFocus.isConnected && typeof state.folioLastFocus.focus === 'function') {
       state.folioLastFocus.focus({ preventScroll: true });
+    } else if (closedKind === 'honour' && els.honoursPlacards && closedWorkId) {
+      const placardBtn = els.honoursPlacards.querySelector(`[data-honour-id="${closedWorkId}"]`);
+      if (placardBtn && typeof placardBtn.focus === 'function') {
+        placardBtn.focus({ preventScroll: true });
+      } else if (els.exhibitionSpace) {
+        els.exhibitionSpace.focus({ preventScroll: true });
+      }
     } else if (els.worksPlacards && closedWorkId) {
       const placardBtn = els.worksPlacards.querySelector(`[data-work-id="${closedWorkId}"]`);
       if (placardBtn && typeof placardBtn.focus === 'function') {
@@ -977,44 +1113,66 @@
       }
     }
     state.folioLastFocus = null;
-    announce('Returned to Works terrace');
+    announce(closedKind === 'honour' ? 'Returned to Honours shelf' : 'Returned to Works terrace');
   }
 
   function launchEditorialReader() {
     if (state.isLaunchingArticle) return;
-    const works = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
-    const work = works.find((w) => w.id === state.activeWorkId) || works[0];
+    const isHonour = state.activePreviewKind === 'honour';
+    const items = isHonour
+      ? ((state.data && Array.isArray(state.data.honours)) ? state.data.honours : [])
+      : ((state.data && Array.isArray(state.data.works)) ? state.data.works : []);
+    const work = items.find((w) => w.id === state.activeWorkId) || items[0];
     if (!work || isPreviewOnlyWork(work)) return;
     state.isLaunchingArticle = true;
 
-    const workParam = encodeURIComponent(work.slug || work.id);
-    const targetUrl = `./article.html?work=${workParam}`;
+    const linkedArticleSlug = String(work.articleSlug || work.workSlug || '').trim();
+    const worksList = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
+    const linkedWork = (isHonour && linkedArticleSlug)
+      ? (worksList.find((w) => w.slug === linkedArticleSlug || w.id === linkedArticleSlug) || work)
+      : work;
+    const articleSource = (isHonour && linkedArticleSlug) ? linkedWork : work;
+    const targetParamSlug = (isHonour && linkedArticleSlug)
+      ? (linkedWork.slug || linkedArticleSlug)
+      : (work.slug || work.id);
+    const workParam = encodeURIComponent(targetParamSlug);
+    const targetUrl = (isHonour && !linkedArticleSlug)
+      ? `./article.html?honour=${workParam}`
+      : `./article.html?work=${workParam}`;
     const profile = (state.data && state.data.profile) ? state.data.profile : {};
 
     try {
       sessionStorage.setItem('sanctuaryEditorialTransition', '1');
+      if (isHonour) {
+        sessionStorage.setItem(RETURN_HONOUR_KEY, work.slug || work.id);
+        sessionStorage.removeItem(RETURN_WORK_KEY);
+      } else {
+        sessionStorage.removeItem(RETURN_HONOUR_KEY);
+      }
       sessionStorage.setItem('sanctuaryEditorialPreload', JSON.stringify({
-        id: work.id,
-        slug: work.slug || work.id,
-        title: work.title || '',
-        category: work.category || '',
-        sublabel: work.sublabel || '',
-        status: work.status || '',
-        award: work.award || '',
-        credits: work.credits || '',
-        format: work.format || '',
-        abstractLabel: work.abstractLabel || '',
-        date: formatYearOnly(work.date, work.year),
-        year: formatYearOnly(work.year, work.date),
-        venue: work.venue || '',
-        readingTime: work.readingTime || '',
-        authors: Array.isArray(work.authors) ? work.authors : [],
-        supervisors: work.supervisors || '',
-        abstract: work.abstract || '',
-        summary: work.summary || '',
-        tags: Array.isArray(work.tags) ? work.tags : [],
-        externalLinks: Array.isArray(work.externalLinks) ? work.externalLinks : [],
-        externalLinksLabel: work.externalLinksLabel || '',
+        id: articleSource.id,
+        slug: articleSource.slug || articleSource.id,
+        title: articleSource.title || '',
+        category: articleSource.category || '',
+        sublabel: articleSource.sublabel || '',
+        status: articleSource.status || '',
+        award: articleSource.award || '',
+        credits: articleSource.credits || '',
+        format: articleSource.format || '',
+        abstractLabel: articleSource.abstractLabel || '',
+        date: formatYearOnly(articleSource.date, articleSource.year),
+        year: formatYearOnly(articleSource.year, articleSource.date),
+        venue: articleSource.venue || '',
+        readingTime: articleSource.readingTime || '',
+        authors: Array.isArray(articleSource.authors) ? articleSource.authors : [],
+        supervisors: articleSource.supervisors || '',
+        abstract: articleSource.abstract || '',
+        summary: articleSource.summary || '',
+        tags: Array.isArray(articleSource.tags) ? articleSource.tags : [],
+        externalLinks: Array.isArray(articleSource.externalLinks) ? articleSource.externalLinks : [],
+        externalLinksLabel: articleSource.externalLinksLabel || '',
+        returnKind: isHonour ? 'honour' : 'work',
+        returnSlug: work.slug || work.id,
         profile: {
           name: profile.name || 'Aaditya Deshmukh',
           location: profile.location || 'London, UK',
@@ -1100,21 +1258,33 @@
       history.state &&
       history.state.sanctuaryNav &&
       history.state.sanctuaryDepth === 3 &&
-      history.state.view === 'work-preview' &&
+      (history.state.view === 'work-preview' || history.state.view === 'honour-preview') &&
       !isWorkPreviewOpen()
     ) {
-      const workKey = history.state.slug || resolveRouteFromHash(window.location.hash).openWorkId;
-      if (workKey) {
-        openWorkPreview(workKey, null, {
-          instant: true,
-          preserveScrollMemory: true,
-          skipHistorySync: true,
-        });
+      if (history.state.view === 'honour-preview') {
+        const honourKey = history.state.slug || resolveRouteFromHash(window.location.hash).openHonourId;
+        if (honourKey) {
+          openHonourPreview(honourKey, null, {
+            instant: true,
+            preserveScrollMemory: true,
+            skipHistorySync: true,
+          });
+        }
+      } else {
+        const workKey = history.state.slug || resolveRouteFromHash(window.location.hash).openWorkId;
+        if (workKey) {
+          openWorkPreview(workKey, null, {
+            instant: true,
+            preserveScrollMemory: true,
+            skipHistorySync: true,
+          });
+        }
       }
     }
     try {
       sessionStorage.removeItem(RETURN_TRANSITION_KEY);
       sessionStorage.removeItem(RETURN_WORK_KEY);
+      sessionStorage.removeItem(RETURN_HONOUR_KEY);
     } catch (_) {}
     document.documentElement.classList.remove('has-return-veil', 'has-sanctuary-return', 'has-direct-sanctuary');
     state.isLaunchingArticle = false;
@@ -1147,6 +1317,9 @@
   }
 
   function setEnvelopeOpenSilently(open) {
+    if (els.contactUi) {
+      els.contactUi.classList.toggle('is-envelope-open', Boolean(open));
+    }
     if (!state.galleryController || typeof state.galleryController.setEmailEnvelopeOpen !== 'function') return;
     navHistory.suppressEnvelopeHistory = true;
     try {
@@ -1162,6 +1335,12 @@
 
     if (currentDepth === 3) {
       if (isWorkPreviewOpen()) {
+        if (state.activePreviewKind === 'honour') {
+          return navHistory.stepBackToDepth(2, () => {
+            closeWorkPreview(false, { skipHistorySync: true });
+            navHistory.replaceCurrent(2, 'station', '#honours', { station: 'honours', shelf: null });
+          });
+        }
         const shelf = getCurrentShelf();
         return navHistory.stepBackToDepth(2, () => {
           closeWorkPreview(false, { skipHistorySync: true });
@@ -1270,6 +1449,7 @@
       preserveScrollMemory = false,
       waitForBackdrop = false,
       skipHistorySync = false,
+      openHonourId = null,
       openEnvelope = false,
       targetShelf = null,
       transitionId = state.stageTransitionId,
@@ -1304,6 +1484,8 @@
       }
       if (openWorkId && typeof state.galleryController.focusWorkById === 'function') {
         state.galleryController.focusWorkById(openWorkId);
+      } else if (openHonourId && typeof state.galleryController.focusHonourById === 'function') {
+        state.galleryController.focusHonourById(openHonourId);
       } else if (
         station === 'works' &&
         typeof targetShelf === 'number' &&
@@ -1326,6 +1508,12 @@
 
     if (openWorkId) {
       openWorkPreview(openWorkId, null, {
+        instant: instantPreview,
+        preserveScrollMemory,
+        skipHistorySync: Boolean(skipHistorySync),
+      });
+    } else if (openHonourId) {
+      openHonourPreview(openHonourId, null, {
         instant: instantPreview,
         preserveScrollMemory,
         skipHistorySync: Boolean(skipHistorySync),
@@ -1358,6 +1546,7 @@
     instant = false,
     targetStation = 'overview',
     openWorkId = null,
+    openHonourId = null,
     openEnvelope = false,
     targetShelf = null,
     instantPreview = false,
@@ -1367,7 +1556,7 @@
   } = {}) {
     if (state.stage === 'entering' || state.stage === 'gallery') {
       if (state.stage === 'gallery' && targetStation && state.galleryController) {
-        if (!openWorkId) {
+        if (!openWorkId && !openHonourId) {
           closeWorkPreview(instant, { skipHistorySync: true });
           clearArticleScrollMemory();
         }
@@ -1398,6 +1587,12 @@
             preserveScrollMemory,
             skipHistorySync,
           });
+        } else if (openHonourId) {
+          openHonourPreview(openHonourId, null, {
+            instant: instantPreview,
+            preserveScrollMemory,
+            skipHistorySync,
+          });
         } else if (openEnvelope && targetStation === 'contact') {
           if (skipHistorySync) {
             setEnvelopeOpenSilently(true);
@@ -1420,6 +1615,14 @@
         navHistory.pushForward(3, 'work-preview', `#work/${encodeURIComponent(workKey)}`, {
           station: 'works',
           slug: workKey,
+        });
+      } else if (openHonourId) {
+        const honours = (state.data && Array.isArray(state.data.honours)) ? state.data.honours : [];
+        const matched = honours.find((h) => h.id === openHonourId || h.slug === openHonourId);
+        const honourKey = matched ? (matched.slug || matched.id) : openHonourId;
+        navHistory.pushForward(3, 'honour-preview', `#honour/${encodeURIComponent(honourKey)}`, {
+          station: 'honours',
+          slug: honourKey,
         });
       } else if (openEnvelope && targetStation === 'contact') {
         navHistory.pushForward(3, 'contact-envelope', '#contact/email', { station: 'contact' });
@@ -1453,6 +1656,7 @@
         preserveScrollMemory,
         waitForBackdrop,
         skipHistorySync: true,
+        openHonourId,
         openEnvelope,
         targetShelf,
         transitionId: myTransitionId,
@@ -1480,6 +1684,7 @@
           preserveScrollMemory,
           waitForBackdrop,
           skipHistorySync: true,
+          openHonourId,
           openEnvelope,
           targetShelf,
           transitionId: myTransitionId,
@@ -1586,6 +1791,7 @@
         view: 'home',
         station: null,
         openWorkId: null,
+        openHonourId: null,
         openEnvelope: false,
       };
     }
@@ -1601,6 +1807,23 @@
         view: 'work-preview',
         station: 'works',
         openWorkId: id,
+        openHonourId: null,
+        openEnvelope: false,
+      };
+    }
+    if (lower.startsWith('honour/')) {
+      const rawId = cleaned.slice(7);
+      let id = rawId;
+      try {
+        id = decodeURIComponent(rawId);
+      } catch (_) {}
+      return {
+        stage: 'gallery',
+        depth: 3,
+        view: 'honour-preview',
+        station: 'honours',
+        openWorkId: null,
+        openHonourId: id,
         openEnvelope: false,
       };
     }
@@ -1611,6 +1834,7 @@
         view: 'contact-envelope',
         station: 'contact',
         openWorkId: null,
+        openHonourId: null,
         openEnvelope: true,
       };
     }
@@ -1621,6 +1845,18 @@
         view: 'station',
         station: 'works',
         openWorkId: null,
+        openHonourId: null,
+        openEnvelope: false,
+      };
+    }
+    if (['honours', 'awards', 'trophies', 'recognition', 'keynotes'].includes(lower)) {
+      return {
+        stage: 'gallery',
+        depth: 2,
+        view: 'station',
+        station: 'honours',
+        openWorkId: null,
+        openHonourId: null,
         openEnvelope: false,
       };
     }
@@ -1631,6 +1867,7 @@
         view: 'station',
         station: 'about',
         openWorkId: null,
+        openHonourId: null,
         openEnvelope: false,
       };
     }
@@ -1641,6 +1878,7 @@
         view: 'station',
         station: 'contact',
         openWorkId: null,
+        openHonourId: null,
         openEnvelope: false,
       };
     }
@@ -1651,6 +1889,7 @@
         view: 'pavilion',
         station: 'overview',
         openWorkId: null,
+        openHonourId: null,
         openEnvelope: false,
       };
     }
@@ -1660,6 +1899,7 @@
       view: 'home',
       station: null,
       openWorkId: null,
+      openHonourId: null,
       openEnvelope: false,
     };
   }
@@ -1681,8 +1921,9 @@
       instant,
       targetStation: route.station || 'overview',
       openWorkId: route.openWorkId || null,
+      openHonourId: route.openHonourId || null,
       openEnvelope: Boolean(route.openEnvelope),
-      instantPreview: Boolean(instant && route.openWorkId),
+      instantPreview: Boolean(instant && (route.openWorkId || route.openHonourId)),
       preserveScrollMemory: false,
       skipHistorySync: fromHashChange,
     });
@@ -1692,6 +1933,11 @@
         navHistory.replaceCurrent(3, 'work-preview', window.location.hash, {
           station: 'works',
           slug: route.openWorkId,
+        });
+      } else if (route.openHonourId) {
+        navHistory.replaceCurrent(3, 'honour-preview', window.location.hash, {
+          station: 'honours',
+          slug: route.openHonourId,
         });
       } else if (route.openEnvelope) {
         navHistory.replaceCurrent(3, 'contact-envelope', window.location.hash || '#contact/email', {
@@ -1744,7 +1990,10 @@
           targetShelf,
           skipHistorySync: true,
         });
-      } else if (targetStation === 'works' && state.activeStation === 'works' && isWorkPreviewOpen()) {
+      } else if (
+        (targetStation === 'works' && state.activeStation === 'works' && isWorkPreviewOpen()) ||
+        (targetStation === 'honours' && state.activeStation === 'honours' && isWorkPreviewOpen())
+      ) {
         closeWorkPreview(false, { skipHistorySync: true });
       } else if (targetStation === 'contact' && state.activeStation === 'contact' && isEmailEnvelopeOpen()) {
         setEnvelopeOpenSilently(false);
@@ -1778,6 +2027,20 @@
           enterExhibition({
             targetStation: 'contact',
             openEnvelope: true,
+            skipHistorySync: true,
+          });
+        }
+      } else if (st.view === 'honour-preview') {
+        const honourKey = st.slug || resolveRouteFromHash(window.location.hash).openHonourId;
+        if (state.stage === 'gallery' && state.activeStation === 'honours') {
+          if (honourKey && state.galleryController && typeof state.galleryController.focusHonourById === 'function') {
+            state.galleryController.focusHonourById(honourKey);
+          }
+          openHonourPreview(honourKey, null, { skipHistorySync: true });
+        } else {
+          enterExhibition({
+            targetStation: 'honours',
+            openHonourId: honourKey || null,
             skipHistorySync: true,
           });
         }
@@ -1818,27 +2081,42 @@
   async function init() {
     let hadReturnTransition = false;
     let returnWorkSlug = '';
+    let returnHonourSlug = '';
     try {
       hadReturnTransition = sessionStorage.getItem(RETURN_TRANSITION_KEY) === '1';
       returnWorkSlug = sessionStorage.getItem(RETURN_WORK_KEY) || '';
+      returnHonourSlug = sessionStorage.getItem(RETURN_HONOUR_KEY) || '';
       sessionStorage.removeItem(RETURN_TRANSITION_KEY);
       sessionStorage.removeItem(RETURN_WORK_KEY);
+      sessionStorage.removeItem(RETURN_HONOUR_KEY);
     } catch (_) {}
 
     let initialRoute = resolveRouteFromHash(window.location.hash);
-    if (hadReturnTransition && returnWorkSlug && !initialRoute.openWorkId) {
+    if (hadReturnTransition && returnHonourSlug && !initialRoute.openHonourId && !initialRoute.openWorkId) {
+      initialRoute = {
+        stage: 'gallery',
+        depth: 3,
+        view: 'honour-preview',
+        station: 'honours',
+        openWorkId: null,
+        openHonourId: returnHonourSlug,
+        openEnvelope: false,
+      };
+    } else if (hadReturnTransition && returnWorkSlug && !initialRoute.openWorkId && !initialRoute.openHonourId) {
       initialRoute = {
         stage: 'gallery',
         depth: 3,
         view: 'work-preview',
         station: 'works',
         openWorkId: returnWorkSlug,
+        openHonourId: null,
         openEnvelope: false,
       };
     }
 
     navHistory.seedInitialHistory(initialRoute, {
       resolvedWorkKey: initialRoute.openWorkId || '',
+      resolvedHonourKey: initialRoute.openHonourId || '',
     });
 
     if (initialRoute.stage === 'gallery') {
@@ -1993,6 +2271,7 @@
         fallbackEl: els.pavilionFallback,
         stationLabelEls: els.stationLabelEls,
         placardsContainer: els.worksPlacards,
+        honoursPlacardsContainer: els.honoursPlacards,
         contactLabelsContainer: els.contactEmblemLabels,
         contactEnvelopeActionsEl: els.contactEnvelopeActions,
         emailParts: state.emailParts,
@@ -2006,7 +2285,7 @@
         prefersReducedMotion,
         onStationChange: (station) => {
           syncStationPanels(station);
-          if (station !== 'works') {
+          if (station !== 'works' && station !== 'honours') {
             clearArticleScrollMemory();
           }
           if (navHistory.suppressStationHistory) {
@@ -2022,6 +2301,9 @@
         onOpenWork: (workId, triggerEl) => {
           openWorkPreview(workId, triggerEl);
         },
+        onOpenHonour: (honourId, triggerEl) => {
+          openHonourPreview(honourId, triggerEl);
+        },
         onWorkPreviewUpdate: (eased, isOpen, settled) => {
           handleWorkPreviewFrame(eased, isOpen, settled);
         },
@@ -2029,6 +2311,9 @@
           handleContactAction(contactKey);
         },
         onEmailEnvelopeChange: (isOpen) => {
+          if (els.contactUi) {
+            els.contactUi.classList.toggle('is-envelope-open', Boolean(isOpen));
+          }
           if (navHistory.suppressEnvelopeHistory) {
             navHistory.suppressEnvelopeHistory = false;
           } else if (isOpen && state.stage === 'gallery' && state.activeStation === 'contact') {
@@ -2052,9 +2337,11 @@
       if (history.state && history.state.sanctuaryNav) return;
       const route = resolveRouteFromHash(window.location.hash);
       const works = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
+      const honours = (state.data && Array.isArray(state.data.honours)) ? state.data.honours : [];
       const activeWorkMatches = Boolean(
         route.openWorkId &&
         isWorkPreviewOpen() &&
+        state.activePreviewKind === 'work' &&
         state.activeWorkId &&
         (route.openWorkId === state.activeWorkId ||
           works.some(
@@ -2062,13 +2349,25 @@
               (w.id === route.openWorkId || w.slug === route.openWorkId)
           ))
       );
+      const activeHonourMatches = Boolean(
+        route.openHonourId &&
+        isWorkPreviewOpen() &&
+        state.activePreviewKind === 'honour' &&
+        state.activeWorkId &&
+        (route.openHonourId === state.activeWorkId ||
+          honours.some(
+            (h) => (h.id === state.activeWorkId || h.slug === state.activeWorkId) &&
+              (h.id === route.openHonourId || h.slug === route.openHonourId)
+          ))
+      );
       if (
         (route.stage === 'entrance' && state.stage === 'entrance') ||
         (route.stage === 'gallery' &&
           state.stage === 'gallery' &&
           route.station === state.activeStation &&
-          ((!route.openWorkId && !route.openEnvelope && !isWorkPreviewOpen() && !isEmailEnvelopeOpen()) ||
+          ((!route.openWorkId && !route.openHonourId && !route.openEnvelope && !isWorkPreviewOpen() && !isEmailEnvelopeOpen()) ||
             activeWorkMatches ||
+            activeHonourMatches ||
             (route.openEnvelope && isEmailEnvelopeOpen())))
       ) {
         return;
@@ -2084,6 +2383,9 @@
       if (data && Array.isArray(data.works)) {
         data.works = sortWorksChronologically(data.works);
       }
+      if (data && Array.isArray(data.honours)) {
+        data.honours = sortWorksChronologically(data.honours);
+      }
       state.data = data;
 
       renderProfileAndHero(data);
@@ -2092,6 +2394,9 @@
 
       if (state.galleryController) {
         state.galleryController.setWorksData(data.works || []);
+        if (typeof state.galleryController.setHonoursData === 'function') {
+          state.galleryController.setHonoursData(data.honours || []);
+        }
       }
 
       if (initialRoute.stage === 'gallery') {
@@ -2099,9 +2404,10 @@
           initialRoute.station || 'overview',
           initialRoute.openWorkId || null,
           {
-            instantPreview: Boolean(initialRoute.openWorkId),
-            preserveScrollMemory: Boolean(initialRoute.openWorkId),
-            waitForBackdrop: Boolean(hadReturnTransition || initialRoute.openWorkId),
+            instantPreview: Boolean(initialRoute.openWorkId || initialRoute.openHonourId),
+            preserveScrollMemory: Boolean(initialRoute.openWorkId || initialRoute.openHonourId),
+            waitForBackdrop: Boolean(hadReturnTransition || initialRoute.openWorkId || initialRoute.openHonourId),
+            openHonourId: initialRoute.openHonourId || null,
             openEnvelope: Boolean(initialRoute.openEnvelope),
             skipHistorySync: true,
           }
@@ -2125,6 +2431,27 @@
               station: 'works',
               slug: resolvedWorkKey,
               shelf: getCurrentShelf(),
+            }
+          );
+        } else if (
+          initialRoute.openHonourId &&
+          history.state &&
+          history.state.sanctuaryNav &&
+          history.state.sanctuaryDepth === 3
+        ) {
+          const honours = Array.isArray(data.honours) ? data.honours : [];
+          const matched = honours.find(
+            (h) => h.id === initialRoute.openHonourId || h.slug === initialRoute.openHonourId
+          );
+          const resolvedHonourKey = matched ? (matched.slug || matched.id) : initialRoute.openHonourId;
+          navHistory.replaceCurrent(
+            3,
+            'honour-preview',
+            `#honour/${encodeURIComponent(resolvedHonourKey)}`,
+            {
+              station: 'honours',
+              slug: resolvedHonourKey,
+              shelf: null,
             }
           );
         }

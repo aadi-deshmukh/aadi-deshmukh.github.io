@@ -367,5 +367,84 @@
     "kicker": "Direct Correspondence",
     "headline": "Correspondence & Profiles",
     "note": "Always glad to connect on technical AI safety, scientific machine learning, dynamical systems, and quantum computing."
-  }
+  },
+  "honours": [
+    {
+      "id": "ukqhack26-win",
+      "slug": "ukqhack26-win",
+      "title": "UK Quantum Hackathon Winner",
+      "shortTitle": "UK Quantum Hackathon Winner",
+      "category": "Quantum Computing",
+      "sublabel": "National Quantum Computing Centre (NQCC)",
+      "placardLabel": "Quantum Computing · 1st Place",
+      "status": "1st Place",
+      "year": "2026",
+      "date": "2026",
+      "sortDate": "2026-07",
+      "venue": "National Quantum Computing Centre (NQCC)",
+      "motif": "ukqhack26-trophy",
+      "featured": true,
+      "hasFullArticle": true,
+      "previewOnly": false,
+      "abstractLabel": "RECOGNITION",
+      "summary": "Awarded 1st Place at the 2026 UK Quantum Hackathon hosted by the National Quantum Computing Centre (NQCC). Our winning architecture mapped dynamic Radio Access Network sleep optimisation onto Pasqal neutral-atom Rydberg blockade arrays and IBM Quantum Heron, achieving ~40% simulated energy reduction.",
+      "abstractPlain": "Awarded 1st Place at the 2026 UK Quantum Hackathon hosted by the National Quantum Computing Centre (NQCC). Our winning architecture mapped dynamic Radio Access Network sleep optimisation onto Pasqal neutral-atom Rydberg blockade arrays and IBM Quantum Heron, achieving ~40% simulated energy reduction.",
+      "abstract": "Awarded 1st Place at the 2026 UK Quantum Hackathon hosted by the National Quantum Computing Centre (NQCC). Our winning architecture mapped dynamic Radio Access Network sleep optimisation onto Pasqal neutral-atom Rydberg blockade arrays and IBM Quantum Heron, achieving ~40% simulated energy reduction.",
+      "highlights": [],
+      "tags": [],
+      "authors": [
+        "Aaditya Deshmukh & Team 9"
+      ],
+      "externalLinks": [
+        {
+          "label": "NQCC Event & Winning Team Feature ↗",
+          "url": "https://www.nqcc.ac.uk/uk-quantum-hackathon-2026/",
+          "shortLabel": "NQCC Feature"
+        },
+        {
+          "label": "Watch Event Highlight Film ↗",
+          "url": "https://vimeo.com/1221747429",
+          "shortLabel": "Highlight Film"
+        }
+      ],
+      "externalLinksLabel": "Official Event Coverage & Film",
+      "articleDataUrl": "./data/works/ukqhack26.json",
+      "documentUrl": "",
+      "body": [],
+      "links": [],
+      "articleSlug": "ukqhack26",
+      "readingTime": "7 min read"
+    },
+    {
+      "id": "fives-u18s",
+      "slug": "fives-u18s",
+      "title": "Eton Fives Association U18 Individuals National Champion",
+      "shortTitle": "Eton Fives U18 National Champion",
+      "category": "National Championship",
+      "sublabel": "Eton Fives Association",
+      "placardLabel": "Eton Fives · U18 National Champion",
+      "status": "National Champion",
+      "year": "2021",
+      "date": "2021",
+      "sortDate": "2021-01",
+      "venue": "Eton Fives Association",
+      "motif": "fives-u18-trophy",
+      "featured": false,
+      "hasFullArticle": false,
+      "previewOnly": true,
+      "abstractLabel": "RECOGNITION",
+      "summary": "Winner of the 2021 Eton Fives Association U18 Individuals National Championship, the national singles title for under-18 players.",
+      "abstractPlain": "Winner of the 2021 Eton Fives Association U18 Individuals National Championship, the national singles title for under-18 players.",
+      "abstract": "Winner of the 2021 Eton Fives Association U18 Individuals National Championship, the national singles title for under-18 players.",
+      "highlights": [],
+      "tags": [],
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "articleDataUrl": "",
+      "documentUrl": "",
+      "body": [],
+      "links": []
+    }
+  ]
 }

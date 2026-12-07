@@ -32,6 +32,7 @@ from PIL import Image, ImageChops
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKS_DIR = REPO_ROOT / "works"
+HONOURS_DIR = REPO_ROOT / "honours"
 DATA_WORKS_DIR = REPO_ROOT / "data" / "works"
 ASSETS_WORKS_DIR = REPO_ROOT / "assets" / "works"
 CONTENT_JSON_PATH = REPO_ROOT / "content.json"
@@ -4833,6 +4834,148 @@ def extract_chrono_score(work: dict[str, Any]) -> int:
     return 0
 
 
+HONOUR_MOTIFS = ("ukqhack26-trophy", "fives-u18-trophy", "chalice-prism", "laurel-gimbal", "keynote-spire", "shield-monolith")
+TROPHY_PHOTO_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".heic")
+
+
+def sync_all_honours(content_data: dict[str, Any]) -> int:
+    """
+    Catalog honours/<slug>/meta.json entries (and optional *trophy_reference* photos locally
+    without exposing raw trophy images in content.json), normalize year-only dates, and
+    sort newest-first into content_data['honours'].
+    """
+    existing_honours: list[dict[str, Any]] = list(content_data.get("honours", []))
+    synced_honours: list[dict[str, Any]] = []
+    synced_count = 0
+
+    if HONOURS_DIR.exists():
+        for sub in sorted(HONOURS_DIR.iterdir()):
+            if not sub.is_dir() or sub.name.startswith("."):
+                continue
+            slug = sub.name
+            meta_path = sub / "meta.json"
+            ref_photos = sorted(
+                p for p in sub.iterdir()
+                if p.is_file()
+                and "trophy_reference" in p.stem.lower()
+                and p.suffix.lower() in TROPHY_PHOTO_EXTS
+            )
+            if not meta_path.exists():
+                if ref_photos:
+                    print(
+                        f"Cataloged local trophy reference in honours/{slug}/ "
+                        f"({', '.join(p.name for p in ref_photos)}); add meta.json to publish entry."
+                    )
+                continue
+
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if ref_photos:
+                print(
+                    f"Syncing honours/{slug}/ (cataloged local trophy reference: "
+                    f"{', '.join(p.name for p in ref_photos)}; rendering stylised 3D motif)."
+                )
+            else:
+                print(f"Syncing honours/{slug}/...")
+
+            entry_id = str(meta.get("id") or slug_to_id(slug)).strip()
+            entry_slug = str(meta.get("slug") or slug).strip()
+            motif = str(meta.get("motif") or "chalice-prism").strip()
+            if motif not in HONOUR_MOTIFS:
+                motif = "chalice-prism"
+
+            norm_year = normalize_year_only(meta.get("year") or meta.get("date"), "2026")
+            norm_date = normalize_year_only(meta.get("date") or norm_year, norm_year)
+            article_slug = str(meta.get("articleSlug") or meta.get("workSlug") or "").strip()
+            article_data_url = str(meta.get("articleDataUrl") or "").strip()
+            if article_slug and not article_data_url:
+                candidate_data = DATA_WORKS_DIR / f"{article_slug}.json"
+                if candidate_data.exists():
+                    article_data_url = f"./data/works/{article_slug}.json"
+            has_full = bool(meta.get("hasFullArticle")) and bool(article_data_url or article_slug)
+
+            matched_existing = None
+            for existing in existing_honours:
+                if (existing.get("slug") == entry_slug) or (existing.get("id") == entry_id):
+                    matched_existing = existing
+                    break
+
+            target = dict(matched_existing) if matched_existing is not None else {}
+            target["id"] = entry_id
+            target["slug"] = entry_slug
+            target["title"] = str(meta.get("title") or target.get("title") or entry_slug).strip()
+            if meta.get("shortTitle") or target.get("shortTitle"):
+                target["shortTitle"] = str(meta.get("shortTitle") or target.get("shortTitle")).strip()
+            target["category"] = str(meta.get("category") or target.get("category") or "Honours & Recognition").strip()
+            target["sublabel"] = str(meta.get("sublabel") or target.get("sublabel") or "").strip()
+            if meta.get("placardLabel") or target.get("placardLabel"):
+                target["placardLabel"] = str(meta.get("placardLabel") or target.get("placardLabel")).strip()
+            target["status"] = str(meta.get("status") or target.get("status") or "").strip()
+            target["year"] = norm_year
+            target["date"] = norm_date
+            if meta.get("sortDate"):
+                target["sortDate"] = str(meta["sortDate"]).strip()
+            target["venue"] = str(meta.get("venue") or target.get("venue") or "").strip()
+            target["motif"] = motif
+            target["featured"] = bool(meta.get("featured", target.get("featured", False)))
+            target["hasFullArticle"] = has_full
+            target["previewOnly"] = not has_full
+            target["abstractLabel"] = str(meta.get("abstractLabel") or target.get("abstractLabel") or "RECOGNITION").strip()
+            target["summary"] = str(meta.get("summary") or target.get("summary") or "").strip()
+            if meta.get("abstractPlain") or target.get("abstractPlain"):
+                target["abstractPlain"] = str(meta.get("abstractPlain") or target.get("abstractPlain")).strip()
+            target["abstract"] = str(meta.get("abstract") or target.get("abstract") or target["summary"]).strip()
+            if meta.get("highlightsLabel") or target.get("highlightsLabel"):
+                target["highlightsLabel"] = str(meta.get("highlightsLabel") or target.get("highlightsLabel")).strip()
+            if isinstance(meta.get("highlights"), list):
+                target["highlights"] = [str(h).strip() for h in meta["highlights"] if str(h).strip()]
+            elif "highlights" not in target:
+                target["highlights"] = []
+            if isinstance(meta.get("tags"), list):
+                target["tags"] = [str(t).strip() for t in meta["tags"] if str(t).strip()]
+            elif "tags" not in target:
+                target["tags"] = []
+            if isinstance(meta.get("authors"), list):
+                target["authors"] = [str(a).strip() for a in meta["authors"] if str(a).strip()]
+            elif "authors" not in target:
+                target["authors"] = ["Aaditya Deshmukh"]
+            if meta.get("externalUrl"):
+                target["externalUrl"] = str(meta["externalUrl"]).strip()
+            if meta.get("ctaLabel"):
+                target["ctaLabel"] = str(meta["ctaLabel"]).strip()
+            ext_links = _normalize_external_links(meta.get("externalLinks"))
+            if ext_links:
+                target["externalLinks"] = ext_links
+                if meta.get("externalLinksLabel"):
+                    target["externalLinksLabel"] = str(meta["externalLinksLabel"]).strip()
+            target["articleDataUrl"] = article_data_url
+            if article_slug:
+                target["articleSlug"] = article_slug
+            else:
+                target.pop("articleSlug", None)
+            if meta.get("readingTime"):
+                target["readingTime"] = str(meta["readingTime"]).strip()
+            else:
+                target.pop("readingTime", None)
+            target["documentUrl"] = ""
+            target["body"] = []
+            target["links"] = []
+
+            synced_honours.append(target)
+            synced_count += 1
+
+    honours_list = synced_honours if synced_count > 0 else existing_honours
+
+    for entry in honours_list:
+        norm_year = normalize_year_only(entry.get("year") or entry.get("date"), "2026")
+        entry["year"] = norm_year
+        entry["date"] = normalize_year_only(entry.get("date") or norm_year, norm_year)
+        entry["documentUrl"] = ""
+
+    honours_list.sort(key=extract_chrono_score, reverse=True)
+    content_data["honours"] = honours_list
+    return synced_count
+
+
 def sync_all_works() -> None:
     if not WORKS_DIR.exists():
         print("No works/ directory found; nothing to sync.")
@@ -4988,8 +5131,9 @@ def sync_all_works() -> None:
 
     works_list.sort(key=extract_chrono_score, reverse=True)
     content_data["works"] = works_list
+    honours_synced = sync_all_honours(content_data)
     CONTENT_JSON_PATH.write_text(json.dumps(content_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Updated content.json cleanly ({synced_count} work(s) synced).")
+    print(f"Updated content.json cleanly ({synced_count} work(s) synced, {honours_synced} honour folder(s) synced).")
 
 
 if __name__ == "__main__":
