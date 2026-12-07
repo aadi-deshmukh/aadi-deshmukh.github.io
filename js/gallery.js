@@ -227,7 +227,7 @@
     const UPPER_ARCH_LOCAL_Y = 2.48;
     const SHELF_WALL_OFFSET = 0.62;
     const SCULPTURE_REST_Y = 0.44;
-    const MOTIF_KEYS = ['aero-pde', 'quantum-bifurcation', 'qec-lattice', 'trapped-ions', 'entangled-photons'];
+    const MOTIF_KEYS = ['aero-pde', 'quantum-bifurcation', 'qec-lattice', 'trapped-ions', 'entangled-photons', 'dbr-cavity', 'spacetime-quanta'];
 
     const workEntries = [];
     const workSlots = [];
@@ -1940,6 +1940,52 @@
       const entPhaseArcA = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(entArcPtsA, true), 52, 0.026, 12, true));
       const entPhaseArcB = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(entArcPtsB, true), 52, 0.024, 12, true));
 
+      // Motif F: DBR Microcavity & Quantum Dot Resonator — Alternating Optical Bragg Plates, Pearl QD Core & Gold Brackets
+      const dbrMirrorHex = track(new THREE.CylinderGeometry(0.24, 0.24, 0.030, 6)).toNonIndexed();
+      dbrMirrorHex.computeVertexNormals();
+      track(dbrMirrorHex);
+      const dbrSpacerBead = track(new THREE.SphereGeometry(0.036, 16, 12));
+      const dbrQuantumDot = track(new THREE.SphereGeometry(0.088, 28, 22));
+      const dbrCavityShell = track(new THREE.SphereGeometry(0.132, 28, 22));
+      const dbrBracketArc = track(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.255, -0.275, 0),
+          new THREE.Vector3(0.305, 0.0, 0),
+          new THREE.Vector3(0.255, 0.275, 0),
+        ]),
+        28,
+        0.025,
+        12,
+        false
+      ));
+      const dbrCrownCollar = track(new THREE.TorusGeometry(0.18, 0.022, 16, 42));
+      dbrCrownCollar.rotateX(Math.PI * 0.5);
+      const dbrBase = track(new THREE.CylinderGeometry(0.14, 0.185, 0.052, 24));
+
+      // Motif G: Spacetime Funnel & Quantum Core — Hyperbolic Optical Crystal Funnel, Pearl Saddle Core & Gold Geodesic Ring
+      const stOuterPts = [];
+      const stInnerPts = [];
+      for (let i = 0; i <= 24; i += 1) {
+        const u = i / 24;
+        const t = 2 * u - 1;
+        stOuterPts.push(new THREE.Vector2(0.095 + 0.165 * t * t, (u - 0.5) * 0.62));
+      }
+      for (let i = 0; i <= 20; i += 1) {
+        const u = i / 20;
+        const t = 2 * u - 1;
+        stInnerPts.push(new THREE.Vector2(0.068 + 0.125 * t * t, (u - 0.5) * 0.54));
+      }
+      const stFunnelOuter = track(new THREE.LatheGeometry(stOuterPts, 40));
+      const stFunnelInner = track(new THREE.LatheGeometry(stInnerPts, 36));
+      const stPearlCore = track(new THREE.SphereGeometry(0.082, 28, 22));
+      const stQuantumNode = track(new THREE.OctahedronGeometry(0.044, 0)).toNonIndexed();
+      stQuantumNode.computeVertexNormals();
+      track(stQuantumNode);
+      const stRimCollar = track(new THREE.TorusGeometry(0.255, 0.022, 16, 48));
+      stRimCollar.rotateX(Math.PI * 0.5);
+      const stGeodesicBand = track(new THREE.TorusGeometry(0.285, 0.024, 16, 56));
+      const stBase = track(new THREE.CylinderGeometry(0.14, 0.185, 0.052, 24));
+
       motifGeoCache = {
         prismOuter,
         prismInner,
@@ -1971,6 +2017,20 @@
         entCollar,
         entPhaseArcA,
         entPhaseArcB,
+        dbrMirrorHex,
+        dbrSpacerBead,
+        dbrQuantumDot,
+        dbrCavityShell,
+        dbrBracketArc,
+        dbrCrownCollar,
+        dbrBase,
+        stFunnelOuter,
+        stFunnelInner,
+        stPearlCore,
+        stQuantumNode,
+        stRimCollar,
+        stGeodesicBand,
+        stBase,
       };
       return motifGeoCache;
     }
@@ -2081,6 +2141,76 @@
 
         const base = new THREE.Mesh(cache.entCollar, mats.brushedChampagneGold);
         base.position.y = -0.36;
+        root.add(base);
+      } else if (motif === 'dbr-cavity') {
+        // Motif F: DBR Microcavity & Quantum Dot Resonator — Alternating Optical Bragg Stacks, Pearl QD Core & Gold Brackets
+        [
+          { y: -0.25, mat: mats.opticalSapphireCrystal, rotY: 0.0 },
+          { y: -0.20, mat: mats.opticalClearCrystal, rotY: 0.22 },
+          { y: -0.15, mat: mats.opticalSapphireCrystal, rotY: 0.0 },
+          { y: 0.15, mat: mats.opticalSapphireCrystal, rotY: 0.0 },
+          { y: 0.20, mat: mats.opticalClearCrystal, rotY: 0.22 },
+          { y: 0.25, mat: mats.opticalSapphireCrystal, rotY: 0.0 },
+        ].forEach((layer) => {
+          const plate = new THREE.Mesh(cache.dbrMirrorHex, layer.mat);
+          plate.position.y = layer.y;
+          plate.rotation.y = layer.rotY;
+          root.add(plate);
+        });
+
+        root.add(new THREE.Mesh(cache.dbrQuantumDot, mats.iridescentPearlCore));
+        root.add(new THREE.Mesh(cache.dbrCavityShell, mats.opticalClearCrystal));
+
+        for (let i = 0; i < 3; i += 1) {
+          const theta = (i / 3) * Math.PI * 2 + Math.PI / 6;
+          const spacer = new THREE.Mesh(
+            cache.dbrSpacerBead,
+            i % 2 === 0 ? mats.opticalFrostedSatin : mats.brushedChampagneGold
+          );
+          spacer.position.set(Math.cos(theta) * 0.185, 0.0, Math.sin(theta) * 0.185);
+          root.add(spacer);
+        }
+
+        const bracketR = new THREE.Mesh(cache.dbrBracketArc, mats.brushedChampagneGold);
+        root.add(bracketR);
+
+        const bracketL = new THREE.Mesh(cache.dbrBracketArc, mats.brushedChampagneGold);
+        bracketL.rotation.y = Math.PI;
+        root.add(bracketL);
+
+        const crown = new THREE.Mesh(cache.dbrCrownCollar, mats.brushedChampagneGold);
+        crown.position.y = 0.315;
+        root.add(crown);
+
+        const base = new THREE.Mesh(cache.dbrBase, mats.brushedChampagneGold);
+        base.position.y = -0.355;
+        root.add(base);
+      } else if (motif === 'spacetime-quanta') {
+        // Motif G: Hyperbolic Spacetime Funnel & Quantum Core
+        root.add(new THREE.Mesh(cache.stFunnelOuter, mats.opticalClearCrystal));
+        root.add(new THREE.Mesh(cache.stFunnelInner, mats.opticalSapphireCrystal));
+        root.add(new THREE.Mesh(cache.stPearlCore, mats.iridescentPearlCore));
+
+        [[-0.14, 0.17, 0.07], [0.14, -0.17, -0.07]].forEach((p) => {
+          const node = new THREE.Mesh(cache.stQuantumNode, mats.opticalSapphireCrystal);
+          node.position.set(p[0], p[1], p[2]);
+          root.add(node);
+        });
+
+        const topRim = new THREE.Mesh(cache.stRimCollar, mats.brushedChampagneGold);
+        topRim.position.y = 0.305;
+        root.add(topRim);
+
+        const botRim = new THREE.Mesh(cache.stRimCollar, mats.brushedChampagneGold);
+        botRim.position.y = -0.305;
+        root.add(botRim);
+
+        const geodesic = new THREE.Mesh(cache.stGeodesicBand, mats.brushedChampagneGold);
+        geodesic.rotation.set(0.58, 0.25, 0.32);
+        root.add(geodesic);
+
+        const base = new THREE.Mesh(cache.stBase, mats.brushedChampagneGold);
+        base.position.y = -0.355;
         root.add(base);
       } else {
         // Motif D: Optical Crystal Torus / Lens Assembly & Brushed-Gold Ribs

@@ -122,6 +122,7 @@
       "role": "Quantum Algorithms Scientist, Quantum Error Correction",
       "year": "2025",
       "date": "2025",
+      "sortDate": "2025-08",
       "venue": "Universal Quantum",
       "status": "",
       "featured": false,
@@ -154,6 +155,45 @@
       "documentUrl": "",
       "body": [],
       "links": []
+    },
+    {
+      "id": "tmms-quantum-dots-dbr",
+      "slug": "tmms_quantum_dots_DBR",
+      "format": "article",
+      "title": "Transfer Matrix Simulations and Spectral Response of Quantum Dots in DBR Cavities",
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "category": "Photonics & Nanophotonics",
+      "sublabel": "DBR Microcavities",
+      "date": "2025",
+      "year": "2025",
+      "venue": "Department of Physics, University of Oxford",
+      "supervisors": "Supervisors: Professor Tristan Farrow & Dr Sunny Tiwari",
+      "credits": "",
+      "award": "",
+      "abstractLabel": "ABSTRACT",
+      "readingTime": "22 min read",
+      "status": "",
+      "motif": "dbr-cavity",
+      "summary": "Transfer matrix simulations and micro-PL spectroscopy of CsPbBr₃ perovskite quantum dots and chlorophyll emitters in 3 μm TiO₂/SiO₂ DBR cavities, narrowing emission FWHM from 18.5 ± 0.5 nm (Q = 28 ± 1) to 8.0 ± 1.5 nm (Q = 80 ± 20) with a TMM-fitted cavity length of 3.2 ± 0.3 μm.",
+      "tags": [
+        "DBR Microcavities",
+        "Transfer Matrix Method",
+        "Perovskite Quantum Dots",
+        "Photoluminescence",
+        "Nanophotonics"
+      ],
+      "abstract": "This work investigates the spectral response of emitters embedded in microsphere-spaced distributed Bragg reflector (DBR) cavities. DBR cavities are of particular interest for their ability to enhance light-matter interactions, enabling applications in low-threshold lasers, narrowband emitters, and efficient photonic devices. A transfer matrix method (TMM) was used to simulate transmission spectra of the DBR mirror and cavity setup, allowing properties such as cavity length and reflectivity to be determined. Experimentally, CsPbBr₃ perovskite quantum dot emitters shift from a broad, Lorentzian, free-space emission (FWHM = 18.5 ± 0.5 nm, Q-factor = 28 ± 1) to discrete resonant peaks in the cavity (average FWHM = 8.0 ± 1.5 nm, Q-factor = 80 ± 20). Cavity lengths were extracted using a transfer matrix method best-fit approach, yielding 3.2 ± 0.3 μm, consistent with the 3 μm diameter microspheres. Comparison with chlorophyll spectra reveals the dependence of intrinsic emitter absorption spectra on cavity mode structure. These results contribute towards the applications of DBR cavities in photonic devices such as lasing and efficient LEDs.",
+      "hasFullArticle": true,
+      "previewOnly": false,
+      "articleDataUrl": "./data/works/tmms_quantum_dots_DBR.json",
+      "documentUrl": "",
+      "body": [],
+      "links": [],
+      "sortDate": "2025-03",
+      "placardLabel": "Photonics · DBR Microcavities",
+      "featured": false
     },
     {
       "id": "quantum-entanglement",
@@ -238,6 +278,46 @@
       "documentUrl": "",
       "body": [],
       "links": []
+    },
+    {
+      "id": "epq",
+      "slug": "epq",
+      "format": "article",
+      "title": "Are the Theories of Relativity Compatible with the Theory of Quantum Mechanics?",
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "category": "Theoretical Physics",
+      "sublabel": "Relativity & Quantum Foundations",
+      "date": "2022",
+      "year": "2022",
+      "venue": "",
+      "supervisors": "",
+      "credits": "",
+      "award": "",
+      "abstractLabel": "ABSTRACT",
+      "readingTime": "49 min read",
+      "status": "",
+      "motif": "spacetime-quanta",
+      "summary": "Comparative foundations study of Special & General Relativity against Quantum Mechanics—examining Lorentz invariance (γ = 1/√(1 − v²/c²)), EPR non-locality and Bell's inequality, wave–particle duality, curved spacetime versus discrete time, and unification via QFT and string theory.",
+      "tags": [
+        "General Relativity",
+        "Quantum Mechanics",
+        "Bell's Inequality",
+        "Spacetime",
+        "Quantum Field Theory",
+        "String Theory"
+      ],
+      "abstract": "Einstein’s 1905 annus mirabilis papers established the foundations of Special Relativity and reshaped physics at astronomical scales, later extended by General Relativity into a four-dimensional geometric theory of curved spacetime and gravitation. In parallel, Quantum Mechanics emerged through Planck, Bohr, Schrödinger, Born, and Heisenberg to govern matter and energy at atomic and subatomic scales via quantisation, probability amplitudes, and non-local entanglement. While the two frameworks originated in disparate regimes—high relative velocities governed by the Lorentz factor γ = 1 / √(1 − v²/c²) versus discrete subatomic quanta—extrapolating both to describe the whole Universe exposes deep foundational tensions across locality, determinism, wave–particle duality, the nature of time, and gravity. This work examines these competing postulates alongside pivotal experimental tests—including Michelson–Morley, Ives–Stilwell, Davisson–Germer, and Aspect’s Bell-inequality experiments—and evaluates leading unification frameworks including Quantum Field Theory, Loop Quantum Gravity, and String Theory.",
+      "hasFullArticle": true,
+      "previewOnly": false,
+      "articleDataUrl": "./data/works/epq.json",
+      "documentUrl": "",
+      "body": [],
+      "links": [],
+      "sortDate": "2022-01",
+      "placardLabel": "Theoretical Physics · Spacetime & Quanta",
+      "featured": false
     }
   ],
   "about": {

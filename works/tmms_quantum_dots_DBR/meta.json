@@ -1,0 +1,52 @@
+{
+  "title": "Transfer Matrix Simulations and Spectral Response of Quantum Dots in DBR Cavities",
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "supervisors": "Supervisors: Professor Tristan Farrow & Dr Sunny Tiwari",
+  "venue": "Department of Physics, University of Oxford",
+  "year": "2025",
+  "date": "2025",
+  "sortDate": "2025-03",
+  "category": "Photonics & Nanophotonics",
+  "sublabel": "DBR Microcavities",
+  "placardLabel": "Photonics · DBR Microcavities",
+  "motif": "dbr-cavity",
+  "featured": false,
+  "status": "",
+  "hasFullArticle": true,
+  "previewOnly": false,
+  "abstractLabel": "ABSTRACT",
+  "summary": "Transfer matrix simulations and micro-PL spectroscopy of CsPbBr₃ perovskite quantum dots and chlorophyll emitters in 3 μm TiO₂/SiO₂ DBR cavities, narrowing emission FWHM from 18.5 ± 0.5 nm (Q = 28 ± 1) to 8.0 ± 1.5 nm (Q = 80 ± 20) with a TMM-fitted cavity length of 3.2 ± 0.3 μm.",
+  "abstractPlain": "This work investigates the spectral response of emitters embedded in microsphere-spaced distributed Bragg reflector (DBR) cavities. DBR cavities are of particular interest for their ability to enhance light-matter interactions, enabling applications in low-threshold lasers, narrowband emitters, and efficient photonic devices. A transfer matrix method (TMM) was used to simulate transmission spectra of the DBR mirror and cavity setup, allowing properties such as cavity length and reflectivity to be determined. Experimentally, CsPbBr₃ perovskite quantum dot emitters shift from a broad, Lorentzian, free-space emission (FWHM = 18.5 ± 0.5 nm, Q-factor = 28 ± 1) to discrete resonant peaks in the cavity (average FWHM = 8.0 ± 1.5 nm, Q-factor = 80 ± 20). Cavity lengths were extracted using a transfer matrix method best-fit approach, yielding 3.2 ± 0.3 μm, consistent with the 3 μm diameter microspheres. Comparison with chlorophyll spectra reveals the dependence of intrinsic emitter absorption spectra on cavity mode structure. These results contribute towards the applications of DBR cavities in photonic devices such as lasing and efficient LEDs.",
+  "abstract": "This work investigates the spectral response of emitters embedded in microsphere-spaced distributed Bragg reflector (DBR) cavities. DBR cavities are of particular interest for their ability to enhance light-matter interactions, enabling applications in low-threshold lasers, narrowband emitters, and efficient photonic devices. A transfer matrix method (TMM) was used to simulate transmission spectra of the DBR mirror and cavity setup, allowing properties such as cavity length and reflectivity to be determined. Experimentally, $\\mathrm{CsPbBr}_3$ perovskite quantum dot emitters shift from a broad, Lorentzian, free-space emission ($\\mathrm{FWHM} = 18.5 \\pm 0.5\\ \\mathrm{nm}$, $Q\\text{-factor} = 28 \\pm 1$) to discrete resonant peaks in the cavity (average $\\mathrm{FWHM} = 8.0 \\pm 1.5\\ \\mathrm{nm}$, $Q\\text{-factor} = 80 \\pm 20$). Cavity lengths were extracted using a transfer matrix method best-fit approach, yielding $3.2 \\pm 0.3\\ \\mu\\mathrm{m}$, consistent with the $3\\ \\mu\\mathrm{m}$ diameter microspheres. Comparison with chlorophyll spectra reveals the dependence of intrinsic emitter absorption spectra on cavity mode structure. These results contribute towards the applications of DBR cavities in photonic devices such as lasing and efficient LEDs.",
+  "tags": [
+    "DBR Microcavities",
+    "Transfer Matrix Method",
+    "Perovskite Quantum Dots",
+    "Photoluminescence",
+    "Nanophotonics"
+  ],
+  "metrics": [
+    {
+      "label": "Cavity Quality Factor",
+      "value": "Q = 80 ± 20",
+      "detail": "Up from 28 ± 1 in free space"
+    },
+    {
+      "label": "Linewidth Narrowing",
+      "value": "8.0 ± 1.5 nm",
+      "detail": "Narrowed from 18.5 ± 0.5 nm FWHM"
+    },
+    {
+      "label": "TMM-Fitted Cavity",
+      "value": "L = 3.2 ± 0.3 μm",
+      "detail": "Matches 3 μm microsphere spacers"
+    },
+    {
+      "label": "Mirror Architecture",
+      "value": "8-Pair TiO₂/SiO₂",
+      "detail": "Thorlabs FD1B quarter-wave stack"
+    }
+  ]
+}

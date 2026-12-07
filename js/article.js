@@ -66,6 +66,74 @@
   let isReturning = false;
   let isNavigatingAwayFromPreview = false;
 
+  function isLightboxOpen() {
+    return Boolean(els.lightbox && !els.lightbox.hidden);
+  }
+
+  function isMobileTocOpen() {
+    return Boolean(els.tocAside && els.tocAside.classList.contains('is-mobile-open'));
+  }
+
+  const articleNav = {
+    pendingProgrammaticPops: 0,
+    deferredQueue: [],
+    safetyTimer: null,
+
+    clearSafetyTimer() {
+      if (this.safetyTimer !== null) {
+        clearTimeout(this.safetyTimer);
+        this.safetyTimer = null;
+      }
+    },
+
+    flushDeferredQueue() {
+      while (this.pendingProgrammaticPops === 0 && this.deferredQueue.length > 0) {
+        const nextFn = this.deferredQueue.shift();
+        if (typeof nextFn === 'function') nextFn();
+      }
+    },
+
+    scheduleOrRun(fn) {
+      if (this.pendingProgrammaticPops > 0) {
+        this.deferredQueue.push(fn);
+      } else {
+        fn();
+      }
+    },
+
+    pushOverlay(kind) {
+      this.scheduleOrRun(() => {
+        const cur = history.state;
+        if (cur && cur.articleOverlay === kind) return;
+        history.pushState({ articleOverlay: kind }, '', window.location.href);
+      });
+    },
+
+    popOverlay(kind) {
+      this.scheduleOrRun(() => {
+        const cur = history.state;
+        if (!cur || cur.articleOverlay !== kind) return;
+        this.pendingProgrammaticPops += 1;
+        this.clearSafetyTimer();
+        this.safetyTimer = setTimeout(() => {
+          this.safetyTimer = null;
+          if (this.pendingProgrammaticPops > 0) {
+            this.pendingProgrammaticPops = 0;
+            history.replaceState(null, '', window.location.href);
+            this.flushDeferredQueue();
+          }
+        }, 250);
+        history.back();
+      });
+    },
+
+    resetTransient() {
+      this.clearSafetyTimer();
+      this.pendingProgrammaticPops = 0;
+      this.deferredQueue.length = 0;
+    },
+  };
+
   function readArticleScrollMemory() {
     try {
       const raw = sessionStorage.getItem(SCROLL_STATE_KEY);
@@ -206,18 +274,38 @@
 
     els.lightbox.hidden = false;
     document.body.classList.add('is-lightbox-open');
+    articleNav.pushOverlay('lightbox');
     if (els.lightboxClose) els.lightboxClose.focus({ preventScroll: true });
   }
 
-  function closeLightbox() {
-    if (!els.lightbox || els.lightbox.hidden) return;
+  function closeLightbox({ fromPopstate = false } = {}) {
+    if (!isLightboxOpen()) return;
     els.lightbox.hidden = true;
     document.body.classList.remove('is-lightbox-open');
     if (els.lightboxImg) els.lightboxImg.src = '';
+    if (!fromPopstate) {
+      articleNav.popOverlay('lightbox');
+    }
     if (lastLightboxTrigger && typeof lastLightboxTrigger.focus === 'function') {
       lastLightboxTrigger.focus({ preventScroll: true });
     }
     lastLightboxTrigger = null;
+  }
+
+  function openMobileToc() {
+    if (!els.tocAside) return;
+    els.tocAside.classList.add('is-mobile-open');
+    if (els.tocToggle) els.tocToggle.setAttribute('aria-expanded', 'true');
+    articleNav.pushOverlay('toc');
+  }
+
+  function closeMobileToc({ fromPopstate = false, skipHistorySync = false } = {}) {
+    if (!isMobileTocOpen()) return;
+    els.tocAside.classList.remove('is-mobile-open');
+    if (els.tocToggle) els.tocToggle.setAttribute('aria-expanded', 'false');
+    if (!fromPopstate && !skipHistorySync) {
+      articleNav.popOverlay('toc');
+    }
   }
 
   function renderEquationBlock(block) {
@@ -520,10 +608,17 @@
       a.textContent = item.number && !String(item.number).startsWith('Appendix')
         ? `${item.number} ${item.title}`
         : item.title;
-      a.addEventListener('click', () => {
-        if (els.tocAside && els.tocAside.classList.contains('is-mobile-open')) {
-          els.tocAside.classList.remove('is-mobile-open');
-          if (els.tocToggle) els.tocToggle.setAttribute('aria-expanded', 'false');
+      a.addEventListener('click', (e) => {
+        if (isMobileTocOpen()) {
+          e.preventDefault();
+          closeMobileToc({ skipHistorySync: true });
+          if (history.state && history.state.articleOverlay === 'toc') {
+            history.replaceState(null, '', `#${item.id}`);
+          } else {
+            history.replaceState(history.state, '', `#${item.id}`);
+          }
+          const target = document.getElementById(item.id);
+          if (target) target.scrollIntoView();
         }
       });
       linkMap.set(item.id, a);
@@ -835,12 +930,27 @@
 
     window.addEventListener('pageshow', (e) => {
       if (e && e.persisted) {
+        articleNav.resetTransient();
         isReturning = false;
         isNavigatingAwayFromPreview = false;
         document.documentElement.classList.remove('has-editorial-arrival');
         if (els.arrivalVeil) {
           els.arrivalVeil.classList.remove('is-covering', 'is-dissolving');
         }
+      }
+    });
+
+    window.addEventListener('popstate', () => {
+      if (articleNav.pendingProgrammaticPops > 0) {
+        articleNav.pendingProgrammaticPops = Math.max(0, articleNav.pendingProgrammaticPops - 1);
+        if (articleNav.pendingProgrammaticPops === 0) {
+          articleNav.clearSafetyTimer();
+          articleNav.flushDeferredQueue();
+        }
+        return;
+      }
+      if (isLightboxOpen() || isMobileTocOpen()) {
+        handleArticleEscape({ fromPopstate: true });
       }
     });
 
@@ -872,25 +982,39 @@
         } catch (_) {}
       });
     });
-    if (els.lightboxBackdrop) els.lightboxBackdrop.addEventListener('click', closeLightbox);
-    if (els.lightboxClose) els.lightboxClose.addEventListener('click', closeLightbox);
+    if (els.lightboxBackdrop) els.lightboxBackdrop.addEventListener('click', () => closeLightbox());
+    if (els.lightboxClose) els.lightboxClose.addEventListener('click', () => closeLightbox());
 
     if (els.tocToggle && els.tocAside) {
       els.tocToggle.addEventListener('click', () => {
-        const isOpen = els.tocAside.classList.toggle('is-mobile-open');
-        els.tocToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (isMobileTocOpen()) {
+          closeMobileToc();
+        } else {
+          openMobileToc();
+        }
       });
+    }
+
+    function handleArticleEscape({ fromPopstate = false } = {}) {
+      if (isLightboxOpen()) {
+        closeLightbox({ fromPopstate });
+        return true;
+      }
+      if (isMobileTocOpen()) {
+        closeMobileToc({ fromPopstate });
+        return true;
+      }
+      if (!fromPopstate) {
+        navigateBackToSanctuary();
+        return true;
+      }
+      return false;
     }
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (els.lightbox && !els.lightbox.hidden) {
-          e.preventDefault();
-          closeLightbox();
-        } else {
-          e.preventDefault();
-          navigateBackToSanctuary();
-        }
+        e.preventDefault();
+        handleArticleEscape({ fromPopstate: false });
       }
     });
 

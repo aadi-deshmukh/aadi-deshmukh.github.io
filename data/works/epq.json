@@ -1,0 +1,1001 @@
+{
+  "slug": "epq",
+  "title": "Are the Theories of Relativity Compatible with the Theory of Quantum Mechanics?",
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "date": "2022",
+  "year": "2022",
+  "venue": "",
+  "supervisors": "",
+  "category": "Theoretical Physics",
+  "sublabel": "Relativity & Quantum Foundations",
+  "abstractLabel": "ABSTRACT",
+  "readingTime": "49 min read",
+  "wordCount": 10336,
+  "tags": [
+    "General Relativity",
+    "Quantum Mechanics",
+    "Bell's Inequality",
+    "Spacetime",
+    "Quantum Field Theory",
+    "String Theory"
+  ],
+  "metrics": [
+    {
+      "label": "Relativistic Limit",
+      "value": "γ = 1 / √(1 − v²/c²)",
+      "detail": "Lorentz invariance & 4D curved spacetime"
+    },
+    {
+      "label": "Quantum Scale",
+      "value": "λ ≈ 10⁻¹⁰ m",
+      "detail": "Electron diffraction, Born rule & non-locality"
+    },
+    {
+      "label": "Core Tensions",
+      "value": "4 Axes",
+      "detail": "Locality, determinism, spacetime & gravity"
+    },
+    {
+      "label": "Unification",
+      "value": "QFT & 11D Strings",
+      "detail": "Dirac second quantisation & higher dimensions"
+    }
+  ],
+  "abstract": "Einstein’s 1905 annus mirabilis papers established the foundations of Special Relativity and reshaped physics at astronomical scales, later extended by General Relativity into a four-dimensional geometric theory of curved spacetime and gravitation. In parallel, Quantum Mechanics emerged through Planck, Bohr, Schrödinger, Born, and Heisenberg to govern matter and energy at atomic and subatomic scales via quantisation, probability amplitudes, and non-local entanglement. While the two frameworks originated in disparate regimes—high relative velocities governed by the Lorentz factor $\\gamma = 1 / \\sqrt{1 - v^2 / c^2}$ versus discrete subatomic quanta—extrapolating both to describe the whole Universe exposes deep foundational tensions across locality, determinism, wave–particle duality, the nature of time, and gravity. This work examines these competing postulates alongside pivotal experimental tests—including Michelson–Morley, Ives–Stilwell, Davisson–Germer, and Aspect’s Bell-inequality experiments—and evaluates leading unification frameworks including Quantum Field Theory, Loop Quantum Gravity, and String Theory.",
+  "referencesSectionNumber": "8",
+  "toc": [
+    {
+      "id": "section-abstract",
+      "number": "",
+      "title": "Abstract",
+      "level": 2
+    },
+    {
+      "id": "sec-1-introduction",
+      "number": "1",
+      "title": "Introduction",
+      "level": 2
+    },
+    {
+      "id": "sec-1-1-the-big-picture",
+      "number": "1.1",
+      "title": "The Big Picture",
+      "level": 3
+    },
+    {
+      "id": "sec-1-2-aims",
+      "number": "1.2",
+      "title": "Aims",
+      "level": 3
+    },
+    {
+      "id": "sec-1-3-scope",
+      "number": "1.3",
+      "title": "Scope",
+      "level": 3
+    },
+    {
+      "id": "sec-1-4-literature-source-review",
+      "number": "1.4",
+      "title": "Literature & Source Review",
+      "level": 3
+    },
+    {
+      "id": "sec-2-the-theories-themselves",
+      "number": "2",
+      "title": "The Theories Themselves",
+      "level": 2
+    },
+    {
+      "id": "sec-2-1-the-theories-of-relativity",
+      "number": "2.1",
+      "title": "The Theories of Relativity",
+      "level": 3
+    },
+    {
+      "id": "sec-2-2-the-theory-of-quantum-mechanics",
+      "number": "2.2",
+      "title": "The Theory of Quantum Mechanics",
+      "level": 3
+    },
+    {
+      "id": "sec-2-3-contextualising-in-scales",
+      "number": "2.3",
+      "title": "Contextualising in Scales",
+      "level": 3
+    },
+    {
+      "id": "sec-3-nature-of-behaviour-of-the-universe",
+      "number": "3",
+      "title": "Nature of Behaviour of the Universe",
+      "level": 2
+    },
+    {
+      "id": "sec-3-1-locality",
+      "number": "3.1",
+      "title": "Locality",
+      "level": 3
+    },
+    {
+      "id": "sec-3-2-probabilistic-vs-deterministic",
+      "number": "3.2",
+      "title": "Probabilistic vs. Deterministic",
+      "level": 3
+    },
+    {
+      "id": "sec-3-3-duality",
+      "number": "3.3",
+      "title": "Duality",
+      "level": 3
+    },
+    {
+      "id": "sec-4-dimensional-arguments",
+      "number": "4",
+      "title": "Dimensional Arguments",
+      "level": 2
+    },
+    {
+      "id": "sec-4-1-space-time-spacetime",
+      "number": "4.1",
+      "title": "Space, Time & Spacetime",
+      "level": 3
+    },
+    {
+      "id": "sec-4-2-gravity",
+      "number": "4.2",
+      "title": "Gravity",
+      "level": 3
+    },
+    {
+      "id": "sec-5-unification",
+      "number": "5",
+      "title": "Unification",
+      "level": 2
+    },
+    {
+      "id": "sec-5-1-quantum-field-theory",
+      "number": "5.1",
+      "title": "Quantum Field Theory",
+      "level": 3
+    },
+    {
+      "id": "sec-5-2-string-theory",
+      "number": "5.2",
+      "title": "String Theory",
+      "level": 3
+    },
+    {
+      "id": "sec-6-conclusion",
+      "number": "6",
+      "title": "Conclusion",
+      "level": 2
+    },
+    {
+      "id": "sec-6-1-the-future",
+      "number": "6.1",
+      "title": "The Future",
+      "level": 3
+    },
+    {
+      "id": "sec-6-2-the-theory-of-everything",
+      "number": "6.2",
+      "title": "The Theory of Everything",
+      "level": 3
+    },
+    {
+      "id": "sec-7-evaluation",
+      "number": "7",
+      "title": "Evaluation",
+      "level": 2
+    },
+    {
+      "id": "section-references",
+      "number": "8",
+      "title": "References",
+      "level": 2
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-1-introduction",
+      "number": "1",
+      "title": "Introduction",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "callout",
+          "label": "Epigraph · Max Planck",
+          "text": "“When you change the way you look at things, the things you look at change.” — Max Planck"
+        }
+      ]
+    },
+    {
+      "id": "sec-1-1-the-big-picture",
+      "number": "1.1",
+      "title": "The Big Picture",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The theories of relativity and the theory of quantum mechanics are both novel and creative theories that try to explain the Universe and its intricate nature in a simplified form. In perspective of all of the major scientific contributions to enhancing our grasp over things, both of these theories are quite recent and dramatic in their propositions, certain to create a significant change in the physics that they led to."
+        },
+        {
+          "type": "paragraph",
+          "text": "This question is one worth investigating as it hopes to provide a deeper insight into the true answer of nature, and therefore allow its applications to be used for the betterment of humanity. Physics over the years has followed one of two structural paths, evolving previously accepted ideas or a brandnew revelation. The first being associated with the theories of relativity and the latter with the theory of quantum mechanics. Once a theory is established, proven and accepted, its comprehension permits its application into the real world. Electricity, automotive technology, computers, music – the list for the consequences of progressions in understanding is endless, and hence a perception of the biggest question of them all will certainly lead to advancements that are profound for today’s mind."
+        }
+      ]
+    },
+    {
+      "id": "sec-1-2-aims",
+      "number": "1.2",
+      "title": "Aims",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "From the perspective of each theory independently, there is an emphasis on finding an extreme area of the world and then expanding its findings to fit a theoretical basis for everything. Whilst well established in their respective areas, the region of overlap among the two theories leads to interesting discussion points and completely unique implications. As such, I undertook this project in order to explore these theories in detail to consider the independent natures of both theories as well as the parities among them that may provide answers going forwards. Upon inspecting the balance of reputable fact, speculative hypothesising and subjective opinion, this dissertation lends itself to present my research on the most widely accepted ideas of today as well as those less common and that are useful to the future of physics as a step forward to provide new ways of looking at existing problems. The conclusion will extend to analyse where the future of answering the Universal question may lie owing to the progress of these two ground-breaking theories as well as evaluating the unified theories known today."
+        }
+      ]
+    },
+    {
+      "id": "sec-1-3-scope",
+      "number": "1.3",
+      "title": "Scope",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The nature of this question as well as the physics surrounding it is deeply interconnected such that it would be irrational to cover everything within the limitations of this project. As such, I decided to lay out beforehand the areas I intend to focus on intricately and mention those that are closely correlated but beyond my scope. This would allow the presentation of my findings to be specifically aimed at the core sections where they are most useful as opposed to covering a large number of topics in lesser depth. To name a few key examples, I made sure to steer clear of the principle of massenergy equivalence, Maxwell’s equations and the overarching notion of the standard model of particle physics. Among other things, these ideas are strongly linked to the debate of relativity and quantum yet would be unsuitable to incorporate due to the time constraints, length constraints, as well as necessary level of depth to be able to explore through the course of this project."
+        }
+      ]
+    },
+    {
+      "id": "sec-1-4-literature-source-review",
+      "number": "1.4",
+      "title": "Literature & Source Review",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The research behind the theories of relativity and quantum mechanics date back over a century and so it was crucial to distinguish between my sources early on in order to identify the differences between fact, speculation and opinion as well as primary, secondary and tertiary sources. Physics, and in particular things relating to the Universe, are often seen as incredibly complicated or difficult to explain. As a result of this, there are a number of explanations and interpretations of the same theory available among the form of numerous resources, yet I quickly found the primary source written by the one who envisioned the concept is the most reliable and informative."
+        },
+        {
+          "type": "paragraph",
+          "text": "Before beginning my research into such a vast field, I broke down the topic into 7 smaller subtopics and researched resources on each:"
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            {
+              "text": "The theories of relativity and its implications"
+            },
+            {
+              "text": "Experimental evidence to support relativity"
+            },
+            {
+              "text": "The theory of quantum mechanics and its implications"
+            },
+            {
+              "text": "Experimental evidence to support quantum"
+            },
+            {
+              "text": "Principles that should hold true under the conditions of both"
+            },
+            {
+              "text": "Notions that attempt to unify the two theories"
+            },
+            {
+              "text": "The consequences of a complete understanding into the nature of the Universe"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "The theories of relativity and quantum mechanics have been leading interests for some years and so I began my research through picking out information from books I have read in the past few years that would help in providing research into the answer to the Universe. I first of all referred to Feynman’s “Six not-so-easy pieces,” as this gave a thoroughly well explained secondary source of data, especially in the context of the theory of relativity and its implications. A large factor in the reason because of which this book was a great starting place is the predetermination of the differences between that which has already been proved and that which is speculative bias. For example, when explaining the Michelson-Morley experiment and the concepts of time dilation, Feynman ensures to separate the concept of quantum relativistic dynamics as an unproven theory that may provide a solution. Feynman’s book was especially useful over the course of the dissertation as it provided an overarching summary for a number of topics relevant to this project and thus, I engaged in auxiliary research in order to gain a well-rounded idea of the notions I intended on deliberating in more depth or wished to gain a secondary perspective upon."
+        },
+        {
+          "type": "paragraph",
+          "text": "Additionally, I decided it would be useful to refer back to a resource of self-led research as it provides not only a strictly factual source but my substantiated judgements to the topic of this dissertation. Over the duration of the numerous lockdowns, I completed a MOOC entitled: “The Einsteinian Revolution” from Harvard EDX. Through this course, I was introduced to new concepts such as the deterministic nature of matter and helped me place the significance of these works in the larger context of reality. I had documented a number of works and studies I completed as part of the MOOC that I could refer to over the course of this project but had to keep an awareness of the biases involved. Although the course was guided with a factual framework, many of the stages involved personal opinions or subjective interpretations, and as a result I was sure to cross reference any data from the EDX course. I accomplished this primarily through the course of articles and books."
+        },
+        {
+          "type": "paragraph",
+          "text": "Despite minimising the bias from the research that I undertook, one of the more difficult sources of bias was my subconscious own. Especially as this topic is one that I have contemplated myself in the past, there were several ideas with which my personal beliefs correlated more to, and this was one of the more difficult partialities to mitigate. With regards to this, I ensured to cite all of my sources in the bibliography to maintain full transparency as well as making it clear as to the line between factual evidence and substantiated judgement so that there are no discrepancies, and my own thoughts are still able to voice through."
+        },
+        {
+          "type": "paragraph",
+          "text": "Owing to the interpretative nature of many sources in this field of work, there were times I had to deal with completely conflicting research. This arose particularly when I was researching the experimental evidence for principles that theoretically hold true under both the theory of relativity and the theory of quantum mechanics. I found that the idea of string theory proposed by Veneziano relied on some principles that agreed with those in Einstein’s own papers, yet Rovelli’s ideas in his book ‘Reality is not what it seems,’ was stark in opposition. In order to settle this, I decided it would be best to look at other interpretations of the same evidence and this would allow me a clearer overall image of the truth. I realised after some thorough research that whilst both understandings are valid in their own respective manners, Rovelli’s ideas focussed on the ideas of quantum gravity and an alternative theory known as loop quantum theory. However, this lay closely with the other subtopics that I had decided were beyond the scope of this project and thus decided to resolve this contradiction by excluding Rovelli’s interpretations and predictions for the purposes of this dissertation. Furthermore, the opposition I found to Veneziano’s foundations for string theory meant I had to re-evaluate the integrity and extent to which it is accepted in the wider scheme of things today. This included cross-referencing as well as conversations with others in the field of physics academia and ultimately led to strengthening my conclusion for the future of answering such deep questions about the nature of reality."
+        },
+        {
+          "type": "paragraph",
+          "text": "Over the course of my research phase, I believe I have been successful in reaching the aims that had been initially set. I was able to find primary sources of research in most cases, allowing me to gain a full perspective into the ideas that the original physicists were experimenting with. Most interestingly, I was able to find excerpts from pages of handwritten theses that even showed the ‘rough workings’ of a number of physicists that allowed me to see the process of refinement that had gone into developing such theories. Additionally, the process of conducting research for a project of this nature improved my understanding of not only past and present scientific works but also the process involved behind them as I analysed sources that varied in their purpose. For example, many secondary sources of research emphasised partially on explaining a primary source in simplified terms but also proposed alternative viewpoints with which the same could be understood. Whilst it is true that there are no known solutions to answer the question in today’s day and age, I made sure to emphasise any differences between fact and speculation throughout the course of the project. Where parts of my research entailed merely assumptions, I cross-referenced these specific areas with other sources and acutely evaluated the validity of using the same. In future projects of a similar nature, I would hope to undertake greater levels of preliminary and auxiliary research throughout the course of the project but especially beforehand. There were times I found where I was looking for information to fit alongside existing evidence rather than being led by the data and therefore there is the possibility of introducing a heuristic bias when looking for less prominent ideas. This would allow subsequent projects to be more focussed from the very beginning and ensure I can maintain a much more straightforward and manageable task flow."
+        },
+        {
+          "type": "paragraph",
+          "text": "As someone aspiring to study physics and its applications in higher education, this study has also supported me in gaining a vast array of skills for the future. The process of an independent project involving research, time management, setting interim deadlines, planning, editing and continually evaluating, has bettered my abilities to accomplish various tasks throughout. This has also proven valuable for my confidence in the move to higher education, particularly through providing a strengthened capacity to recognise, discuss and comprehend new and unusual ideas of theoretical physics into the tangible world around us – something I hope to be a part of in the future. Having accomplished this project, I would be very curious and keen to see the ways in which the answer to explaining everything evolves and the ways in which new ideas are developed, especially as vast leaps of knowledge is being advanced at an ever-increasing rate."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-the-theories-themselves",
+      "number": "2",
+      "title": "The Theories Themselves",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "In order to understand the disparities and resemblances between the theories of relativity and quantum mechanics, a fundamental understanding of both is foremostly necessary. Physics aims to unravel the mysteries of the universe we live in, and these two theories are some of the most widely accepted in answering the same albeit in starkly different ways."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-1-the-theories-of-relativity",
+      "number": "2.1",
+      "title": "The Theories of Relativity",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The theory of relativity is often considered Einstein’s greatest accomplishment and aims to explain the behaviour of entities on an astronomical scale, far greater and more massive than the tangible human world we live in."
+        },
+        {
+          "type": "paragraph",
+          "text": "Einstein conducted a series of thought experiments in the years leading up to 1905; most famously sitting on a photon within a beam of light, that allowed him to publish the first paper of relativity. [1, 3] This endeavoured to link the concepts of mass, space, time and velocity using 2 main postulates:"
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            {
+              "text": "The laws of physics are invariant in all inertial frames of reference"
+            },
+            {
+              "text": "The speed of light in a vacuum remains constant for all observers"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Using these ideas, as well as the works of Lorentz, Poincare and Galileo, Einstein was able to conceive an understanding of the Universe such that space-time is in fact a singular quantity rather than two independent ones. [7] Therefore, the faster one moves through space, the slower one moves through time and vice versa. With today’s technology it is possible to control the rate at which we travel through space, and therefore the rate at which we travel through time is altered however there is no such known way to reverse the process as it should, according to Einstein’s theory of special relativity, still hold true."
+        },
+        {
+          "type": "paragraph",
+          "text": "However, the effects of these changes are so negligible that it is almost impossible to tell a difference in regular day-to-day life. This is because time and space are dilated by a function called Lorentz Transformations [6] with the following equation:"
+        },
+        {
+          "type": "equation",
+          "number": "1",
+          "label": "Equation (1) · Lorentz Factor",
+          "latex": "\\gamma = \\frac{1}{\\sqrt{1 - \\frac{v^2}{c^2}}}",
+          "caption": "Lorentz factor $\\gamma$ governing relativistic time dilation and length contraction for relative velocity $v$ and vacuum light speed $c$."
+        },
+        {
+          "type": "paragraph",
+          "text": "This can further be approximated binomially to result in a rough transformation:"
+        },
+        {
+          "type": "equation",
+          "number": "2",
+          "label": "Equation (2) · Low-Velocity Binomial Approximation",
+          "latex": "\\gamma \\approx 1 + \\frac{v^2}{2c^2}",
+          "caption": "First-order binomial expansion of the Lorentz factor for $v \\ll c$, showing why relativistic corrections remain negligible at everyday speeds."
+        },
+        {
+          "type": "paragraph",
+          "text": "As seen, the value of $2c^2$ will always be significantly greater than $v^2$ in regular life and hence the theory of relativity is seen to be applicable to the very massive scale; for example, with the effect of planets and stars’ gravitational fields on photons as well as electron beams travelling closer to the speed of light."
+        },
+        {
+          "type": "paragraph",
+          "text": "The second part of Einstein’s theories of relativity came a decade later in the form of general relativity that aspired to link the ideas of gravitation and special relativity together. Using thought experiments and generalised forms of differential geometry, [19] Einstein proposed a 4-dimensional curvature to the fabric of space-time from special relativity (that was initially assumed to be flat). Whilst it is impossible for humans to visualise a 4-dimensional entity, it can be visualise using 3 dimensions to understand how the fabric works."
+        },
+        {
+          "type": "figure",
+          "id": "fig-1",
+          "number": "1",
+          "label": "Figure 1",
+          "caption": "Visualisation of four-dimensional spacetime curvature and geometric throat topology bridging relativistic gravitation and quantum structure.",
+          "src": "./assets/works/epq/fig-1.png",
+          "width": 1422,
+          "height": 924,
+          "page": 1
+        },
+        {
+          "type": "paragraph",
+          "text": "Through these theories of relativity, Einstein had fit together the ideas of time/length dilation, [1] the absolute conservation of energy, as well as Newton’s laws of gravitation to form models that attempt to explain how the known Universe works, especially on a massive scale."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-2-the-theory-of-quantum-mechanics",
+      "number": "2.2",
+      "title": "The Theory of Quantum Mechanics",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The theory of quantum mechanics was developed by several scientists including Max Planck and Niels Bohr, although some may argue it was Einstein’s work on the photoelectric effect that allowed quantum theory to exist and aims to explain the properties of nature at the smallest of scales possible such that entities are no longer divisible. A quantum by definition is an analogous discrete amount of a physical quantity."
+        },
+        {
+          "type": "paragraph",
+          "text": "The theory of quantum mechanics encompasses three of the four fundamental forces in the known Universe and explains the behaviour of matter with energy on atomic/sub-atomic scales. [29] The theory began with attempting to explain the link between an entity’s motion and position, only to find an unattainable mutual exclusivity among the two. This led to the development of Heisenberg’s Uncertainty Principle as well as Schrödinger’s wave functions as the first major branch of quantum mechanics that could provide an explanation for the behaviour of small-scale matter with energy."
+        },
+        {
+          "type": "paragraph",
+          "text": "Another major principle of quantum mechanics was the notion of quantization. [30] This suggests that every physical quantity in the Universe must exist in levels known as quanta, whether it be energy, light, charge or any other such measurement. This idea was crucial as it laid the foundation for the non-continual nature of behaviour at quantum scales and was also used in several other theories, some proven and some speculative, to provide overarching answers to how matter around us behaves."
+        },
+        {
+          "type": "paragraph",
+          "text": "Unlike the theories of relativity, quantum physics is a category in and of itself such that it provides the framework for other theories to build upon it that are more specialised rather than proposing and proving a hypothesis alone. Ever since the idea of quantum physics was first conceptualised in the 1920s, there have been numerous other specialisations such as wave-particle duality, quantum entanglement and non-locality."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-3-contextualising-in-scales",
+      "number": "2.3",
+      "title": "Contextualising in Scales",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The theories of relativity and quantum mechanics are both formulated on vastly different bases despite aiming to reach the same conclusion, the explanation of our known Universe. A crucial point to distinguish from the beginning is the context of relative scaling and I will refer to this at several points over the course of this dissertation."
+        },
+        {
+          "type": "paragraph",
+          "text": "The theories of relativity emphasise on the interesting phenomena that occur when an entity’s relative velocity becomes significant enough to be comparable with the speed of light in a vacuum. At first glance this seems to matter only on an astronomical level as this is where its effects have been seen most starkly for centuries, however closer inspection reveals otherwise. As technology, research and our understanding of the Universe has evolved, more and more parallels have emerged to link the theories of relativity to other magnitudes. [16] For example, the nature of a planet orbiting a central star can be tied to the nature of an electron orbiting a nucleus, such that the physics used in their explanations are quite indifferent."
+        },
+        {
+          "type": "paragraph",
+          "text": "Similarly, the theory of quantum mechanics is often seen as limited to an atomic/sub-atomic magnitude as it focussed on the most minimal and indivisible nature of quanta [37] – the smallest possible packet of a quantity. However, the principles behind quantum mechanics are idealistically applicable to a massive scale too. This is most prominently seen when dealing with the concept of gravitation, among others, and this is a principle that has been known to humans in some form or another for several centuries. Yet, with the introduction of new ideas including the EPR paradox and entanglement to name a few, the theories of quantum mechanics are proving to be inevitable on all scales of magnitude, albeit to very different extents."
+        },
+        {
+          "type": "paragraph",
+          "text": "The last and most difficult scale on which these exciting principles can be envisaged is on the most fundamental scale of all; our own. As with the great scientists of the Middle Ages/renaissance period, discoveries were made by perceiving the world around us and by exploring the seemingly apparent. Conversely, the knowledge of today bypasses what seems to hold true, both on the smallest of magnitudes as well as the largest, and as we know them to be true, they must also hold valid on the scale around us even if it is negligible to the human senses. This is most easily seen with the concepts of time/length dilation, kinematics as well as the very recent quantum entangling of a tardigrade. Although these effects are so minimal in differences, they provide a new insight into the two theories and more importantly a perspective into the interplay among them too."
+        }
+      ]
+    },
+    {
+      "id": "sec-3-nature-of-behaviour-of-the-universe",
+      "number": "3",
+      "title": "Nature of Behaviour of the Universe",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "One of the key debates in the realm of relativity and quantum, is the discrepancy among the nature of the behaviours exhibited as a result of the theories of relativity and quantum mechanics. As Joseph Ford said:"
+        },
+        {
+          "type": "callout",
+          "label": "Quotation · Joseph Ford",
+          "text": "“God is playing dice with the Universe, but they’re loaded dice. And the main objective of physics now is to find out by what rules were they loaded.” [28]"
+        },
+        {
+          "type": "paragraph",
+          "text": "Although controversial, this is a clear example of the ways in which these theories are often difficult to fully comprehend, especially with regards to the natures of their behaviour across a multitude of facets."
+        }
+      ]
+    },
+    {
+      "id": "sec-3-1-locality",
+      "number": "3.1",
+      "title": "Locality",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The butterfly effect is a famous example of proving the interconnected disposition of events such that any one incident, even as minor as a butterfly’s wing flapping, can lead to a chain of events. [17] By the rules of locality, this would be explained such that the butterfly’s wing flap is affecting something locally in its immediate area of effect, that is then affecting something else in its surroundings and so on. The view of non-locality would instead suggest that if any two events are linked, there is not necessarily a chain of local events between them but the possibility for them to occur at a distance is just as probable. Yet, with the idea of non-locality proposed using the theory of quantum mechanics, the effects of non-local action may seemingly occur instantaneously."
+        },
+        {
+          "type": "paragraph",
+          "text": "This idea was first known of as the Copenhagen interpretation in Bohr’s interpretation of quantum particles. [4] Take a fair die and roll it under a box such that you cannot see the outcome. Human intuition would suggest that the number shown on the die is one of the numbers from 1 to 6 but impossible to tell which one exactly. Interestingly, the interpretation changes when looked at from a quantum perspective, in that moment of time the die is none of the numbers and simultaneously all of the numbers 1 through to 6 at once. It is only when the box is removed that the die has a value that exists due to the fact it is measured, and it is this simultaneity that conjured a dilemma known as the Einstein-Podolsky-Rosen paradox."
+        },
+        {
+          "type": "paragraph",
+          "text": "The Einstein-Podolsky-Rosen paradox [36] proves the principle of locality by disproving quantum theory’s perception of non-locality. Einstein argued that physics is logical, rational and quantifiable, and thus the Copenhagen interpretation must be incomplete or wrong. With his ideas of a relativistic world, an objective reality must always exist independent of its measurement. As he famously said, “Do you really believe the moon only exists when you look at it?” [9] EPR decided to investigate Bohr’s interpretation with entangled particles. Supposing two particles are entangled by their angular spin and kept an arbitrarily large distance apart from each other, they both have a spin that is simultaneously up and down until measured. Measuring the spin on the first particle has a 50% chance of being up or down, yet no matter which one it is, its measurement allows the spin of the other particle to be known with full certainty to have the opposite spin. Seeing as the spin of both particles was unknowable until measured, this leaves the only possible resolution that information must have passed from one to another faster than the speed of light. The theory of relativity definitively proves nothing can travel faster than the speed of light and thus there is a paradox in the Copenhagen interpretation’s principle of non-locality."
+        },
+        {
+          "type": "paragraph",
+          "text": "Furthermore, EPR suggested an alternative hypothesis to account for these differences known as ‘local hidden variables.’ This follows from the origins of entanglement such that when the 2 particles were formed and their spins entangled with one another, the decision and therefore spin of each would have been pre-determined and hidden within the particles themselves. Once measured, their spins are known and therefore must be opposite. This follows from the idea of locality as the information was transferred from one particle to another in a local environment and thus further backs up the principle of locality and disproves the quantum state argument."
+        },
+        {
+          "type": "paragraph",
+          "text": "Bell’s inequality allows the principles of locality to be investigated even further. [10] For almost 30 years there was no further reasoning as no one was able to find a solution to the locality discrepancy, either to prove the EPR paradox or to prove the Copenhagen interpretation. Bell’s inequality proposed a mathematical equation that can be used experimentally to prove which holds true using a simple Boolean arrangement."
+        },
+        {
+          "type": "paragraph",
+          "text": "Assuming EPR’s local hidden variables theory was correct, the angle between axes and their spin state will change linearly such that Bell’s inequality holds true. This is because out of any given set of events to hold true, the probabilities of each occurring are equal and must always satisfy the equation. By similar means, if we assume the quantum state theory to be true, then Bell’s inequality is violated as the spin function follows the graph of a sine squared function. [39] As such, both theories agree on probabilities so long as the spin dimensions are perpendicular, however at any other points Bell’s inequality is violated and as such, the principle of non-locality is not upheld."
+        },
+        {
+          "type": "paragraph",
+          "text": "Up until the 1980s, the violation of Bell’s inequality suggested that non-locality is infeasible, and the theory of quantum mechanics is inherently flawed/incomplete, but this outlook was questioned following Alain Aspect’s experiments in 1980-82. [13] Using superposed photos and two-channel polarizers, Aspect wanted to not only confirm the violation of Bell’s inequality but determine the details of just how it’s violated and if conclusions can be derived from the resulting calculations. The results found by Aspect proved the initial prediction of the shape of the curve and thus undermined the outlook of local hidden variables. Most interestingly, not only did these new results prove the disparity with Bell’s inequality but the disparity was precisely how Bohr’s interpretation of quantum mechanics predicted for it to occur. Unfortunately, this did not provide a concrete solution to the debate of locality or not, however it revived the debate with more evidence such that it is proven quantum mechanics relies on non-locality and the theories of relativity support locality – the matter for which is correct remains to be seen."
+        }
+      ]
+    },
+    {
+      "id": "sec-3-2-probabilistic-vs-deterministic",
+      "number": "3.2",
+      "title": "Probabilistic vs. Deterministic",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "When measuring, calculating and hypothesising formulae to do with such fundamental theories, another discrepancy arises with the nature in which an event is known (or known to be unknown) to occur."
+        },
+        {
+          "type": "paragraph",
+          "text": "Determinism is theory by which all events that have occurred, are occurring and will occur since the beginning of the Universe can only occur through one route. This is because all events are determined by previously existing causes and thus cannot happen in any other way. Following from Einstein’s ideas about the rationality of the laws of the Universe, [27] there was a clear idea within the theory of relativity that events and their behaviour are always deterministic such that they can be known precisely at a given point in space or time."
+        },
+        {
+          "type": "paragraph",
+          "text": "In 1966, Rietdijk published ‘A rigorous proof of determinism derived from the special theory of relativity,’ [8] and was a major step in understanding the behaviour of the Universe. Rietdijk reasoned both qualitatively and quantitatively that if an event occurs in the present for a given observer, then irrespective of the physical distances, it can be seen as occurring in the legal past of a distant observer leading to an extreme positivism. It follows that which cannot yet be observed, does not yet exist and this would be the only conclusive statement that can answer the predicament and therefore determinism must exist in the Universe."
+        },
+        {
+          "type": "paragraph",
+          "text": "This greatly supported the theories of relativity as they are widely accepted to be deterministic and if determinism can be proven within the Universe, then there is much greater backing to the theories of relativity being conclusive in the face of the theory of quantum mechanics. Einstein’s thought experiments during the development of the special theory of relativity allowed him to make a number of predictions, most notably with the future of space-time’s evolution. When taken in conjunction with the assumption of locality, the laws of physics would allow one to calculate the one and only possible outcome after a given event (in this case the Big Bang), such that it is not only possible to prove the existence of the Universe as we know it today but make deterministic predictions as to what will follow."
+        },
+        {
+          "type": "paragraph",
+          "text": "Contrastingly, the realm of quantum mechanics relies on a probabilistic nature with a hugely weighted factor of chance. This theory is hinged around the concept that the exact position and motion of an entity can never be known for sure, but merely probabilities can be calculated for its physical characteristics at any given point in time. The idea itself that an entity cannot be precisely described or established was an entirely new concept and led to some incredibly famous and novel equations to present themselves as a result of this. [14]"
+        },
+        {
+          "type": "paragraph",
+          "text": "One such key advancement came from Erwin Schrödinger, and his idea of probabilistic wave functions. Schrodinger’s equation provides a representation of matter with reference to all of the energies encompassing it [34] (one of the few areas where the origins of relativity and quantum mechanics both agreed on). The equation goes on to show the strong link between the linearity of functions on a small scale and the relationship between the amplitude and phase of a probabilistic wave. However, this concept was only fully contextualised much later through the works of Max Born. Schrodinger’s equation merely ascribed a mathematical equation to the behaviour of a quantum particle as a wave, [39] but it was Born who understood its relevance in the scheme of the probabilistic nature of quantum mechanics. He interpreted the wave function as a probability function such that the probability of a particle occurring at a given point in space-time is directly linked to the square of the optical amplitude of its wave function. [35] This was crucial to the physics of the time as it provided the first mathematically sound derivation/explanation of the probabilistic nature [17] to a particle’s characteristics, a somewhat unfamiliar approach to scientists and it also allowed for a tangible understanding of Heisenberg’s uncertainty principle."
+        },
+        {
+          "type": "paragraph",
+          "text": "Heisenberg’s uncertainty principle dictates that it is impossible to measure or precisely calculate the position and momentum of an entity simultaneously. This further supports the notion that any external influence into a physical state will alter its characteristics such that complementarity is introduced, and it is yet again impossible to know an exact measurement of the entity. Rather we are only able to predict a region within which its measurements may lie and thus provided evidence for the theories of quantum mechanics by means of non-locality and the probabilistic nature of matter."
+        }
+      ]
+    },
+    {
+      "id": "sec-3-3-duality",
+      "number": "3.3",
+      "title": "Duality",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "One of the biggest breakthroughs in understanding the known Universe came in the form of wave-particle duality and was in fact first imagined by Einstein himself in a way that would propose challenges to the theories of relativity, unknown to him at the time. Planck and Einstein both worked to show that light is a quantized quantity and consequently thus so is energy. There are several experiments that have been done over the years to prove this, where the most commonly used is the gold-leaf electroscope experiment. By shining an incident ray of electromagnetic radiation on the conductive surface of a gold-leaf electroscope, provided the energy of the incident ray is above the threshold required, a 1-to-1 ratio of photonic emission will occur. This proved to the world that the energy within electromagnetic radiation can only exist in integer multiples of a base value and thus light (among other electromagnetic rays) can be modelled as particles known as photons. [26] Up until here, light had been modelled as a wave and thus the idea of wave-particle duality was introduced."
+        },
+        {
+          "type": "paragraph",
+          "text": "A few years later, De Broglie took this new discovery and progressed it a step further. Building upon the framework of equations [39] set in place by Planck and Einstein, he theorised that if waves and particles have a coherent duality, then there must be a relationship between the apparent wavelength of what was commonly known as a particle and similarly an apparent particle to model of what was commonly known as a wave. De Broglie’s equation proved an inverse correlation between the mass of an entity and its equivalent wavelength such that it is negligible on a humanly scale (albeit still valid), but on an atomic scale much more apparent and interesting."
+        },
+        {
+          "type": "paragraph",
+          "text": "In 1801, Thomas Young had proven experimentally and theoretically the patterns created by the interference of two coherent wave sources passing through slits the approximate size of the wavelength. Over a century later, American physicists Davisson and Germer decided to test De Broglie’s newly found ‘equivalent wavelength’ theory with a well-established interference experiment. [25] The equivalent wavelength of an electron is approximately $10^{-10}\\ \\mathrm{m}$ and this is the approximate size of the spacing between atoms. In order to adapt Young’s experiment into this context, polycrystalline graphite (in the form of buckminsterfullerene $\\mathrm{C}_{60}$) was used, and electrons fired through the slits in between them to test several things at once. First of all, if diffraction occurred and secondly if any interference pattern was formed – the actual findings ended up opening a new quantum conundrum entirely! Initially, an interference pattern was formed on the detector screen just as was with Young’s double slit experiment with light, and so the idea that waves and particles have a duality held true. The next experiment they ran involved firing electrons only one at a time through the slits, and interestingly a double-slit interference pattern was still produced despite an individual electron having nothing else to interfere with. Such was the confusion that they decided to measure which slit an electron is passing through and how that may show the reason behind this phenomenon and yet the moment the electrons were being measured, the interference pattern disappeared, and two single slit lines were formed. The natural conclusion here was that the act of measuring the electron was disrupting the experiment in some way yet a few years later on this was bluntly disproved. A pair of German physicists conducted the exact same experiments as Davisson and Germer but having measured the physical characteristics of the electron as it is fired, they then deleted it before recording the observation and the interference pattern returned. This incredibly strange and unusual set of results paved the way for an explanation involving the probabilistic nature of wave functions to prove this apparent magic."
+        },
+        {
+          "type": "paragraph",
+          "text": "Using the probabilistic nature of quantum states, an explanation to the single electron interference pattern could first be theorised. As Schrodinger’s equation and Born’s interpretation began to hint at, the single electron was never actually in any one place but rather passing through neither slit as well as both slits simultaneously as a collapsing wave function. It wasn’t the act of measurement that relayed a difference in the results found but rather the noticing of the external measurement and tied closely with Heisenberg’s principle of uncertainty. Whilst this brings us one step closer to understanding the behaviour of electrons in this curious experiment, it is by no means an answer and several physicists have made their speculations clear the answer will lie in a contextualisation involving higher dimensional theories."
+        }
+      ]
+    },
+    {
+      "id": "sec-4-dimensional-arguments",
+      "number": "4",
+      "title": "Dimensional Arguments",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The number of dimensions in the known universe has always been an interesting matter of debate. As humans it is only possible to visualise up to three, length, height and depth along with the continuity dimension of time. [15] However, there are a number of experiments and theories encompassing both primary fact as well as speculation to suggest three may not suffice."
+        }
+      ]
+    },
+    {
+      "id": "sec-4-1-space-time-spacetime",
+      "number": "4.1",
+      "title": "Space, Time & Spacetime",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "One of the first key steps into the idea of Universal dimensions is something as simple (or at least seemingly simple) as the concept of time. [23] Under the widely accepted Newtonian mechanics that stood for several centuries and are still taught today, time is a continuous quantity that is unaffected by external factors. [39] However, this predisposition has shifted dramatically since the theories of relativity and quantum mechanics have had a role in explaining the Universe such that it can be interpreted in unique and novel ways."
+        },
+        {
+          "type": "paragraph",
+          "text": "The special theory of relativity was built upon the postulate that the speed of light is the same for all observers in all frames of references. Using this rule as well as the knowledge of the physical distance between any two entities, such as the Sun and the Earth, the most basic way to define time is the duration for travel – mathematically speaking the distance divided by the velocity. Yet, the normality of this arrangement was still missing one important factor, the medium through which light travels. Other waves that have a tangible human impact such as sound and thermal energy require a medium and so being able to find the medium that exists between Earth and the Sun through which light travels would provide an insight into the fabric of spacetime itself."
+        },
+        {
+          "type": "paragraph",
+          "text": "In order to reach a solution, the Michelson-Morley experiment [2] was set up to prove there was a medium that existed in space known as the Aether and despite being undetectable, it existed. However, having conducted the experiment in all 3-dimensional axes, the results found instead only proved that light does not travel through any medium at all, neither as a wave nor a particle. [33] This idea of nothingness supported Einstein’s theory of general relativity where light as well as other electromagnetic rays flow through the Universe without requiring an external medium. Whilst not producing results anywhere close to what was expected, it has gone down in history as one of the greatest failed experiments because in the process of failing, it unfolded a new perspective to the transmission of energy. Seeing the stark results produced, this was modified and recreated a few years afterwards by Kennedy and Thorndike. [24] Rather than simply testing for the presence of a medium that light would traverse, they intended to distinguish between the changes occurring due to Lorentz transformations and those occurring due to the theories of relativity. However, despite several rounds of modifications and iterations, the same results were reached in the null hypothesis to prove there is no such Aether. These series of experiments were strong evidence for relativity’s predictions of a continuous flow of time that can be flexed but will always be smooth, malleable and relative."
+        },
+        {
+          "type": "paragraph",
+          "text": "Whilst these may sound conclusive at first, developments within the theory of quantum mechanics often show that an alternative approach to time is necessary. Quantum mechanics was built loosely upon classical physics when it comes to the fundamentals of the Universe and so the assumption of the flow of time remaining universal and absolute was kept true. This would suggest that time is a quantity that flows with nature irrespective of relative velocities, displacements or any other such change. Conversely, more recent developments into the understanding of quantum theories have led to a conceptualisation of quantum leaps. This revolved around the idea that events happen in sudden jumps from one quantum state to another and take an approximate time of 4 microseconds to occur. This would mean that time jumps in a certain indivisible unit and would fit with the idea of quantization such that time is not fluid but ticks (as a second hand on an analogue clock) but in a fraction of time so small we can hardly imagine it in humanly terms."
+        },
+        {
+          "type": "paragraph",
+          "text": "Furthering the hypotheses proposed by the concept of spacetime in the theories of relativity, spacetime are not only considered one quantity, but also malleable. Where the theory of quantum mechanics relied on classical ideas to depict the flow of time as absolute, [18] relativity theory agreed with the continuous flow but with the quantity of spacetime in the 4th dimension. For example, if an entity is moving faster through space, it must be moving slower through time and vice versa. Einstein was able to prove his ideas of time’s malleability and the constancy of spacetime thanks to the development of the global positioning system (GPS). Satellites have an instantaneous velocity that is significantly greater than 0 and thus they are moving through space at a velocity that would lead to an imbalance in spacetime due to the Einstein-Lorentz transformations. In order to account for this, the in-built time system for the satellites needed to be calibrated such that it deliberately ticks faster such that the GPS systems would function as intended. Similarly, this idea is taken to an extreme by the twin paradox proposed by Einstein as a thought experiment within his paper on the special theory of relativity. If a pair of twins are separated at birth such that one travels the Universe in a rocket travelling at a very high speed and the other remains on Earth relatively stationary, then by the time the first twin returns, the one who has remained on Earth would have aged more. Whilst this has been attempted to be proven, the technology to determine aging to such precise measurements is still impracticable and so it cannot be fully confirmed although the way in which GPS satellites work suggest it must hold true."
+        },
+        {
+          "type": "paragraph",
+          "text": "The truth behind either of these concepts remains to be definitively proven, and there a number of theories currently that attempt to reach a resolution, the most prominent of which is the entanglement theory proposed by Page and Wootters in 1983. [11] The idea aims to incorporate all aspects of spacetime from the theories of relativity and the absoluteness of time in a quantum world in order to resolve the problem of time. The theory works on Heisenberg’s principle of uncertainty and Huygen’s principle to propose if two clocks were travelling at different relative velocities then they would self-adjust the time using quantum entanglement, but a difference would be found when attempted to be measured. Unfortunately, as of today these are mere speculations and there is no evidence to suggest any theory is more likely than another, yet what we know for sure is the postulates of physics must hold true and a resolution is still awaited."
+        }
+      ]
+    },
+    {
+      "id": "sec-4-2-gravity",
+      "number": "4.2",
+      "title": "Gravity",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Another major source of inconsistency arises when the force due to gravity is attempted to be explained. Just like time, the conception of the idea of gravity lies famously with the apple falling on Newton’s head and his theory of gravitation, but this was a very simplified approach and only accounted for what was seemingly true as opposed to what genuinely held true in the laws of the Universe. As Einstein once said in response to a comment about Newton:"
+        },
+        {
+          "type": "callout",
+          "label": "Quotation · Albert Einstein",
+          "text": "“Everything should be made as simple as possible, but no simpler.” [40]"
+        },
+        {
+          "type": "paragraph",
+          "text": "His theory of general relativity was the first to explain the truth behind his ideas of gravitation. This suggested the fabric of spacetime is curved where the more massive an object is, the greater effect of warping it has on this 4-dimensional fabric. Of course, as humans it is impossible to visualise this, but the very same idea can be reproduced in a lower dimension such with placing a heavy ball in the centre of a taut cloth pulling in other objects placed in its vicinity. Over the past century, this warping has been proven countless times using experimental evidence, perhaps most strikingly through the sight of Einstein’s Cross thanks to the Hubble telescope. The measurement of the light from a star over the course of a long period of time proved this effect. When viewed from a telescope such as Hubble, the images produced would form the shape of a cross to prove that light is ‘bent’ around massive objects and thus supporting the 4-dimensional theory of general relativity in describing gravitation. Further still, findings from English astronomer Arthur Eddington [20] during the World Wars found several other examples to support this theory such that gravitation leads to light to be bent. Ives and Stilwell [12] decided to run a modified experiment to rigorously test the idea of relativity by comparing it against a doppler shift from distant light sources as they could both lead to similar results but only further still provided evidence that supported Einstein’s theory and hence is taken as the modern world’s accepted theory of gravity."
+        },
+        {
+          "type": "paragraph",
+          "text": "Whilst the theory of quantum mechanics does not directly oppose Einstein’s theory of general relativity, there is an alternative approach to the force due to gravity which is more coherent with the previously proven principles of quantum theory. [6] The main basis for this is the use of the quantization of all entities in their most fundamental form, and as gravitation leads to a region of influence around a massive object, there must be the smallest indivisible unit of gravity – known as the graviton. [22] Although unproven, this is a hypothetical particle as of today that fits with the explanation of the other fundamental forces [38] in the realm of quantum mechanics. Appreciating the proof and predictive abilities behind gravity’s explanation in the theories of relativity, as well as the lack of a more apt alternative, nearly all of the new notions of gravity due to quantum dynamics has been focussed towards resolving the conflicts between the two theories and as such led to quantum field theory and huge developments in string theory."
+        }
+      ]
+    },
+    {
+      "id": "sec-5-unification",
+      "number": "5",
+      "title": "Unification",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Both the theories of relativity and quantum mechanics aim to answer the same question and lead us to a greater knowledge of the world we live in such that it can be used for humankind’s benefit. The increase in experimental evidence for both theories as well as a discontinued ability to disprove the other has led modern physicists to look for new solutions, namely quantum field theory and string theory that have (so far) dominated."
+        }
+      ]
+    },
+    {
+      "id": "sec-5-1-quantum-field-theory",
+      "number": "5.1",
+      "title": "Quantum Field Theory",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The first and perhaps most widely known answer comes in the form of quantum field theory that was first originated through the works of Dirac. [21] The starting point for this new style of thinking was in fact traditional quantum mechanics, through the means of Schrodinger’s equation that aims to predict the probabilities of an entity initially on a subatomic scale but theoretically on all magnitudes. However, the initial state accounted for subatomic particles following the laws of classical physics and encompassed within a classical cloud of energy levels, whereas the past century has revealed that in fact relativistic motion takes precedence. Dirac merged the probabilistic nature of quantum mechanics on an atomic level with the special theory of relativity in the ‘second quantization revolution,’ that allowed him to account for the electric field of an atom in a relativistic and quantum sense."
+        },
+        {
+          "type": "paragraph",
+          "text": "With regards to the known Universe, quantum field theory goes on to explain all particles as vibrations that originate from quantum fields. [32] Fields have been formulated through the means of quantum field theory across all four of the fundamental forces and therefore the vibrations in the fields are in fact what lead to the proposition of particles and hence reconciles the conflict between not only wave-particle duality but also energy fields and the probabilistic/deterministic nature of the Universe. Further, it provides a new angle to locality such that the creation of particles from fields is a 2-way process. Where a vibration is created due to a quantum field in one state, the same particle will be able to interact with another field to induce vibrations in another quantum field."
+        }
+      ]
+    },
+    {
+      "id": "sec-5-2-string-theory",
+      "number": "5.2",
+      "title": "String Theory",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "A more well-known theory to provide the answer to the Universe is string theory. [5] In its most basic forms, string theory attempts to depict the nature of the universe by replacing the point-like particles with one-dimensional strings. This was first conceived in an attempt to link the idea of Einstein’s warping of the fabric of spacetime to the particles that carry forces throughout the Universe. Using the graviton as a particle could not fit this model and led to even more discrepancies within the mathematical functions and so a new theory was required entirely. The theory aims to explain the nature with which these strings propagate and interact among one another. Different particles are depicted through different modes of vibration of a string – the most fundamental unit."
+        },
+        {
+          "type": "paragraph",
+          "text": "For the first time, this was able to unite the idea of gravity with a particulate-induced force as part of another string and was a revolutionary standpoint on visualising the Universe. [31] However, the biggest shift with string theory came with the shift in dimensions. Unlike any other theories or conceptualised sense of reality, string theory requires a minimum of 10 dimensions and the laws of physics prove there must be an odd number of dimensions, i.e., 11 in the case of string theory. This opened up a whole other realm of issues as well as possibilities for the ways in which multi-dimensional theories can be explained and at an extreme, they may even pave the way to proving the existence of a multiverse. Unfortunately, as with all of the other unification theories that exist in today’s world, this is also purely speculative and unable to be proven either theoretically or experimentally. Yet it provides a crucial insight into the possibilities that exist nonetheless and could play a vital role in defining the future of solving the mystery of the Universe."
+        }
+      ]
+    },
+    {
+      "id": "sec-6-conclusion",
+      "number": "6",
+      "title": "Conclusion",
+      "level": 2,
+      "blocks": []
+    },
+    {
+      "id": "sec-6-1-the-future",
+      "number": "6.1",
+      "title": "The Future",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The developments through the theory of relativity pertaining to high relative velocities as well as the same in the theory of quantum mechanics for very small objects, have led slowly but surely towards an enhanced understanding of the tangible Universe. As humans, we cannot see the effects of these theories in the world around us, and as a consequence are unable to exploit the knowledge of the nature of the Universe in order to apply it for the betterment of humanity. However, as technology is evolving at an ever-increasing rate, new ideas, experiments and applications are becoming a reality."
+        },
+        {
+          "type": "paragraph",
+          "text": "The Hubble telescope was a big step in being able to capture photos on an astronomical level to a previously unfathomable precision. On the 24th of December 2021, the James Webb space telescope was launched in order to push these boundaries once more. It will be able to absorb more information, particularly with the goal of revealing answers relating to the origins of the cosmos. Any new information here would be able to shed a new light into understanding our Universe, and ultimately attempt to explain the nature of the behaviour of all that exists around us."
+        },
+        {
+          "type": "paragraph",
+          "text": "Another similar such case is with quantum entanglement. Towards the end of 2021, scientists took the principle of entanglement and decided to utilise it on a tardigrade, a microscopic living organism. Whilst there are still debates as to what actually occurred during the experiment and its implications, this is yet another step towards allowing the impact of a revolutionary theory to be seen on a humanly magnitude eventually."
+        }
+      ]
+    },
+    {
+      "id": "sec-6-2-the-theory-of-everything",
+      "number": "6.2",
+      "title": "The Theory of Everything",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "To answer the question of whether God is playing dice, whether loaded or not, with the Universe is one that has persisted through the delicate deliberation of the theories of relativity, the theory of quantum mechanics and their interplay. In recent times the shift towards integrating the two theories together in order to form a fundamental understanding of our Universe has been one that has allowed for the development of new ideas, theories and perspectives to previously known concepts."
+        },
+        {
+          "type": "paragraph",
+          "text": "The theories of relativity were the first in a major transformation to deepen the understanding of the nature of our Universe and led the path for a series of novel ideations to occur. Through hypothesising, experimentation and justification, the theories of relativity have established themselves as not only correct, but ones so noteworthy that Einstein’s name was built to where it is owing to his works in these four papers. The initial aim of the theories of relativity was to provide an insight into the behaviour of entities with relative velocities that can affect the seemingly apparent in the context of spacetime, but very quickly established its findings as theoretically true in all contexts even if less noticeable in some cases more than others. Overall, there are countless justifications for the theories of relativity and whilst they may not provide an answer in and of itself to the nature of the Universe, it definitely holds true to pave the way for theories to be developed alongside them."
+        },
+        {
+          "type": "paragraph",
+          "text": "Likewise, the theories of quantum mechanics followed shortly after the theories of relativity and were initially established only to explain the behaviour of elementary particles on the smallest of indivisible scales of magnitude. By exploring the interactions of particles on novel scales, quantum physics and in particular quantum mechanics progressed our understanding of particulate behaviour that can then be extrapolated into attempting to explain the theory of everything in our Universe. More significantly however, the ideas that have arisen, and are yet to arise, due to the theory of quantum mechanics have each built up a smaller scale understanding of the world we live in and will ultimately be able to explain the nature of the Universe, even if it is currently incomplete."
+        },
+        {
+          "type": "paragraph",
+          "text": "In today’s world, the experimental evidence points to the fact that the theories of relativity are much more well established as well as resolute in the progression of knowledge they provide when compared to that of quantum mechanics. Although both theories are proven to be true (albeit from a foundation in very different contexts), in order to apply the theory of quantum mechanics to other advancements has always required numerous adaptations in order to make it compatible. On the other hand, the theory of relativity has held true in its purest form in a number of contexts, and I believe will prove to have a much greater impact on finding the true answer to the nature of the Universe than that of quantum mechanics."
+        },
+        {
+          "type": "table",
+          "variant": "wrap",
+          "caption": "Comparative summary of Special & General Relativity versus Quantum Mechanics across foundational axes examined in Sections 2–5.",
+          "headers": [
+            "Foundational Axis",
+            "Special & General Relativity",
+            "Quantum Mechanics",
+            "Unification Direction"
+          ],
+          "rows": [
+            [
+              "Primary Regime",
+              "High velocities ($v \\sim c$) and massive astronomical scales",
+              "Atomic and subatomic scales ($\\lambda \\approx 10^{-10}\\ \\mathrm{m}$)",
+              "Relativistic field excitations across all scales"
+            ],
+            [
+              "Locality",
+              "Strictly local; no causal signal exceeds $c$",
+              "Non-local entanglement; Bell inequality violated (Aspect 1980–82)",
+              "Microcausality in Quantum Field Theory"
+            ],
+            [
+              "Determinism",
+              "Deterministic evolution along relativistic worldlines",
+              "Probabilistic wave functions ($|\\psi|^2$) & Heisenberg uncertainty",
+              "Probabilistic amplitudes over relativistic fields"
+            ],
+            [
+              "Spacetime & Time",
+              "Malleable 4D curved spacetime; Lorentz factor $\\gamma$",
+              "Absolute background time; discrete quantum transitions",
+              "Page–Wootters relational time & emergent spacetime"
+            ],
+            [
+              "Gravitation",
+              "Geometric curvature of 4D spacetime",
+              "Hypothetical spin-2 mediator (graviton) without renormalisable quantum formulation",
+              "Loop Quantum Gravity & 11D String / M-Theory"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Overall, it is irrational to think of suggesting either theory is superior to the other in today’s day and age. Whilst the evidence is resolute based on today’s knowledge and capabilities, there is no doubt that a new form of resolution is yet to come. Whether it be in the form of a modification to one of the pre-existing unification theories, a new unification theory to overlap the theories of relativity and quantum mechanics, or perhaps a new theory in and of itself to provide an answer to the theory of everything. Whilst the ideas of the present are not the answer we’re looking for, the future they’ve laid the foundation for is hopeful for an answer."
+        }
+      ]
+    },
+    {
+      "id": "sec-7-evaluation",
+      "number": "7",
+      "title": "Evaluation",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "As a whole, I feel like I have successfully met the aims for my project through the course of the several phases involved. Through the extensive research into the pre-existing theories of relativity and quantum mechanics, I was able to learn more about topics that pertain to my areas of interest beyond the school curriculum to a significant level of depth. This furthered my knowledge with regards to fields that I am certain to meet in higher education, but more fundamentally provided me with experience in skills for self-learning new material, a skill that will be vital in the coming years."
+        },
+        {
+          "type": "paragraph",
+          "text": "The next major aim was investigating the balance between the two theories, including their similarities, contradictions and wider implications. During the first few months, this was not as successful as intended as I had lost myself down a different line of thinking to what was expected for this project. For example, I explored related topics such as Einstein’s mass-energy equivalence that stemmed from the theory of special relativity, but it did not directly provide evidence for the question I was attempting to answer. After a review of my first draft with my supervisor, I was able to rectify this through a greater emphasis on the experimental evidence intended at proving why one theory leads to the answer for everything better than the other. This led to a shift in the focus of my research, leading to me exploring new topics such as the EPR paradox, probabilistic vs. deterministic natures and the theory of gravity, among others. After this second draft of comparing the two theories side by side with experimental evidence and counterarguments to balance each point, I was much more successful in meeting this objective and was able to present this through my dissertation."
+        },
+        {
+          "type": "paragraph",
+          "text": "Throughout the course of research and presenting my argument, I had to ensure I mitigated as much bias as I could, and I achieved this well via a number of means. For the most part, the topic of my research lent itself to factual data and experimental observations rather than subjective opinions and so I was able to find an array of information that had no influence from human mindsets previously. However, one key area of discrepancy I found was in interpretations. Often, after an experiment has been conducted, there are several ways in which it can be understood by the scientific community and this led to disagreements in subsequent hypothesising of theories, as has dramatically been depicted with Einstein’s comments over the years. Whenever I came across research of this sort, I made sure to supplement it with the flipside of the argument and provide a basis for the factual data upon which the discrepancies arose. This allowed my project to be free from bias as much as possible whilst also ensuring it remained progressive."
+        },
+        {
+          "type": "paragraph",
+          "text": "As such, my conclusion and judgement when looking for the wider implications this question has on the physics community was very apt I found. The way in which scientific developments have occurred over the past few millennia has remained broadly a constant, with an advancement in knowledge soon leading to a new realm of innovation and ultimately betterment of human wellbeing. It therefore stands to reason that even if a complete answer is not found, any steps of progress provide huge enhancements to physics as we understand it today and will allow for tangible progress to be felt across all parts of society. This notion is something I looked at in some greater depth and led me towards understanding not only newly developed theories but the potential that lies for theories to be hypothesised in the future, following on from the same principles as all those that have preceded them."
+        },
+        {
+          "type": "paragraph",
+          "text": "There are also a few stand out points that I have learnt through the process of conducting this project that I would bear in mind when conducting a similar style of project in the future. With regards to the research phase, whilst I was ultimately able to complete everything I needed to, I would have rather spent more time early on with research focussed on the exact structure of my dissertation that I had pre-planned. Another point I found was my process of citing my references proved ineffective. I compiled a list of all of the sources I used and then formatted them appropriately after finishing my dissertation and added in-text citations later on. This meant I had to find sections from my dissertation to which the references matched later on. From next time I would add the citation into the text at the time when I have used it as this will make it more convenient as well as time efficient in the long run."
+        },
+        {
+          "type": "paragraph",
+          "text": "Over the course of this study, I have learnt and harnessed a number of skills that will provide useful for the future. As someone with aspirations in a closely related field, the process of research, writeup of a dissertation, referencing and delivering a spoken presentation enhanced a variety of transferrable skills that have built my confidence as well as experience when undertaking a project of a similar nature in the future. I had to pay close attention to my tasks, priorities and time management when completing this study. This is because this study is quite time consuming in itself, and although I had planned my time and accounted for this during the initial stages, several things arose for which I did not have a contingency in place and led to interim deadlines needing to be altered. This was due to a number of factors that arose in my schedule at a more pressing level of priority, which took precedence particularly during the Oct-Dec period. This meant that I had to complete a number of phases at an accelerated rate over the Christmas holidays as well as in preparing for my presentation in late Jan/early Feb. Eventually this worked out alright for me as I could complete everything necessary in the available time to meet the slightly postponed deadlines but did not go as I had initially planned. I have taken this onboard for the future and realised to account for a certain level of contingency planning for things unknown that may arise in future projects above and beyond any level of planning for how long a certain task should take because of unforeseen circumstances that always have the possibility to arise."
+        }
+      ]
+    }
+  ],
+  "acknowledgements": [],
+  "references": [
+    {
+      "number": "1",
+      "text": "Einstein, A. (1907). On the Relativity Principle and the Conclusions Drawn from it. Annalen der Physik, 2: 252-311. Jahrbuch der Radioaktivitat und Elektronik"
+    },
+    {
+      "number": "2",
+      "text": "Michelson, A., & Morley, E. (1928). The Michelson-Morley Experiment. Science, 68/1767."
+    },
+    {
+      "number": "3",
+      "text": "Harman, P. (1991). The Collected Papers of Albert Einstein. Volume II: The Swiss Years: Writings, 1900-1909. Albert Einstein, The Collected Papers of Albert Einstein. Volume II: The Swiss Years: Writings, 1990-1909. English Translation. Albert Einstein, Anna Beck."
+    },
+    {
+      "number": "4",
+      "text": "Bohr, N. (1999). Niels Bohr: Collected Works. Volume 7: Foundations of Quantum Physics II (1933-1958). Niels Bohr, Jorgen Kalckar."
+    },
+    {
+      "number": "5",
+      "text": "He, Y., Jejjala, V., & Minic, D. (2016). From Veneziano to Riemann: A string theory statement of the Riemann hypothesis. International Journal of Modern Physics A, 31/36: 1650201."
+    },
+    {
+      "number": "6",
+      "text": "Pereira, R. (2008). Lorentzian loop quantum gravity vertex amplitude. Classical and Quantum Gravity, 25/8: 085013."
+    },
+    {
+      "number": "7",
+      "text": "Winterberg, F. (1986). A Crucial Test for Einstein’s Special Theory of Relativity Against the Lorentz-Poincare Ether Theory of Relativity. Zeitschrift für Naturforschung A, 41/11: 12611266."
+    },
+    {
+      "number": "8",
+      "text": "Rietdijk, C. (1966). A Rigorous Proof of Determinism Derived from the Special Theory of Relativity. Philosophy of Science, 33/4: 341-344."
+    },
+    {
+      "number": "9",
+      "text": "Pais, A. (1979). Einstein and the quantum theory. Reviews of Modern Physics, 51/4: 863-914."
+    },
+    {
+      "number": "10",
+      "text": "Aspect, A. (1999). Bell's inequality test: more ideal than ever. Nature, 398(6724), 189-190."
+    },
+    {
+      "number": "11",
+      "text": "Page, D., & Wootters, W. (1983). Evolution without evolution: Dynamics described by stationary observables. Physics Review D, 27/2885."
+    },
+    {
+      "number": "12",
+      "text": "Ives, H., & Stilwell, G. (1941). An Experimental Study of the Rate of a Moving Atomic Clock II. Journal of the Optical Society of America, 31/5: 369."
+    },
+    {
+      "number": "13",
+      "text": "Aspect, A. (1976). Proposed experiment to test the non-separability of quantum mechanics. Physical Review D, 14/8: 1944-1951."
+    },
+    {
+      "number": "14",
+      "text": "Strogatz, S. (2019). Infinite powers, 1st ed."
+    },
+    {
+      "number": "15",
+      "text": "Carroll, S. (2019). Something deeply hidden quantum worlds and the emergence of spacetime, 3rd ed. London: Oneworld Publications."
+    },
+    {
+      "number": "16",
+      "text": "Feynman, R. (2020). Six Not-so-Easy Pieces. New York: Basic Books."
+    },
+    {
+      "number": "17",
+      "text": "Gleick, J. (1998). Chaos: The amazing science of the unpredictable, 1st ed. London: Vintage."
+    },
+    {
+      "number": "18",
+      "text": "Rovelli, C., Segre, E., & Carnell, S. (2019). The order of time."
+    },
+    {
+      "number": "19",
+      "text": "Sartori, L. (1996). Understanding relativity. Berkeley: University of California Press."
+    },
+    {
+      "number": "20",
+      "text": "Chandrasekhar, S., & Eddington, A. (1983). Eddington. Cambridge: Univ. Pr."
+    },
+    {
+      "number": "21",
+      "text": "Quantum Field Theory (Stanford Encyclopaedia of Philosophy). (2022). Plato.stanford.edu. From https://plato.stanford.edu/entries/quantum-field-theory/"
+    },
+    {
+      "number": "22",
+      "text": "Rovelli, Carlo (2008). \"Quantum gravity\". Scholarpedia. 3 (5): From https://www.scholarpedia.org/article/Quantum_gravity"
+    },
+    {
+      "number": "23",
+      "text": "Wolchover, N. (2016). Quantum Gravity’s Time Problem | Quanta Magazine. From https://www.quantamagazine.org/quantum-gravitys-time-problem-20161201/"
+    },
+    {
+      "number": "24",
+      "text": "Marett, D. (2022). The Kennedy- Thorndike Experiment. Conspiracyoflight.com. From http://www.conspiracyoflight.com/Kennedy/Kennedy.html"
+    },
+    {
+      "number": "25",
+      "text": "Icahn School of Medicine at Mount Sinai (ISMMS), M., (DFCI), D., & Hospital, U. (2022). Two slits and one hell of a quantum conundrum. Nature.com. From https://www.nature.com/articles/d41586-018-05892-6"
+    },
+    {
+      "number": "26",
+      "text": "wave-particle duality, uncertainty principle. (2022). Abyss.uoregon.edu. From http://abyss.uoregon.edu/~js/ast123/lectures/lec06.html"
+    },
+    {
+      "number": "27",
+      "text": "Cartlidge, E. (2018). Does general relativity violate determinism inside charged black holes? From https://physicsworld.com/a/does-general-relativity-violate-determinism-inside-charged-black-holes/"
+    },
+    {
+      "number": "28",
+      "text": "Joseph Ford Quotes - 2 Science Quotes - Dictionary of Science Quotations and Scientist Quotes. (2022). Todayinsci.com. From https://todayinsci.com/F/Ford_Joseph/FordJoseph-Quotations.htm"
+    },
+    {
+      "number": "29",
+      "text": "Ananthaswamy, A. (2017). What Does Quantum Theory Actually Tell Us about Reality? Scientific American Blog Network. From https://blogs.scientificamerican.com/observations/what-does-quantum-theory-actually-tell-us-about-reality/"
+    },
+    {
+      "number": "30",
+      "text": "Quantum physics. (2018). New Scientist. From https://www.newscientist.com/definition/quantum-physics/"
+    },
+    {
+      "number": "31",
+      "text": "Kurzgesagt. (2018). String Theory Explained."
+    },
+    {
+      "number": "32",
+      "text": "Fermilab. (2016). Quantum Field Theory."
+    },
+    {
+      "number": "33",
+      "text": "ayuta. (2016). Special Relativity: Michelson-Morley Experiment."
+    },
+    {
+      "number": "34",
+      "text": "Professor Dave. (2018). Quantum Mechanics and the Schrodinger Equation."
+    },
+    {
+      "number": "35",
+      "text": "World Science Festival. (2020). Quantum Physics and Probability."
+    },
+    {
+      "number": "36",
+      "text": "Arvin Ash. (2020). The EPR Paradox and Bell's inequality explained."
+    },
+    {
+      "number": "37",
+      "text": "Feynman, R. (1964). Quantum Mechanical View of Reality."
+    },
+    {
+      "number": "38",
+      "text": "Feynman, R. (1965). Feynman Lectures on Gravitation."
+    },
+    {
+      "number": "39",
+      "text": "Feynman, R., Leighton, R., & Sands, M. (1963). The Feynman Lectures on Physics, Quantum Mechanics, Volume III."
+    },
+    {
+      "number": "40",
+      "text": "Einstein, A. (1933). On the Method of Theoretical Physics."
+    },
+    {
+      "number": "41",
+      "text": "“The Einsteinian Revolution” – Harvard EDX"
+    }
+  ],
+  "figures": [
+    {
+      "type": "figure",
+      "id": "fig-1",
+      "number": "1",
+      "label": "Figure 1",
+      "caption": "Visualisation of four-dimensional spacetime curvature and geometric throat topology bridging relativistic gravitation and quantum structure.",
+      "src": "./assets/works/epq/fig-1.png",
+      "width": 1422,
+      "height": 924,
+      "page": 1
+    }
+  ],
+  "placardLabel": "Theoretical Physics · Spacetime & Quanta",
+  "featured": false
+}

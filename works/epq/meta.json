@@ -1,0 +1,52 @@
+{
+  "title": "Are the Theories of Relativity Compatible with the Theory of Quantum Mechanics?",
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "venue": "",
+  "year": "2022",
+  "date": "2022",
+  "sortDate": "2022-01",
+  "category": "Theoretical Physics",
+  "sublabel": "Relativity & Quantum Foundations",
+  "placardLabel": "Theoretical Physics · Spacetime & Quanta",
+  "motif": "spacetime-quanta",
+  "featured": false,
+  "status": "",
+  "hasFullArticle": true,
+  "previewOnly": false,
+  "abstractLabel": "ABSTRACT",
+  "summary": "Comparative foundations study of Special & General Relativity against Quantum Mechanics—examining Lorentz invariance (γ = 1/√(1 − v²/c²)), EPR non-locality and Bell's inequality, wave–particle duality, curved spacetime versus discrete time, and unification via QFT and string theory.",
+  "abstractPlain": "Einstein’s 1905 annus mirabilis papers established the foundations of Special Relativity and reshaped physics at astronomical scales, later extended by General Relativity into a four-dimensional geometric theory of curved spacetime and gravitation. In parallel, Quantum Mechanics emerged through Planck, Bohr, Schrödinger, Born, and Heisenberg to govern matter and energy at atomic and subatomic scales via quantisation, probability amplitudes, and non-local entanglement. While the two frameworks originated in disparate regimes—high relative velocities governed by the Lorentz factor γ = 1 / √(1 − v²/c²) versus discrete subatomic quanta—extrapolating both to describe the whole Universe exposes deep foundational tensions across locality, determinism, wave–particle duality, the nature of time, and gravity. This work examines these competing postulates alongside pivotal experimental tests—including Michelson–Morley, Ives–Stilwell, Davisson–Germer, and Aspect’s Bell-inequality experiments—and evaluates leading unification frameworks including Quantum Field Theory, Loop Quantum Gravity, and String Theory.",
+  "abstract": "Einstein’s 1905 annus mirabilis papers established the foundations of Special Relativity and reshaped physics at astronomical scales, later extended by General Relativity into a four-dimensional geometric theory of curved spacetime and gravitation. In parallel, Quantum Mechanics emerged through Planck, Bohr, Schrödinger, Born, and Heisenberg to govern matter and energy at atomic and subatomic scales via quantisation, probability amplitudes, and non-local entanglement. While the two frameworks originated in disparate regimes—high relative velocities governed by the Lorentz factor $\\gamma = 1 / \\sqrt{1 - v^2 / c^2}$ versus discrete subatomic quanta—extrapolating both to describe the whole Universe exposes deep foundational tensions across locality, determinism, wave–particle duality, the nature of time, and gravity. This work examines these competing postulates alongside pivotal experimental tests—including Michelson–Morley, Ives–Stilwell, Davisson–Germer, and Aspect’s Bell-inequality experiments—and evaluates leading unification frameworks including Quantum Field Theory, Loop Quantum Gravity, and String Theory.",
+  "tags": [
+    "General Relativity",
+    "Quantum Mechanics",
+    "Bell's Inequality",
+    "Spacetime",
+    "Quantum Field Theory",
+    "String Theory"
+  ],
+  "metrics": [
+    {
+      "label": "Relativistic Limit",
+      "value": "γ = 1 / √(1 − v²/c²)",
+      "detail": "Lorentz invariance & 4D curved spacetime"
+    },
+    {
+      "label": "Quantum Scale",
+      "value": "λ ≈ 10⁻¹⁰ m",
+      "detail": "Electron diffraction, Born rule & non-locality"
+    },
+    {
+      "label": "Core Tensions",
+      "value": "4 Axes",
+      "detail": "Locality, determinism, spacetime & gravity"
+    },
+    {
+      "label": "Unification",
+      "value": "QFT & 11D Strings",
+      "detail": "Dirac second quantisation & higher dimensions"
+    }
+  ]
+}

@@ -154,6 +154,199 @@
     return '#pavilion';
   }
 
+  function isWorkPreviewOpen() {
+    return Boolean(
+      els.previewOverlay &&
+      !els.previewOverlay.hidden &&
+      els.previewOverlay.classList.contains('is-open')
+    );
+  }
+
+  function isEmailEnvelopeOpen() {
+    return Boolean(
+      state.stage === 'gallery' &&
+      state.activeStation === 'contact' &&
+      state.galleryController &&
+      typeof state.galleryController.isEmailEnvelopeOpen === 'function' &&
+      state.galleryController.isEmailEnvelopeOpen()
+    );
+  }
+
+  function getCurrentNavDepth() {
+    if (isWorkPreviewOpen() || isEmailEnvelopeOpen()) return 3;
+    if (state.stage === 'gallery') {
+      return state.activeStation === 'overview' ? 1 : 2;
+    }
+    return 0;
+  }
+
+  const navHistory = {
+    baseDepth: 0,
+    pendingProgrammaticPops: 0,
+    deferredQueue: [],
+    safetyTimer: null,
+    suppressStationHistory: false,
+    suppressEnvelopePush: false,
+    suppressEnvelopePop: false,
+    ignoreHashchangeUntil: 0,
+    ignoreHashchangeHash: '',
+
+    makeState(depth, view, extra = {}) {
+      return {
+        sanctuaryNav: true,
+        depth,
+        baseDepth: this.baseDepth,
+        view,
+        ...extra,
+      };
+    },
+
+    markIgnoreHashchange(hash) {
+      this.ignoreHashchangeHash = hash || '';
+      this.ignoreHashchangeUntil = performance.now() + 140;
+    },
+
+    shouldIgnoreHashchange(hash) {
+      if (performance.now() > this.ignoreHashchangeUntil) return false;
+      return !this.ignoreHashchangeHash || this.ignoreHashchangeHash === (hash || '');
+    },
+
+    clearSafetyTimer() {
+      if (this.safetyTimer !== null) {
+        clearTimeout(this.safetyTimer);
+        this.safetyTimer = null;
+      }
+    },
+
+    flushDeferredQueue() {
+      while (this.pendingProgrammaticPops === 0 && this.deferredQueue.length > 0) {
+        const nextFn = this.deferredQueue.shift();
+        if (typeof nextFn === 'function') nextFn();
+      }
+    },
+
+    scheduleOrRun(fn) {
+      if (this.pendingProgrammaticPops > 0) {
+        this.deferredQueue.push(fn);
+      } else {
+        fn();
+      }
+    },
+
+    push(depth, view, hash, extra = {}) {
+      this.scheduleOrRun(() => {
+        const cur = history.state;
+        const nextState = this.makeState(depth, view, extra);
+        if (cur && cur.sanctuaryNav && cur.depth === depth) {
+          history.replaceState(nextState, '', hash);
+        } else {
+          history.pushState(nextState, '', hash);
+        }
+      });
+    },
+
+    replace(depth, view, hash, extra = {}) {
+      this.scheduleOrRun(() => {
+        if (depth < this.baseDepth) this.baseDepth = depth;
+        history.replaceState(this.makeState(depth, view, extra), '', hash);
+      });
+    },
+
+    popOrReplaceTo(targetDepth, view, hash, extra = {}) {
+      this.scheduleOrRun(() => {
+        const cur = history.state;
+        if (
+          cur &&
+          cur.sanctuaryNav &&
+          typeof cur.depth === 'number' &&
+          cur.depth > targetDepth &&
+          targetDepth >= this.baseDepth
+        ) {
+          const delta = cur.depth - targetDepth;
+          this.pendingProgrammaticPops += 1;
+          this.clearSafetyTimer();
+          this.safetyTimer = setTimeout(() => {
+            this.safetyTimer = null;
+            if (this.pendingProgrammaticPops > 0) {
+              this.pendingProgrammaticPops = 0;
+              history.replaceState(this.makeState(targetDepth, view, extra), '', hash);
+              this.flushDeferredQueue();
+            }
+          }, 250);
+          history.go(-delta);
+        } else {
+          if (targetDepth < this.baseDepth) this.baseDepth = targetDepth;
+          history.replaceState(this.makeState(targetDepth, view, extra), '', hash);
+        }
+      });
+    },
+
+    seedInitialHistory(initialRoute, { hadReturnTransition = false, resolvedWorkKey = '' } = {}) {
+      if (!initialRoute || initialRoute.stage === 'entrance') {
+        this.baseDepth = 0;
+        history.replaceState(this.makeState(0, 'entrance'), '', window.location.href);
+        return;
+      }
+
+      if (resolvedWorkKey) {
+        const workHash = `#work/${encodeURIComponent(resolvedWorkKey)}`;
+        const cur = history.state;
+        if (cur && cur.sanctuaryNav && cur.view === 'work-preview') {
+          this.baseDepth = typeof cur.baseDepth === 'number' ? cur.baseDepth : 0;
+          history.replaceState(
+            this.makeState(3, 'work-preview', { workId: resolvedWorkKey }),
+            '',
+            workHash
+          );
+          return;
+        }
+        if (hadReturnTransition) {
+          this.baseDepth = 0;
+          history.replaceState(this.makeState(0, 'entrance'), '', '#home');
+          history.pushState(this.makeState(1, 'overview'), '', '#pavilion');
+          history.pushState(this.makeState(2, 'station', { station: 'works' }), '', '#works');
+          history.pushState(
+            this.makeState(3, 'work-preview', { workId: resolvedWorkKey }),
+            '',
+            workHash
+          );
+          return;
+        }
+        this.baseDepth = 2;
+        history.replaceState(this.makeState(2, 'station', { station: 'works' }), '', '#works');
+        history.pushState(
+          this.makeState(3, 'work-preview', { workId: resolvedWorkKey }),
+          '',
+          workHash
+        );
+        return;
+      }
+
+      const station = initialRoute.station || 'overview';
+      const depth = station === 'overview' ? 1 : 2;
+      const view = station === 'overview' ? 'overview' : 'station';
+      const extra = station === 'overview' ? {} : { station };
+      const cur = history.state;
+      if (cur && cur.sanctuaryNav && cur.depth === depth) {
+        this.baseDepth = typeof cur.baseDepth === 'number' ? cur.baseDepth : depth;
+      } else {
+        this.baseDepth = depth;
+      }
+      history.replaceState(this.makeState(depth, view, extra), '', hashForStation(station));
+    },
+
+    resetTransient() {
+      this.clearSafetyTimer();
+      this.pendingProgrammaticPops = 0;
+      this.deferredQueue.length = 0;
+      this.suppressStationHistory = false;
+      this.suppressEnvelopePush = false;
+      this.suppressEnvelopePop = false;
+      this.ignoreHashchangeUntil = 0;
+      this.ignoreHashchangeHash = '';
+    },
+  };
+
   function getAssembledEmail() {
     const parts = state.emailParts || ['aadityak', 'deshmukh', 'googlemail', 'com'];
     return `${parts[0]}.${parts[1]}${String.fromCharCode(64)}${parts[2]}.${parts[3]}`;
@@ -500,6 +693,9 @@
     if (els.exhibitionSpace) {
       delete els.exhibitionSpace.dataset.workPreview;
     }
+    if (!isWorkPreviewOpen()) {
+      state.activeWorkId = null;
+    }
     applyPreviewDomProgress(0);
   }
 
@@ -670,7 +866,11 @@
     }
   }
 
-  function openWorkPreview(workId, triggerEl, { instant = false, preserveScrollMemory = false } = {}) {
+  function openWorkPreview(
+    workId,
+    triggerEl,
+    { instant = false, preserveScrollMemory = false, skipHistorySync = false } = {}
+  ) {
     const works = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
     if (works.length === 0 || !els.previewOverlay) return;
     const idx = Math.max(0, works.findIndex((w) => w.id === workId || w.slug === workId));
@@ -685,7 +885,10 @@
 
     state.folioLastFocus = triggerEl || document.activeElement;
     populateWorkPreview(work);
-    updateHashSilently(`#work/${encodeURIComponent(work.slug || work.id)}`);
+    if (!skipHistorySync) {
+      const workKey = work.slug || work.id;
+      navHistory.push(3, 'work-preview', `#work/${encodeURIComponent(workKey)}`, { workId: workKey });
+    }
 
     els.previewOverlay.hidden = false;
     els.previewOverlay.classList.add('is-open');
@@ -717,16 +920,29 @@
     announce(`Previewing ${work.title}`);
   }
 
-  function closeWorkPreview(instant = false, { skipHashUpdate = false } = {}) {
+  function closeWorkPreview(
+    instant = false,
+    { skipHashUpdate = false, fromPopstate = false, skipHistorySync = false } = {}
+  ) {
     clearArticleScrollMemory();
-    if (!els.previewOverlay || els.previewOverlay.hidden) return;
+    if (
+      !els.previewOverlay ||
+      els.previewOverlay.hidden ||
+      (!els.previewOverlay.classList.contains('is-open') && !state.activeWorkId)
+    ) {
+      return;
+    }
     cancelPreviewFallbackRaf();
     els.previewOverlay.classList.remove('is-open');
     const closedWorkId = state.activeWorkId;
     state.activeWorkId = null;
 
-    if (!skipHashUpdate && state.stage === 'gallery' && state.activeStation === 'works') {
-      updateHashSilently('#works');
+    if (fromPopstate) {
+      if (state.stage === 'gallery' && state.activeStation === 'works' && window.location.hash !== '#works') {
+        navHistory.replace(2, 'station', '#works', { station: 'works' });
+      }
+    } else if (!skipHashUpdate && !skipHistorySync && state.stage === 'gallery' && state.activeStation === 'works') {
+      navHistory.popOrReplaceTo(2, 'station', '#works', { station: 'works' });
     }
 
     const immediate = Boolean(instant) || prefersReducedMotion.matches;
@@ -874,6 +1090,10 @@
 
   function handlePageShow(e) {
     if (!e || !e.persisted) return;
+    navHistory.resetTransient();
+    if (history.state && history.state.sanctuaryNav && typeof history.state.baseDepth === 'number') {
+      navHistory.baseDepth = history.state.baseDepth;
+    }
     try {
       sessionStorage.removeItem(RETURN_TRANSITION_KEY);
       sessionStorage.removeItem(RETURN_WORK_KEY);
@@ -898,16 +1118,46 @@
     }
   }
 
+  function handleSingleEscape({ fromPopstate = false } = {}) {
+    if (isWorkPreviewOpen()) {
+      closeWorkPreview(false, { fromPopstate });
+      return true;
+    }
+
+    if (state.stage === 'gallery') {
+      if (isEmailEnvelopeOpen()) {
+        if (fromPopstate) {
+          navHistory.suppressEnvelopePop = true;
+        }
+        state.galleryController.setEmailEnvelopeOpen(false);
+        return true;
+      }
+      if (state.activeStation !== 'overview') {
+        if (fromPopstate) {
+          navHistory.suppressStationHistory = true;
+        }
+        if (state.galleryController) {
+          state.galleryController.goToStation('overview');
+        }
+        return true;
+      }
+      returnToEntrance(false, { fromPopstate });
+      return true;
+    }
+
+    return false;
+  }
+
   function setupKeyboardAndPreviewEvents() {
     if (els.previewCloseBtn) els.previewCloseBtn.addEventListener('click', () => closeWorkPreview(false));
     if (els.previewBackdrop) els.previewBackdrop.addEventListener('click', () => closeWorkPreview(false));
     if (els.previewReadBtn) els.previewReadBtn.addEventListener('click', launchEditorialReader);
 
     document.addEventListener('keydown', (e) => {
-      if (els.previewOverlay && !els.previewOverlay.hidden) {
+      if (isWorkPreviewOpen()) {
         if (e.key === 'Escape') {
           e.preventDefault();
-          closeWorkPreview(false);
+          handleSingleEscape({ fromPopstate: false });
           return;
         }
         if (e.key === 'Tab' && els.previewCard) {
@@ -929,21 +1179,8 @@
       }
 
       if (state.stage === 'gallery' && e.key === 'Escape') {
-        if (
-          state.activeStation === 'contact' &&
-          state.galleryController &&
-          state.galleryController.isEmailEnvelopeOpen()
-        ) {
+        if (handleSingleEscape({ fromPopstate: false })) {
           e.preventDefault();
-          state.galleryController.setEmailEnvelopeOpen(false);
-          return;
-        }
-        if (state.activeStation !== 'overview') {
-          e.preventDefault();
-          if (state.galleryController) state.galleryController.goToStation('overview');
-        } else {
-          e.preventDefault();
-          returnToEntrance(false);
         }
       }
     });
@@ -991,6 +1228,8 @@
       instantPreview = false,
       preserveScrollMemory = false,
       waitForBackdrop = false,
+      skipHistorySync = false,
+      initialSeed = null,
     } = options;
     cancelTransition();
     setStageAttr('gallery');
@@ -1023,20 +1262,45 @@
       if (openWorkId && typeof state.galleryController.focusWorkById === 'function') {
         state.galleryController.focusWorkById(openWorkId);
       }
-      await state.galleryController.activate(station);
+      navHistory.suppressStationHistory = true;
+      try {
+        await state.galleryController.activate(station);
+      } finally {
+        navHistory.suppressStationHistory = false;
+      }
       if (waitForBackdrop && typeof state.galleryController.whenBackdropReady === 'function') {
         await state.galleryController.whenBackdropReady(1500);
       }
     }
 
     if (openWorkId) {
+      const works = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
+      const matched = works.find((w) => w.id === openWorkId || w.slug === openWorkId);
+      const resolvedWorkKey = matched ? (matched.slug || matched.id) : openWorkId;
       openWorkPreview(openWorkId, null, {
         instant: instantPreview,
         preserveScrollMemory,
+        skipHistorySync: Boolean(skipHistorySync || initialSeed),
       });
+      if (initialSeed) {
+        navHistory.seedInitialHistory(initialSeed.route, {
+          hadReturnTransition: initialSeed.hadReturnTransition,
+          resolvedWorkKey,
+        });
+      }
     } else {
       clearArticleScrollMemory();
-      updateHashSilently(hashForStation(station));
+      if (initialSeed) {
+        navHistory.seedInitialHistory(initialSeed.route, {
+          hadReturnTransition: initialSeed.hadReturnTransition,
+        });
+      } else if (!skipHistorySync) {
+        if (station === 'overview') {
+          navHistory.push(1, 'overview', '#pavilion');
+        } else {
+          navHistory.push(2, 'station', hashForStation(station), { station });
+        }
+      }
       if (els.exhibitionSpace) {
         els.exhibitionSpace.focus({ preventScroll: true });
       }
@@ -1051,18 +1315,29 @@
     instantPreview = false,
     preserveScrollMemory = false,
     waitForBackdrop = false,
+    skipHistorySync = false,
   } = {}) {
     if (state.stage === 'entering' || state.stage === 'gallery') {
       if (state.stage === 'gallery' && targetStation && state.galleryController) {
         if (!openWorkId) {
-          closeWorkPreview(instant, { skipHashUpdate: true });
+          closeWorkPreview(instant, { skipHashUpdate: true, skipHistorySync: true });
           clearArticleScrollMemory();
         }
-        state.galleryController.goToStation(targetStation, instant);
+        if (skipHistorySync) {
+          navHistory.suppressStationHistory = true;
+        }
+        try {
+          state.galleryController.goToStation(targetStation, instant);
+        } finally {
+          if (skipHistorySync) {
+            navHistory.suppressStationHistory = false;
+          }
+        }
         if (openWorkId) {
           openWorkPreview(openWorkId, null, {
             instant: instantPreview,
             preserveScrollMemory,
+            skipHistorySync,
           });
         }
       }
@@ -1077,7 +1352,12 @@
       els.exhibitionSpace.style.opacity = '0';
     }
     if (state.galleryController) {
-      state.galleryController.prepare(targetStation);
+      navHistory.suppressStationHistory = true;
+      try {
+        state.galleryController.prepare(targetStation);
+      } finally {
+        navHistory.suppressStationHistory = false;
+      }
     }
 
     if (instant || prefersReducedMotion.matches) {
@@ -1085,6 +1365,7 @@
         instantPreview,
         preserveScrollMemory,
         waitForBackdrop,
+        skipHistorySync,
       });
     }
 
@@ -1107,6 +1388,7 @@
           instantPreview,
           preserveScrollMemory,
           waitForBackdrop,
+          skipHistorySync,
         });
       }
     };
@@ -1115,7 +1397,7 @@
     return Promise.resolve();
   }
 
-  function finishReturnEntrance() {
+  function finishReturnEntrance({ fromPopstate = false } = {}) {
     cancelTransition();
     setStageAttr('entrance');
 
@@ -1145,18 +1427,24 @@
       state.continuumController.resumeStage();
     }
 
-    updateHashSilently('#home');
+    if (fromPopstate && resolveRouteFromHash(window.location.hash).stage !== 'entrance') {
+      navHistory.replace(0, 'entrance', '#home');
+    }
     if (els.enterPortalBtn) {
       els.enterPortalBtn.focus({ preventScroll: true });
     }
     announce('Returned to home');
   }
 
-  function returnToEntrance(instant = false) {
+  function returnToEntrance(instant = false, { fromPopstate = false, skipHistorySync = false } = {}) {
     if (state.stage === 'entrance' || state.stage === 'leaving') return;
     clearArticleScrollMemory();
-    closeWorkPreview(true);
+    closeWorkPreview(true, { skipHashUpdate: true, skipHistorySync: true });
     cancelTransition();
+
+    if (!fromPopstate && !skipHistorySync) {
+      navHistory.popOrReplaceTo(0, 'entrance', '#home');
+    }
 
     if (els.entranceStage) {
       els.entranceStage.hidden = false;
@@ -1172,7 +1460,7 @@
     }
 
     if (instant || prefersReducedMotion.matches) {
-      finishReturnEntrance();
+      finishReturnEntrance({ fromPopstate });
       return;
     }
 
@@ -1188,7 +1476,7 @@
       if (raw < 1) {
         state.transitionRaf = requestAnimationFrame(step);
       } else {
-        finishReturnEntrance();
+        finishReturnEntrance({ fromPopstate });
       }
     };
 
@@ -1223,11 +1511,16 @@
     return { stage: 'entrance' };
   }
 
-  function applyHashRoute(instant = false) {
+  function applyHashRoute(instant = false, { fromHashChange = false } = {}) {
     const route = resolveRouteFromHash(window.location.hash);
     if (route.stage === 'entrance') {
       clearArticleScrollMemory();
-      if (state.stage !== 'entrance') returnToEntrance(instant);
+      if (state.stage !== 'entrance') {
+        returnToEntrance(instant, { skipHistorySync: fromHashChange });
+      }
+      if (fromHashChange) {
+        navHistory.replace(0, 'entrance', window.location.hash || '#home');
+      }
       return;
     }
 
@@ -1237,7 +1530,141 @@
       openWorkId: route.openWorkId || null,
       instantPreview: Boolean(instant && route.openWorkId),
       preserveScrollMemory: false,
+      skipHistorySync: fromHashChange,
     });
+
+    if (fromHashChange) {
+      if (route.openWorkId) {
+        navHistory.replace(3, 'work-preview', window.location.hash, { workId: route.openWorkId });
+      } else if (route.station === 'overview' || !route.station) {
+        navHistory.replace(1, 'overview', window.location.hash || '#pavilion');
+      } else {
+        navHistory.replace(2, 'station', window.location.hash, { station: route.station });
+      }
+    }
+  }
+
+  function handlePopState(event) {
+    if (navHistory.pendingProgrammaticPops > 0) {
+      navHistory.pendingProgrammaticPops = Math.max(0, navHistory.pendingProgrammaticPops - 1);
+      navHistory.markIgnoreHashchange(window.location.hash);
+      if (navHistory.pendingProgrammaticPops === 0) {
+        navHistory.clearSafetyTimer();
+        navHistory.flushDeferredQueue();
+      }
+      return;
+    }
+
+    const curDepth = getCurrentNavDepth();
+    const st = event && event.state;
+    const isOurs = Boolean(st && st.sanctuaryNav && typeof st.depth === 'number');
+
+    if (isOurs) {
+      navHistory.markIgnoreHashchange(window.location.hash);
+      if (st.depth < curDepth) {
+        if (curDepth - st.depth === 1) {
+          handleSingleEscape({ fromPopstate: true });
+        } else {
+          if (isWorkPreviewOpen()) {
+            closeWorkPreview(true, { fromPopstate: true, skipHistorySync: true });
+          }
+          if (isEmailEnvelopeOpen()) {
+            navHistory.suppressEnvelopePop = true;
+            state.galleryController.setEmailEnvelopeOpen(false);
+          }
+          if (st.depth === 0) {
+            returnToEntrance(false, { fromPopstate: true });
+          } else if (st.depth === 1) {
+            navHistory.suppressStationHistory = true;
+            try {
+              if (state.galleryController) state.galleryController.goToStation('overview');
+            } finally {
+              navHistory.suppressStationHistory = false;
+            }
+          } else if (st.depth === 2) {
+            navHistory.suppressStationHistory = true;
+            try {
+              if (state.galleryController) state.galleryController.goToStation(st.station || 'overview');
+            } finally {
+              navHistory.suppressStationHistory = false;
+            }
+          }
+        }
+        return;
+      }
+
+      if (st.depth > curDepth) {
+        if (st.view === 'overview') {
+          enterExhibition({ targetStation: 'overview', skipHistorySync: true });
+        } else if (st.view === 'station') {
+          enterExhibition({ targetStation: st.station || 'overview', skipHistorySync: true });
+        } else if (st.view === 'work-preview') {
+          if (state.stage === 'gallery' && state.activeStation === 'works') {
+            openWorkPreview(st.workId, null, { skipHistorySync: true });
+          } else {
+            enterExhibition({
+              targetStation: 'works',
+              openWorkId: st.workId || null,
+              skipHistorySync: true,
+            });
+          }
+        } else if (st.view === 'contact-envelope') {
+          if (state.stage === 'gallery' && state.activeStation === 'contact' && state.galleryController) {
+            navHistory.suppressEnvelopePush = true;
+            state.galleryController.setEmailEnvelopeOpen(true);
+          } else {
+            enterExhibition({ targetStation: 'contact', skipHistorySync: true });
+            if (state.galleryController) {
+              navHistory.suppressEnvelopePush = true;
+              state.galleryController.setEmailEnvelopeOpen(true);
+            }
+          }
+        }
+        return;
+      }
+
+      // Same depth reconciliation
+      if (st.view === 'station' && isWorkPreviewOpen()) {
+        closeWorkPreview(false, { fromPopstate: true });
+      } else if (st.view === 'work-preview' && st.workId && st.workId !== state.activeWorkId) {
+        openWorkPreview(st.workId, null, { skipHistorySync: true });
+      } else if (st.view === 'station' && st.station && st.station !== state.activeStation) {
+        navHistory.suppressStationHistory = true;
+        try {
+          if (state.galleryController) state.galleryController.goToStation(st.station);
+        } finally {
+          navHistory.suppressStationHistory = false;
+        }
+      }
+      return;
+    }
+
+    // Untagged or synthetic PopStateEvent
+    const route = resolveRouteFromHash(window.location.hash);
+    const activeWorkMatches = Boolean(
+      route.openWorkId &&
+      state.activeWorkId &&
+      (route.openWorkId === state.activeWorkId ||
+        (state.data && Array.isArray(state.data.works) && state.data.works.some(
+          (w) => (w.id === state.activeWorkId || w.slug === state.activeWorkId) &&
+            (w.id === route.openWorkId || w.slug === route.openWorkId)
+        )))
+    );
+    const isExplicitDifferentHash = Boolean(
+      (route.openWorkId && !activeWorkMatches) ||
+      (route.stage === 'gallery' &&
+        route.station &&
+        route.station !== state.activeStation &&
+        !(curDepth === 3 && route.station === state.activeStation))
+    );
+    if (isExplicitDifferentHash) {
+      return;
+    }
+
+    if (curDepth > 0) {
+      navHistory.markIgnoreHashchange(window.location.hash);
+      handleSingleEscape({ fromPopstate: true });
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -1415,8 +1842,14 @@
           if (station !== 'works') {
             clearArticleScrollMemory();
           }
-          if (state.stage === 'gallery' && (!els.previewOverlay || els.previewOverlay.hidden)) {
-            updateHashSilently(hashForStation(station));
+          if (navHistory.suppressStationHistory) {
+            navHistory.suppressStationHistory = false;
+          } else if (state.stage === 'gallery' && !isWorkPreviewOpen()) {
+            if (station === 'overview') {
+              navHistory.popOrReplaceTo(1, 'overview', '#pavilion');
+            } else {
+              navHistory.push(2, 'station', hashForStation(station), { station });
+            }
           }
           announce(`Moved to ${station === 'overview' ? 'Sanctuary Overview' : `${station} station`}`);
         },
@@ -1430,6 +1863,21 @@
           handleContactAction(contactKey);
         },
         onEmailEnvelopeChange: (isOpen) => {
+          if (isOpen) {
+            if (navHistory.suppressEnvelopePush) {
+              navHistory.suppressEnvelopePush = false;
+            } else if (state.stage === 'gallery' && state.activeStation === 'contact') {
+              navHistory.push(3, 'contact-envelope', '#contact');
+            }
+          } else if (navHistory.suppressEnvelopePop) {
+            navHistory.suppressEnvelopePop = false;
+          } else if (
+            state.stage === 'gallery' &&
+            state.galleryController &&
+            state.galleryController.getCurrentStation() === 'contact'
+          ) {
+            navHistory.popOrReplaceTo(2, 'station', '#contact', { station: 'contact' });
+          }
           announce(isOpen ? 'Opened correspondence envelope' : 'Closed correspondence envelope');
         },
         onStarInteract: (action) => {
@@ -1442,7 +1890,22 @@
 
     window.__getGalleryDebug = () => (state.galleryController ? state.galleryController.getDebugStats() : null);
 
-    window.addEventListener('hashchange', () => applyHashRoute(false));
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', () => {
+      if (navHistory.shouldIgnoreHashchange(window.location.hash)) return;
+      const route = resolveRouteFromHash(window.location.hash);
+      if (
+        (route.stage === 'entrance' && state.stage === 'entrance') ||
+        (route.stage === 'gallery' &&
+          state.stage === 'gallery' &&
+          route.station === state.activeStation &&
+          ((!route.openWorkId && !isWorkPreviewOpen()) ||
+            (route.openWorkId && isWorkPreviewOpen() && route.openWorkId === state.activeWorkId)))
+      ) {
+        return;
+      }
+      applyHashRoute(false, { fromHashChange: true });
+    });
     window.addEventListener('pageshow', handlePageShow);
 
     try {
@@ -1470,8 +1933,14 @@
             instantPreview: Boolean(initialRoute.openWorkId),
             preserveScrollMemory: Boolean(initialRoute.openWorkId),
             waitForBackdrop: Boolean(hadReturnTransition || initialRoute.openWorkId),
+            initialSeed: {
+              route: initialRoute,
+              hadReturnTransition,
+            },
           }
         );
+      } else {
+        navHistory.seedInitialHistory(initialRoute);
       }
     } catch (err) {
       if (els.loadError) {

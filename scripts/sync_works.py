@@ -101,7 +101,7 @@ if let cDate = attrs[PDFDocumentAttribute.creationDateAttribute] as? Date {
 }
 
 var pagesOut: [PageItem] = []
-let figRegex = try! NSRegularExpression(pattern: "^(?:\\((?:TOP|BOTTOM)\\)\\s*)?Figure\\s+(?:[0-9]+[A-Z]?|[A-Z](?:\\.[0-9]+)?)\\s*:", options: [.caseInsensitive])
+let figRegex = try! NSRegularExpression(pattern: "^(?:\\((?:TOP|BOTTOM)\\)\\s*)?Figure\\s+(?:[0-9]+(?:\\.[0-9]+)?[A-Z]?|[A-Z](?:\\.[0-9]+)?)\\s*:", options: [.caseInsensitive])
 
 for i in 0..<doc.pageCount {
     guard let page = doc.page(at: i) else { continue }
@@ -149,7 +149,7 @@ for i in 0..<doc.pageCount {
     }
 
     var renderPath: String? = nil
-    if renderMode == "slides" || hasFigureCaption {
+    if renderMode == "slides" || hasFigureCaption || (renderMode == "cover" && i == 0) {
         let scale: CGFloat = renderMode == "slides" ? 2.0 : 3.0
         let pxW = Int(box.width * scale)
         let pxH = Int(box.height * scale)
@@ -3225,6 +3225,1598 @@ def parse_quantum_entanglement_work(
     return article_doc, content_entry_patch
 
 
+EPQ_MAJOR_HEADING_RE = re.compile(r"^(\d+)\s+([A-Za-z].+)$")
+EPQ_SUB_HEADING_RE = re.compile(r"^(\d+\.\d+)\s+([A-Za-z].+)$")
+
+# Deterministic mapping from inline footnote numbers (1..46) to 1-based Bibliography indices (1..41)
+EPQ_FOOTNOTE_TO_BIB: dict[int, int] = {
+    1: 1,    # Einstein 1907
+    2: 3,    # Harman 1991
+    3: 7,    # Winterberg 1986
+    4: 6,    # Pereira 2008
+    5: 19,   # Sartori 1996
+    6: 1,    # Einstein 1907
+    7: 29,   # Ananthaswamy 2017
+    8: 30,   # Quantum physics (New Scientist)
+    9: 16,   # Feynman 2020
+    10: 37,  # Feynman 1964
+    11: 28,  # Joseph Ford Quotes
+    12: 17,  # Gleick 1998
+    13: 4,   # Bohr 1999
+    14: 36,  # Arvin Ash 2020
+    15: 9,   # Pais 1979
+    16: 10,  # Aspect 1999
+    17: 39,  # Feynman et al. 1963
+    18: 13,  # Aspect 1976
+    19: 27,  # Cartlidge 2018
+    20: 8,   # Rietdijk 1966
+    21: 14,  # Strogatz 2019
+    22: 34,  # Professor Dave 2018
+    23: 39,  # Feynman et al. 1963
+    24: 35,  # World Science Festival 2020
+    25: 17,  # Gleick 1998
+    26: 26,  # wave-particle duality, uncertainty principle
+    27: 39,  # Feynman et al. 1963
+    28: 25,  # ISMMS et al. 2022
+    29: 15,  # Carroll 2019
+    30: 23,  # Wolchover 2016
+    31: 39,  # Feynman et al. 1963
+    32: 2,   # Michelson & Morley 1928
+    33: 33,  # ayuta 2016
+    34: 24,  # Marett 2022
+    35: 18,  # Rovelli et al. 2019
+    36: 11,  # Page & Wootters 1983
+    37: 40,  # Einstein 1933
+    38: 20,  # Chandrasekhar & Eddington 1983
+    39: 12,  # Ives & Stilwell 1941
+    40: 6,   # Pereira 2008
+    41: 22,  # Rovelli 2008
+    42: 38,  # Feynman 1965
+    43: 21,  # Quantum Field Theory (SEP)
+    44: 32,  # Fermilab 2016
+    45: 5,   # He et al. 2016
+    46: 31,  # Kurzgesagt 2018
+}
+
+
+def epq_merge_baseline_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Sort lines by (yTop, x) and merge same-baseline PDFKit fragments cleanly."""
+    sorted_lines = sorted(lines, key=lambda item: (round(item["yTop"], 1), item["x"]))
+    merged: list[dict[str, Any]] = []
+    for l in sorted_lines:
+        txt = l["text"].strip()
+        if not txt:
+            continue
+        if merged and abs(merged[-1]["yTop"] - l["yTop"]) <= 2.2:
+            prev_t = merged[-1]["text"].rstrip()
+            gap = l["x"] - (merged[-1]["x"] + merged[-1]["w"])
+            sep = " " if gap > 1.5 or not prev_t.endswith((" ", "-")) else ""
+            merged[-1]["text"] = f"{prev_t}{sep}{txt}".strip()
+            merged[-1]["w"] = max(merged[-1]["w"], (l["x"] + l["w"]) - merged[-1]["x"])
+            merged[-1]["h"] = max(merged[-1]["h"], l["h"])
+        else:
+            merged.append(dict(l, text=txt))
+    return merged
+
+
+def epq_parse_bibliography(pages: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Parse Section 7 Bibliography (Pages 27–29) into numbered reference entries with intact URLs."""
+    raw_entries: list[str] = []
+    cur_buf: list[str] = []
+
+    def flush_ref() -> None:
+        nonlocal cur_buf
+        if not cur_buf:
+            return
+        joined = dehyphenate_and_join(cur_buf)
+        # Rejoin wrapped URLs split across lines
+        joined = re.sub(
+            r"(https?://\S+)\s+([A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+/?)",
+            lambda m: m.group(1) + m.group(2) if m.group(1).endswith(("-", "/")) else m.group(0),
+            joined,
+        )
+        # Clean stray spaces/dropped hyphens in hyphenated URL slugs
+        joined = joined.replace(
+            "https://physicsworld.com/a/does-general-relativity-violate-determinism-insidecharged-black-holes/",
+            "https://physicsworld.com/a/does-general-relativity-violate-determinism-inside-charged-black-holes/",
+        ).replace(
+            "https://physicsworld.com/a/does-general-relativity-violate-determinism-inside- charged-black-holes/",
+            "https://physicsworld.com/a/does-general-relativity-violate-determinism-inside-charged-black-holes/",
+        )
+        joined = joined.replace(
+            "https://blogs.scientificamerican.com/observations/what-does-quantum-theory-actuallytell-us-about-reality/",
+            "https://blogs.scientificamerican.com/observations/what-does-quantum-theory-actually-tell-us-about-reality/",
+        ).replace(
+            "https://blogs.scientificamerican.com/observations/what-does-quantum-theory-actually- tell-us-about-reality/",
+            "https://blogs.scientificamerican.com/observations/what-does-quantum-theory-actually-tell-us-about-reality/",
+        )
+        joined = re.sub(r"\s{2,}", " ", joined).strip()
+        if joined:
+            raw_entries.append(joined)
+        cur_buf = []
+
+    for page in pages[26:29]:
+        lines = epq_merge_baseline_lines([
+            l for l in page["cleanLines"]
+            if 78.0 <= l["yTop"] <= 775.0
+        ])
+        for l in lines:
+            t = l["text"].strip()
+            if not t:
+                continue
+            if re.match(r"^7(?:\.\d+)?\s+", t):
+                continue
+            if t.startswith("Ø"):
+                flush_ref()
+                cur_buf = [t.lstrip("Ø").strip()]
+            elif cur_buf:
+                cur_buf.append(t)
+    flush_ref()
+
+    return [{"number": str(idx + 1), "text": txt} for idx, txt in enumerate(raw_entries)]
+
+
+def epq_format_inline_citations_and_math(text: str) -> str:
+    """Replace PDF superscript footnote markers with bracketed [bib] citations and add KaTeX inline math."""
+    def bib_ref(fn_num: int) -> str:
+        bib = EPQ_FOOTNOTE_TO_BIB.get(fn_num)
+        return str(bib) if bib is not None else str(fn_num)
+
+    # Multi-footnote cluster on Page 9: "relativity.1 2" -> "relativity.[1, 3]"
+    text = re.sub(
+        r"\brelativity\.1\s+2\b",
+        f"relativity. [{bib_ref(1)}, {bib_ref(2)}]",
+        text,
+    )
+
+    # Exact glued superscript footnote anchors extracted from PDFKit lines (Pages 9–24)
+    fn_replacements: list[tuple[str, int]] = [
+        (r"\bones\.3\b", 3),
+        (r"\bTransformations4\b", 4),
+        (r"\bgeometry,5\b", 5),
+        (r"\bdilation,6\b", 6),
+        (r"\bscales\.7\b", 7),
+        (r"\bquantization\.8\b", 8),
+        (r"\bmagnitudes\.9\b", 9),
+        (r"\bquanta10\b", 10),
+        (r"loaded\.”\s*11\b", 11),
+        (r"\bevents\.12\b", 12),
+        (r"\bparticles\.13\b", 13),
+        (r"\bparadox14\b", 14),
+        (r"at it\?”15\b", 15),
+        (r"\bfurther\.16\b", 16),
+        (r"\bfunction\.17\b", 17),
+        (r"\b1980-82\.18\b", 18),
+        (r"\bUniverse,19\b", 19),
+        (r"relativity,’20\b", 20),
+        (r"\bthis\.21\b", 21),
+        (r"\bencompassing it22\b", 22),
+        (r"\bwave,23\b", 23),
+        (r"\bfunction\.24\b", 24),
+        (r"\bnature25\b", 25),
+        (r"\bphotons\.26\b", 26),
+        (r"\bequations27\b", 27),
+        (r"\bexperiment\.28\b", 28),
+        (r"\btime\.29\b", 29),
+        (r"\btime\.30\b", 30),
+        (r"\bfactors\.31\b", 31),
+        (r"\bexperiment32\b", 32),
+        (r"\bparticle\.33\b", 33),
+        (r"\bThorndike\.34\b", 34),
+        (r"\babsolute,35\b", 35),
+        (r"\b1983\.36\b", 36),
+        (r"simpler\.”\s*37\b", 37),
+        (r"\bEddington38\b", 38),
+        (r"\bStilwell39\b", 39),
+        (r"\btheory\.40\b", 40),
+        (r"\bgraviton\.41\b", 41),
+        (r"\bforces42\b", 42),
+        (r"\bDirac\.43\b", 43),
+        (r"\bfields\.44\b", 44),
+        (r"\btheory\.45\b", 45),
+        (r"\bUniverse\.46\b", 46),
+    ]
+    for pat, fn_num in fn_replacements:
+        b_idx = bib_ref(fn_num)
+        def _repl(m: re.Match[str], b: str = b_idx) -> str:
+            tok = m.group(0)
+            cleaned = re.sub(r"\s*\d+$", "", tok)
+            return f"{cleaned} [{b}]"
+        text = re.sub(pat, _repl, text)
+
+    # Crisp KaTeX inline math
+    text = re.sub(r"\b2c2\b", r"$2c^2$", text)
+    text = re.sub(r"\bv2\b", r"$v^2$", text)
+    text = re.sub(r"\b10-10\s*m\b", r"$10^{-10}\\ \\mathrm{m}$", text)
+    text = re.sub(r"\bC-60\b", r"$\\mathrm{C}_{60}$", text)
+    text = re.sub(r"\s{2,}", " ", text).strip()
+    return text
+
+
+def epq_build_synthesis_table() -> dict[str, Any]:
+    """Structured comparative summary table of Relativity vs Quantum Mechanics."""
+    return {
+        "type": "table",
+        "variant": "wrap",
+        "caption": "Comparative summary of Special & General Relativity versus Quantum Mechanics across foundational axes examined in Sections 2–5.",
+        "headers": [
+            "Foundational Axis",
+            "Special & General Relativity",
+            "Quantum Mechanics",
+            "Unification Direction",
+        ],
+        "rows": [
+            [
+                "Primary Regime",
+                "High velocities ($v \\sim c$) and massive astronomical scales",
+                "Atomic and subatomic scales ($\\lambda \\approx 10^{-10}\\ \\mathrm{m}$)",
+                "Relativistic field excitations across all scales",
+            ],
+            [
+                "Locality",
+                "Strictly local; no causal signal exceeds $c$",
+                "Non-local entanglement; Bell inequality violated (Aspect 1980–82)",
+                "Microcausality in Quantum Field Theory",
+            ],
+            [
+                "Determinism",
+                "Deterministic evolution along relativistic worldlines",
+                "Probabilistic wave functions ($|\\psi|^2$) & Heisenberg uncertainty",
+                "Probabilistic amplitudes over relativistic fields",
+            ],
+            [
+                "Spacetime & Time",
+                "Malleable 4D curved spacetime; Lorentz factor $\\gamma$",
+                "Absolute background time; discrete quantum transitions",
+                "Page–Wootters relational time & emergent spacetime",
+            ],
+            [
+                "Gravitation",
+                "Geometric curvature of 4D spacetime",
+                "Hypothetical spin-2 mediator (graviton) without renormalisable quantum formulation",
+                "Loop Quantum Gravity & 11D String / M-Theory",
+            ],
+        ],
+    }
+
+
+def parse_epq_work(
+    slug: str,
+    pdf_path: Path,
+    meta_override: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Parse 2022 Relativity vs Quantum Mechanics manuscript with cover figure, KaTeX Lorentz math, and bibliography."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        raw_doc = run_swift_extractor(pdf_path, tmpdir, "cover")
+        pages = raw_doc["pages"]
+        for page in pages:
+            page_h = page["height"]
+            filtered = apply_page_annotations(page)
+            page["cleanLines"] = [
+                l for l in filtered
+                if l["text"].strip() != "\ufffc"
+                and not is_page_number_line(l, page["width"], page_h)
+            ]
+
+        assets_out_dir = ASSETS_WORKS_DIR / slug
+        if assets_out_dir.exists():
+            for old_fig in assets_out_dir.glob("fig-*.png"):
+                old_fig.unlink()
+
+        figures_by_id: dict[str, dict[str, Any]] = {}
+        page1 = pages[0]
+        p1_render = page1.get("renderedImagePath")
+        if p1_render and Path(p1_render).exists():
+            page1_img = Image.open(p1_render)
+            out_path = assets_out_dir / "fig-1.png"
+            crop_w, crop_h = crop_and_trim_figure(
+                page1_img,
+                60.0,
+                200.0,
+                535.0,
+                530.0,
+                page1["width"],
+                page1["height"],
+                out_path,
+            )
+            figures_by_id["1"] = {
+                "type": "figure",
+                "id": "fig-1",
+                "number": "1",
+                "label": "Figure 1",
+                "caption": "Visualisation of four-dimensional spacetime curvature and geometric throat topology bridging relativistic gravitation and quantum structure.",
+                "src": f"./assets/works/{slug}/fig-1.png",
+                "width": crop_w,
+                "height": crop_h,
+                "page": 1,
+            }
+
+    references = epq_parse_bibliography(pages)
+
+    eq1_block = {
+        "type": "equation",
+        "number": "1",
+        "label": "Equation (1) · Lorentz Factor",
+        "latex": r"\gamma = \frac{1}{\sqrt{1 - \frac{v^2}{c^2}}}",
+        "caption": "Lorentz factor $\\gamma$ governing relativistic time dilation and length contraction for relative velocity $v$ and vacuum light speed $c$.",
+    }
+    eq2_block = {
+        "type": "equation",
+        "number": "2",
+        "label": "Equation (2) · Low-Velocity Binomial Approximation",
+        "latex": r"\gamma \approx 1 + \frac{v^2}{2c^2}",
+        "caption": "First-order binomial expansion of the Lorentz factor for $v \\ll c$, showing why relativistic corrections remain negligible at everyday speeds.",
+    }
+    epigraph_block = {
+        "type": "callout",
+        "label": "Epigraph · Max Planck",
+        "text": "“When you change the way you look at things, the things you look at change.” — Max Planck",
+    }
+
+    sections: list[dict[str, Any]] = []
+    current_section: dict[str, Any] | None = None
+    para_lines: list[dict[str, Any]] = []
+    list_items: list[str] = []
+    eq1_placed = False
+    eq2_placed = False
+    ford_quote_placed = False
+    einstein_quote_placed = False
+
+    def ensure_sec(sec_id: str, number: str, title_txt: str, level: int = 2) -> dict[str, Any]:
+        sec = {
+            "id": sec_id,
+            "number": number,
+            "title": title_txt,
+            "level": level,
+            "blocks": [],
+        }
+        sections.append(sec)
+        return sec
+
+    def flush_list() -> None:
+        nonlocal list_items
+        if not list_items or current_section is None:
+            list_items = []
+            return
+        current_section["blocks"].append({
+            "type": "list",
+            "ordered": False,
+            "items": [{"text": epq_format_inline_citations_and_math(it)} for it in list_items],
+        })
+        list_items = []
+
+    def flush_para() -> None:
+        nonlocal para_lines
+        if not para_lines or current_section is None:
+            para_lines = []
+            return
+        joined = dehyphenate_and_join([item["text"] for item in para_lines])
+        joined = epq_format_inline_citations_and_math(joined)
+        if joined:
+            blocks = current_section["blocks"]
+            if (
+                blocks
+                and blocks[-1]["type"] == "paragraph"
+                and not re.search(r"[.!?:”\"']$", blocks[-1]["text"].rstrip())
+                and re.match(r"^[a-z0-9($\[]", joined)
+            ):
+                prev_txt = blocks[-1]["text"].rstrip()
+                if prev_txt.endswith("-"):
+                    blocks[-1]["text"] = prev_txt[:-1] + joined
+                else:
+                    blocks[-1]["text"] = prev_txt + " " + joined
+            else:
+                blocks.append({"type": "paragraph", "text": joined})
+        para_lines = []
+
+    # Process main body (Pages 5–26) and Evaluation (Pages 30–31, renumbered to Section 7)
+    body_page_indices = list(range(4, 26)) + [29, 30]
+    for pidx in body_page_indices:
+        page = pages[pidx]
+        pnum = page["pageNumber"]
+        raw_lines = [
+            l for l in page["cleanLines"]
+            if 78.0 <= l["yTop"] <= 775.0
+        ]
+        # Exclude footnotes at bottom of pages 5–26
+        filtered_lines = [
+            l for l in raw_lines
+            if not (5 <= pnum <= 26 and l["h"] < 15.0 and l["yTop"] >= 680.0)
+        ]
+        merged_lines = epq_merge_baseline_lines(filtered_lines)
+
+        for l in merged_lines:
+            txt = l["text"].strip()
+            y = l["yTop"]
+            h = l["h"]
+            x = l["x"]
+            if not txt:
+                continue
+
+            # Replace broken Word equations on Pages 9 and 10
+            if pnum == 9 and 605.0 <= y <= 670.0:
+                flush_list()
+                flush_para()
+                if not eq1_placed and current_section is not None:
+                    current_section["blocks"].append(eq1_block)
+                    eq1_placed = True
+                continue
+            if pnum == 10 and 112.0 <= y <= 160.0:
+                flush_list()
+                flush_para()
+                if not eq2_placed and current_section is not None:
+                    current_section["blocks"].append(eq2_block)
+                    eq2_placed = True
+                continue
+
+            # Centered quotations (Page 13 Joseph Ford, Page 21 Albert Einstein)
+            if pnum == 13 and 188.0 <= y <= 220.0:
+                flush_list()
+                flush_para()
+                if not ford_quote_placed and current_section is not None:
+                    q_txt = epq_format_inline_citations_and_math(
+                        "“God is playing dice with the Universe, but they’re loaded dice. And the main objective of physics now is to find out by what rules were they loaded.”11"
+                    )
+                    current_section["blocks"].append({
+                        "type": "callout",
+                        "label": "Quotation · Joseph Ford",
+                        "text": q_txt,
+                    })
+                    ford_quote_placed = True
+                continue
+            if pnum == 21 and 400.0 <= y <= 425.0:
+                flush_list()
+                flush_para()
+                if not einstein_quote_placed and current_section is not None:
+                    q_txt = epq_format_inline_citations_and_math(
+                        "“Everything should be made as simple as possible, but no simpler.”37"
+                    )
+                    current_section["blocks"].append({
+                        "type": "callout",
+                        "label": "Quotation · Albert Einstein",
+                        "text": q_txt,
+                    })
+                    einstein_quote_placed = True
+                continue
+
+            # Major section headings
+            m_maj = EPQ_MAJOR_HEADING_RE.match(txt)
+            if h >= 23.0 and m_maj:
+                flush_list()
+                flush_para()
+                raw_num = m_maj.group(1)
+                sec_num = "7" if raw_num == "8" else raw_num
+                sec_title = clean_inline_artifacts(m_maj.group(2).strip())
+                current_section = ensure_sec(
+                    f"sec-{sec_num}-{slug_to_id(sec_title)}",
+                    sec_num,
+                    sec_title,
+                    level=2,
+                )
+                if sec_num == "1":
+                    current_section["blocks"].append(epigraph_block)
+                continue
+
+            # Subsection headings
+            m_sub = EPQ_SUB_HEADING_RE.match(txt)
+            if 19.0 <= h < 23.0 and m_sub:
+                flush_list()
+                flush_para()
+                sub_num = m_sub.group(1)
+                sub_title = clean_inline_artifacts(m_sub.group(2).strip())
+                if sub_title.lower() == "research review":
+                    sub_title = "Literature & Source Review"
+                current_section = ensure_sec(
+                    f"sec-{slug_to_id(sub_num)}-{slug_to_id(sub_title)}",
+                    sub_num,
+                    sub_title,
+                    level=3,
+                )
+                continue
+
+            # Hyphen bulleted lists (Pages 6 & 9)
+            if x >= 95.0 and txt.startswith("- "):
+                flush_para()
+                list_items.append(txt[2:].strip())
+                continue
+            elif list_items:
+                flush_list()
+
+            # Clean residual student-ish acronym references in prose
+            txt = re.sub(r"\bthis EPQ\b", "this study", txt)
+            txt = re.sub(r"\bmy EPQ\b", "this study", txt)
+            txt = re.sub(r"\bthe EPQ\b", "this study", txt)
+            txt = re.sub(r"\bEPQ\b", "study", txt)
+
+            if para_lines:
+                prev = para_lines[-1]
+                same_page = prev["_page"] == pnum
+                v_gap = (y - (prev["yTop"] + prev["h"])) if same_page else 0.0
+                if not same_page or v_gap > 8.0:
+                    flush_para()
+            para_lines.append({"text": txt, "x": x, "yTop": y, "h": h, "_page": pnum})
+
+        flush_list()
+        flush_para()
+
+    # Insert Figure 1 in 2.1 and comparative synthesis Table in 6.2
+    placed_fig1 = False
+    placed_table = False
+    for sec in sections:
+        new_blocks: list[dict[str, Any]] = []
+        for blk in sec["blocks"]:
+            if (
+                sec["id"].startswith("sec-6-2")
+                and not placed_table
+                and blk.get("type") == "paragraph"
+                and blk["text"].startswith("Overall, it is irrational")
+            ):
+                new_blocks.append(epq_build_synthesis_table())
+                placed_table = True
+            new_blocks.append(blk)
+            if (
+                sec["id"].startswith("sec-2-1")
+                and not placed_fig1
+                and "1" in figures_by_id
+                and blk.get("type") == "paragraph"
+                and "how the fabric works." in blk["text"]
+            ):
+                new_blocks.append(figures_by_id["1"])
+                placed_fig1 = True
+        sec["blocks"] = new_blocks
+
+    # Metadata overrides
+    title = meta_override.get(
+        "title",
+        "Are the Theories of Relativity Compatible with the Theory of Quantum Mechanics?",
+    )
+    authors = meta_override.get("authors", ["Aaditya Deshmukh"])
+    venue = meta_override.get("venue", "")
+    supervisors = meta_override.get("supervisors", "")
+    year = normalize_year_only(meta_override.get("year") or "2022", "2022")
+    date_str = normalize_year_only(meta_override.get("date") or year, year)
+    abstract_katex = meta_override.get("abstract", "")
+    abstract_plain = meta_override.get("abstractPlain") or abstract_katex
+    category_str = meta_override.get("category", "Theoretical Physics")
+    sublabel_str = meta_override.get("sublabel", "Relativity & Quantum Foundations")
+    placard_label_str = meta_override.get("placardLabel", "Theoretical Physics · Spacetime & Quanta")
+    tags = meta_override.get("tags", [
+        "General Relativity",
+        "Quantum Mechanics",
+        "Bell's Inequality",
+        "Spacetime",
+        "Quantum Field Theory",
+        "String Theory",
+    ])
+    metrics = meta_override.get("metrics", [])
+
+    total_words = len(abstract_katex.split())
+    for sec in sections:
+        for blk in sec["blocks"]:
+            btype = blk.get("type")
+            if btype == "paragraph":
+                total_words += len(blk.get("text", "").split())
+            elif btype == "list":
+                for it in blk.get("items", []):
+                    total_words += len(it.get("text", "").split())
+            elif btype == "callout":
+                total_words += len(blk.get("text", "").split())
+            elif btype == "figure":
+                total_words += len(blk.get("caption", "").split())
+            elif btype == "table":
+                total_words += len(blk.get("caption", "").split())
+                for row in blk.get("rows", []):
+                    total_words += sum(len(str(c).split()) for c in row)
+    reading_mins = max(1, round(total_words / 210))
+
+    toc: list[dict[str, Any]] = [{"id": "section-abstract", "number": "", "title": "Abstract", "level": 2}]
+    for sec in sections:
+        if sec["id"].startswith("sec-7-"):
+            continue
+        toc.append({
+            "id": sec["id"],
+            "number": sec["number"],
+            "title": sec["title"],
+            "level": sec["level"],
+        })
+    for sec in sections:
+        if sec["id"].startswith("sec-7-"):
+            toc.append({
+                "id": sec["id"],
+                "number": sec["number"],
+                "title": sec["title"],
+                "level": sec["level"],
+            })
+    if references:
+        toc.append({"id": "section-references", "number": "8", "title": "References", "level": 2})
+
+    figures_ordered = [figures_by_id[k] for k in ("1",) if k in figures_by_id]
+
+    article_doc: dict[str, Any] = {
+        "slug": slug,
+        "title": title,
+        "authors": authors,
+        "date": date_str,
+        "year": year,
+        "venue": venue,
+        "supervisors": supervisors,
+        "category": category_str,
+        "sublabel": sublabel_str,
+        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "readingTime": f"{reading_mins} min read",
+        "wordCount": total_words,
+        "tags": tags,
+        "metrics": metrics,
+        "abstract": abstract_katex,
+        "referencesSectionNumber": "8",
+        "toc": toc,
+        "sections": sections,
+        "acknowledgements": [],
+        "references": references,
+        "figures": figures_ordered,
+    }
+    if placard_label_str:
+        article_doc["placardLabel"] = placard_label_str
+    if "featured" in meta_override:
+        article_doc["featured"] = bool(meta_override["featured"])
+
+    summary_snippet = meta_override.get("summary") or (
+        abstract_plain.split(". ")[0] + "." if ". " in abstract_plain else abstract_plain[:220]
+    )
+
+    content_entry_patch: dict[str, Any] = {
+        "slug": slug,
+        "format": "article",
+        "title": title,
+        "authors": authors,
+        "category": category_str,
+        "sublabel": sublabel_str,
+        "date": date_str,
+        "year": year,
+        "venue": venue,
+        "supervisors": supervisors,
+        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "readingTime": f"{reading_mins} min read",
+        "tags": tags,
+        "abstract": abstract_plain,
+        "summary": summary_snippet,
+        "hasFullArticle": True,
+        "previewOnly": False,
+        "articleDataUrl": f"./data/works/{slug}.json",
+        "documentUrl": "",
+    }
+    if placard_label_str:
+        content_entry_patch["placardLabel"] = placard_label_str
+    if "featured" in meta_override:
+        content_entry_patch["featured"] = bool(meta_override["featured"])
+    if meta_override.get("sortDate"):
+        content_entry_patch["sortDate"] = str(meta_override["sortDate"])
+    if meta_override.get("motif"):
+        content_entry_patch["motif"] = str(meta_override["motif"])
+
+    return article_doc, content_entry_patch
+
+
+TMMS_MAJOR_HEADING_RE = re.compile(r"^([1-9])\.\s+([A-Z].+)$")
+TMMS_SUB_HEADING_RE = re.compile(r"^([1-9]\.[1-9])\s+([A-Z].+)$")
+TMMS_ROMAN_REF_RE = re.compile(r"^(x|ix|viii|vii|vi|iv|v|iii|ii|i)\.\s*(.+)$", re.I)
+
+
+def clean_tmms_inline_math(text: str) -> str:
+    """Normalise Cambria-Math and PDFKit inline symbol artifacts into crisp KaTeX $...$ expressions."""
+    urls: list[str] = []
+
+    def mask_url(m: re.Match[str]) -> str:
+        urls.append(m.group(0))
+        return f"__URL_{len(urls) - 1}__"
+
+    text = re.sub(r"https?://\S+", mask_url, text)
+
+    exact_replacements = [
+        ("FIGURE ", "Figure "),
+        ("TABLE ", "Table "),
+        ("modes)1 ", "modes) [9] "),
+        ("modes)1", "modes) [9]"),
+        ("‘a. ’", "‘a.’"),
+        ("‘A. ’", "‘A.’"),
+        ("finetuned", "fine-tuned"),
+        ("fibrecoupled", "fibre-coupled"),
+        ("leastsquare", "least-square"),
+        ("Python 𝑡𝑚𝑚 package", "Python `tmm` package"),
+        ("FWHM = 18.5 ± 0.5𝑛𝑚", r"$\mathrm{FWHM} = 18.5 \pm 0.5\ \mathrm{nm}$"),
+        ("FWHM = 8.0 ± 1.5𝑛𝑚", r"$\mathrm{FWHM} = 8.0 \pm 1.5\ \mathrm{nm}$"),
+        ("Q-factor = 28 ± 1", r"$Q\text{-factor} = 28 \pm 1$"),
+        ("Q-factor = 80 ± 20", r"$Q\text{-factor} = 80 \pm 20$"),
+        ("18.5 ± 0.5𝑛𝑚", r"$18.5 \pm 0.5\ \mathrm{nm}$"),
+        ("8.0 ± 1.5𝑛𝑚", r"$8.0 \pm 1.5\ \mathrm{nm}$"),
+        ("3.2 ± 0.3𝜇𝑚", r"$3.2 \pm 0.3\ \mu\mathrm{m}$"),
+        ("4.2 ± 0.5𝜇𝑚", r"$4.2 \pm 0.5\ \mu\mathrm{m}$"),
+        ("3𝜇𝑚-diameter", r"$3\ \mu\mathrm{m}$-diameter"),
+        ("3𝜇𝑚", r"$3\ \mu\mathrm{m}$"),
+        ("3μm", r"$3\ \mu\mathrm{m}$"),
+        ("1𝜇𝑚", r"$1\ \mu\mathrm{m}$"),
+        ("405𝑛𝑚", r"$405\ \mathrm{nm}$"),
+        ("405nm", r"$405\ \mathrm{nm}$"),
+        ("660𝑛𝑚", r"$660\ \mathrm{nm}$"),
+        ("520nm", r"$520\ \mathrm{nm}$"),
+        ("𝑇𝑖𝑂2", r"$\mathrm{TiO}_2$"),
+        ("TiO2", r"$\mathrm{TiO}_2$"),
+        ("𝑆𝑖𝑂2", r"$\mathrm{SiO}_2$"),
+        ("SiO2", r"$\mathrm{SiO}_2$"),
+        ("CsPbBr3", r"$\mathrm{CsPbBr}_3$"),
+        ("𝜆0", r"$\lambda_0$"),
+        ("indices 𝑛, and thicknesses 𝑑.", r"indices $n$, and thicknesses $d$."),
+        ("𝑑𝑠 = 2μm", r"$d_s = 2\ \mu\mathrm{m}$"),
+        ("𝐿 = 3μm", r"$L = 3\ \mu\mathrm{m}$"),
+        ("qth mode", r"$q^{\mathrm{th}}$ mode"),
+        ("𝜆𝑞", r"$\lambda_q$"),
+    ]
+    for old, new in exact_replacements:
+        text = text.replace(old, new)
+
+    text = clean_inline_artifacts(text)
+    for idx, url in enumerate(urls):
+        text = text.replace(f"__URL_{idx}__", url)
+    return text
+
+
+def tmms_crop_figures(pages: list[dict[str, Any]], slug: str) -> dict[str, dict[str, Any]]:
+    """Crop all 9 high-DPI figures from the DBR cavity manuscript."""
+    assets_out_dir = ASSETS_WORKS_DIR / slug
+    assets_out_dir.mkdir(parents=True, exist_ok=True)
+    for old_fig in assets_out_dir.glob("fig-*.png"):
+        old_fig.unlink()
+
+    pages_by_num = {p["pageNumber"]: p for p in pages}
+    specs = [
+        {
+            "key": "1",
+            "page": 2,
+            "crop": (310.0, 54.0, 540.0, 195.8),
+            "label": "Figure 1",
+            "caption": "Schematic of the DBR structure and cavity system. (Left) Alternating high and low refractive index layers atop a $\\mathrm{SiO}_2$ glass substrate. (Right) Example schematic showing an 8-layer-pair DBR cavity formed by two such mirrors separated by a central cavity containing microspheres and emitters. Here layer 1 is $\\mathrm{TiO}_2$, layer 2 is $\\mathrm{SiO}_2$, $d_s = 2\\ \\mu\\mathrm{m}$, and $L = 3\\ \\mu\\mathrm{m}$.",
+        },
+        {
+            "key": "2",
+            "page": 2,
+            "crop": (310.0, 493.0, 540.0, 645.8),
+            "label": "Figure 2",
+            "caption": "Optical and detection setup. Schematic showing the arrangement of components used for excitation and emission data collection.",
+        },
+        {
+            "key": "3.1",
+            "page": 3,
+            "crop": (54.0, 280.0, 284.0, 402.2),
+            "label": "Figure 3.1",
+            "caption": "Overlayed simulated and experimental transmission spectrum for a 10.5-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+        },
+        {
+            "key": "3.2",
+            "page": 3,
+            "crop": (55.0, 448.0, 285.0, 568.8),
+            "label": "Figure 3.2",
+            "caption": "Overlayed simulated and experimental transmission spectrum for an 11-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+        },
+        {
+            "key": "4",
+            "page": 3,
+            "crop": (312.0, 54.0, 538.0, 194.6),
+            "label": "Figure 4",
+            "caption": "Simulated transmission spectrum of an 8-layer-pair $\\mathrm{TiO}_2/\\mathrm{SiO}_2$ DBR mirror overlayed with manufacturer-provided data for FD1B mirrors from Thorlabs [4]. This simulation provided the best agreement from the fitting algorithm.",
+        },
+        {
+            "key": "5",
+            "page": 3,
+            "crop": (310.0, 592.0, 540.0, 708.2),
+            "label": "Figure 5",
+            "caption": "Normalised emission spectrum of perovskite quantum dot emitters deposited directly onto a single DBR mirror with the mirror facing the objective lens. A single broad, Lorentzian, smooth peak is observed around $520\\ \\mathrm{nm}$.",
+        },
+        {
+            "key": "6",
+            "page": 4,
+            "crop": (55.0, 54.0, 285.0, 169.8),
+            "label": "Figure 6",
+            "caption": "Normalised emission spectrum of broadband white light transmitted through a $3\\ \\mu\\mathrm{m}$ DBR cavity. Multiple sharp peaks are observed.",
+        },
+        {
+            "key": "7",
+            "page": 4,
+            "crop": (310.0, 267.0, 540.0, 398.5),
+            "label": "Figure 7",
+            "caption": "Intrinsic absorption spectra of chlorophyll A as a function of wavelength, showing characteristic peaks around $405\\ \\mathrm{nm}$ and $660\\ \\mathrm{nm}$. The emitters used in this experiment are of type ‘A.’ (Data taken from [8]).",
+        },
+        {
+            "key": "8",
+            "page": 4,
+            "crop": (310.0, 456.0, 540.0, 578.8),
+            "label": "Figure 8",
+            "caption": "Emission spectra of chlorophyll and quantum dot emitters measured under identical conditions in a $3\\ \\mu\\mathrm{m}$ DBR cavity consisting of 2 FD1B mirrors. Emitters were excited using a $405\\ \\mathrm{nm}$ CW laser.",
+        },
+    ]
+
+    figures: dict[str, dict[str, Any]] = {}
+    for sp in specs:
+        page = pages_by_num.get(sp["page"])
+        if not page:
+            continue
+        render_path = page.get("renderedImagePath")
+        if not render_path or not Path(render_path).exists():
+            continue
+        page_img = Image.open(render_path)
+        x0, y0, x1, y1 = sp["crop"]
+        fig_norm = fig_id_to_slug(sp["key"])
+        out_name = f"fig-{fig_norm}.png"
+        out_path = assets_out_dir / out_name
+        w, h = crop_and_trim_figure(page_img, x0, y0, x1, y1, page["width"], page["height"], out_path)
+        figures[sp["key"]] = {
+            "type": "figure",
+            "id": f"fig-{fig_norm}",
+            "number": sp["key"],
+            "label": sp["label"],
+            "caption": sp["caption"],
+            "src": f"./assets/works/{slug}/{out_name}",
+            "width": w,
+            "height": h,
+            "page": sp["page"],
+        }
+    return figures
+
+
+def tmms_build_table1() -> dict[str, Any]:
+    return {
+        "type": "table",
+        "variant": "compact",
+        "caption": "Table 1: Resonant mode characteristics of broadband white light in a $3\\ \\mu\\mathrm{m}$ DBR cavity. For each observed peak, central wavelength, FWHM, and quality $Q$-factor is given.",
+        "headers": ["", "Peak 1", "Peak 2", "Peak 3", "Peak 4", "Peak 5", "Peak 6"],
+        "rows": [
+            ["Position (nm)", "501 ± 1", "595 ± 1", "619 ± 1", "656 ± 1", "693 ± 2", "745 ± 1"],
+            ["FWHM (nm)", "11.9 ± 1.2", "4.0 ± 0.6", "3.1 ± 0.6", "3.8 ± 0.6", "7.4 ± 0.9", "4.8 ± 0.5"],
+            ["$Q$-factor", "42 ± 5", "150 ± 20", "200 ± 30", "170 ± 20", "20 ± 7", "150 ± 20"],
+        ],
+    }
+
+
+def tmms_build_table2() -> dict[str, Any]:
+    return {
+        "type": "table",
+        "variant": "compact",
+        "caption": "Table 2: Resonant mode characteristics of quantum dot emitters placed in a $3\\ \\mu\\mathrm{m}$ DBR cavity. Emitters were excited using a $405\\ \\mathrm{nm}$ CW laser. For each observed peak, central wavelength, FWHM, and quality $Q$-factor is given.",
+        "headers": ["", "Peak 1", "Peak 2", "Peak 3", "Peak 4", "Peak 5"],
+        "rows": [
+            ["Position (nm)", "505 ± 1", "525 ± 1", "565 ± 1", "602 ± 1", "649 ± 2"],
+            ["FWHM (nm)", "10.7 ± 0.5", "11.2 ± 0.6", "4.6 ± 0.8", "8.0 ± 0.9", "6.9 ± 0.9"],
+            ["$Q$-factor", "47 ± 4", "40 ± 2", "125 ± 20", "76 ± 5", "94 ± 7"],
+        ],
+    }
+
+
+def tmms_build_code_blocks(pages_7_to_19: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Reconstruct the 5 Python simulation & spectral analysis scripts from Pages 7–19."""
+    script_specs = [
+        ("Optical Transmission Simulation of a Fabry–Pérot Cavity with DBR Mirrors", "Python · TMM Cavity Transmission Simulation"),
+        ("Visualization of Experimental Transmission Spectra", "Python · Experimental Spectral Visualisation"),
+        ("Reflectivity Calculation from Transmission Data", "Python · Reflectivity Extraction (R = 1 − T)"),
+        ("Spectral Peak Characterization: FWHM and Q-Factor Estimation", "Python · Peak FWHM & Q-Factor Estimation"),
+        ("Least Squares Optimization of Cavity Thickness for Resonance Matching", "Python · Least-Squares Cavity Thickness Fit"),
+    ]
+    scripts: list[list[str]] = []
+    cur_lines: list[str] | None = None
+    in_header_banner = False
+
+    def match_script_title(text: str) -> str | None:
+        low = text.lower()
+        for prefix, label in script_specs:
+            if prefix.lower()[:28] in low:
+                return label
+        return None
+
+    for page in pages_7_to_19:
+        plines = sorted(page["cleanLines"], key=lambda item: (item["yTop"], item["x"]))
+        merged: list[dict[str, Any]] = []
+        for l in plines:
+            t = l["text"].rstrip()
+            if not t.strip():
+                continue
+            if l["yTop"] < 115.0 and (t.strip().startswith("10. APPENDICES") or t.strip().startswith("10.1 Python Code")):
+                continue
+            if merged and abs(l["yTop"] - merged[-1]["yTop"]) <= 3.0:
+                merged[-1]["text"] = merged[-1]["text"] + t.lstrip()
+                merged[-1]["right"] = max(merged[-1]["right"], l["x"] + l["w"])
+            else:
+                merged.append({"text": t, "x": l["x"], "right": l["x"] + l["w"], "yTop": l["yTop"], "h": l["h"]})
+
+        prev_y: float | None = None
+        prev_right: float = 0.0
+        for item in merged:
+            txt = item["text"].strip()
+            if not txt:
+                continue
+            if txt.startswith("###") and len(txt) > 6:
+                cur_lines = []
+                scripts.append(cur_lines)
+                in_header_banner = True
+                prev_y = item["yTop"]
+                prev_right = item["right"]
+
+            if cur_lines is None:
+                cur_lines = []
+                scripts.append(cur_lines)
+
+            if prev_y is not None and (item["yTop"] - prev_y) > 22.0 and not in_header_banner:
+                cur_lines.append("")
+
+            indent_levels = max(0, round((item["x"] - 72.0) / 25.0))
+            indent = "    " * indent_levels
+
+            # Rejoin Word-wrapped continuations cleanly
+            if cur_lines:
+                prev_line = cur_lines[-1]
+                prev_s = prev_line.strip()
+                gap_prev = (item["yTop"] - prev_y) if prev_y is not None else 99.0
+                # Join wrapped banner headers (e.g. "### ... DBR" + "Mirrors ###")
+                if prev_s.startswith("###") and not prev_s.endswith("###") and txt.endswith("###"):
+                    cur_lines[-1] = prev_line.rstrip() + " " + txt
+                    prev_y = item["yTop"]
+                    prev_right = item["right"]
+                    continue
+                if prev_s == "#" and txt.startswith("==="):
+                    cur_lines[-1] = prev_line.rstrip() + " " + txt
+                    prev_y = item["yTop"]
+                    prev_right = item["right"]
+                    continue
+                if prev_s.startswith("# ======") and txt == "=======":
+                    cur_lines[-1] = prev_line.rstrip() + txt
+                    in_header_banner = False
+                    prev_y = item["yTop"]
+                    prev_right = item["right"]
+                    continue
+                # Join wrapped comment prose lines (only when previous comment line reached the right margin)
+                is_wrapped_comment = (
+                    prev_s.startswith("#")
+                    and not prev_s.startswith(("# ===", "# ---", "###"))
+                    and (prev_right >= 445.0 or prev_s.endswith("least squares"))
+                    and not txt.startswith("#")
+                    and not re.match(r"^[A-Za-z_][A-Za-z0-9_]*\s*[+]?=", txt)
+                    and gap_prev < 16.0
+                )
+                if is_wrapped_comment:
+                    joiner = "" if prev_s.endswith("-") else " "
+                    cur_lines[-1] = prev_line.rstrip() + joiner + txt
+                    prev_y = item["yTop"]
+                    prev_right = item["right"]
+                    continue
+                # Join trailing inline comment wrap (e.g. "# Total number of DBR pairs (can include" + "half-pair)")
+                if (
+                    "#" in prev_s
+                    and not prev_s.startswith("#")
+                    and indent_levels == 0
+                    and gap_prev < 16.0
+                    and txt in ("semi-infinite, nm)", "cavity material)", "half-pair)", "pairs", "pair?", "(optional)")
+                ):
+                    cur_lines[-1] = prev_line.rstrip() + " " + txt
+                    prev_y = item["yTop"]
+                    prev_right = item["right"]
+                    continue
+                # Join wrapped RHS after "=" or "1 -"
+                if prev_s.endswith((" =", " -")) and not txt.startswith("#") and gap_prev < 16.0:
+                    cur_lines[-1] = prev_line.rstrip() + " " + txt
+                    prev_y = item["yTop"]
+                    prev_right = item["right"]
+                    continue
+                # Join wrapped string/f-string/argument fragments at x=72
+                if (
+                    indent_levels == 0
+                    and gap_prev < 16.0
+                    and (prev_right >= 435.0 or prev_s.endswith(("(", "'", '"', ",", "/")))
+                    and not txt.startswith(("#", "import ", "from ", "def ", "for ", "if ", "return ", "plt.", "np."))
+                    and not re.match(r"^[A-Za-z_][A-Za-z0-9_]*\s*[+]?=", txt)
+                    and not prev_s.endswith((")", '"""', "]", "nm", "1.0", "8", "2e6"))
+                    and not prev_s.startswith("#")
+                ):
+                    joiner = "" if prev_s.endswith(("(", "'", '"', "/")) else " "
+                    cur_lines[-1] = prev_line.rstrip() + joiner + txt
+                    prev_y = item["yTop"]
+                    prev_right = item["right"]
+                    continue
+
+            if item["x"] > 125.0 and indent_levels >= 2 and cur_lines and cur_lines[-1].strip().startswith(("plt.", "f'", "color='")):
+                # Function call argument continuation
+                cur_lines.append(("    " * 1 if cur_lines[-1].startswith("plt.") else indent) + txt)
+            else:
+                cur_lines.append(f"{indent}{txt}")
+            if txt.startswith("# ===") and txt.endswith("==="):
+                in_header_banner = False
+            prev_y = item["yTop"]
+            prev_right = item["right"]
+
+    blocks: list[dict[str, Any]] = []
+    for idx, slines in enumerate(scripts):
+        while slines and not slines[-1].strip():
+            slines.pop()
+        joined = "\n".join(slines)
+        # Clean stray double blank lines
+        joined = re.sub(r"\n{3,}", "\n\n", joined)
+        lbl = match_script_title(joined) or f"Python · Simulation & Analysis Script {idx + 1}"
+        blocks.append({
+            "type": "code",
+            "language": "python",
+            "label": lbl,
+            "code": joined,
+        })
+    return blocks
+
+
+def tmms_build_appendix_b() -> dict[str, Any]:
+    """Structured optical bench & Class 3R laser laboratory risk assessment (Page 20)."""
+    return {
+        "type": "table",
+        "variant": "wrap",
+        "caption": "Optical cavity and Class 3R laser laboratory risk assessment.",
+        "headers": [
+            "Potential Hazard",
+            "People at Risk",
+            "Existing Measures",
+            "Likelihood",
+            "Severity",
+            "Residual Risk",
+            "Further Action",
+        ],
+        "rows": [
+            [
+                "Class 3R laser, accidental eye risks",
+                "All within room",
+                "Laser interlock, warning to not look into beam and to remove watches, use safety goggles if beam is exposed",
+                "Low",
+                "Medium",
+                "Low",
+                "None",
+            ],
+            [
+                "Low ambient lighting exacerbates day-to-day risks of lab working",
+                "All within room",
+                "Corridors have separate lighting, with regular breaks advised during experiment, general tidiness is recommended to minimise accidental risks",
+                "High",
+                "Low",
+                "Low",
+                "None",
+            ],
+            [
+                "High-voltage supply, risk of electrocution",
+                "Anyone using power supply",
+                "Minimal access to front-end of power supply, with coverings and marked warnings where necessary",
+                "Low",
+                "Low",
+                "Low",
+                "None",
+            ],
+            [
+                "Careless use of optical pins can damage eyes",
+                "Anyone using equipment",
+                "Optical pins are stored away safely out of range when not in use. Care is to be taken when working with them maintaining a safe distance from eyes",
+                "Medium",
+                "Medium",
+                "Low",
+                "None",
+            ],
+        ],
+    }
+
+
+def tmms_build_appendix_c() -> dict[str, Any]:
+    """Structured excitation laser registration specifications (Page 21)."""
+    return {
+        "type": "table",
+        "variant": "compact",
+        "caption": "Excitation laser optical and safety specifications (Thorlabs CPS450, Room 042.3).",
+        "headers": ["Parameter", "Specification"],
+        "rows": [
+            ["Make & Model", "Thorlabs CPS450"],
+            ["Wavelength", "450 nm"],
+            ["Maximum Output Power", "4.5 mW"],
+            ["Operation Mode", "Continuous Wave (CW)"],
+            ["Beam Diameter", "Elliptical, 3.2 mm × 1.0 mm"],
+            ["Beam Divergence", "1.5 mrad"],
+            ["Laser Classification", "Class 3R"],
+            ["MPE (Eye)", "$1 \\times 10^{-2}\\ \\mathrm{J\\,cm^{-2}}$"],
+            ["MPE (Skin)", "$2 \\times 10^{-2}\\ \\mathrm{J\\,cm^{-2}}$"],
+            ["Nominal Ocular Hazard Distance", "32.8 ft"],
+        ],
+    }
+
+
+def parse_tmms_dbr_work(
+    slug: str,
+    pdf_path: Path,
+    meta_override: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Parse DBR cavity transfer-matrix manuscript with 9 figures, KaTeX equations, tables & code."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        raw_doc = run_swift_extractor(pdf_path, tmpdir, "figures")
+        pages = raw_doc["pages"]
+        for page in pages:
+            page_h = page["height"]
+            filtered = apply_page_annotations(page)
+            page["cleanLines"] = [
+                l for l in filtered
+                if l["yTop"] >= 52.0 and l["yTop"] <= page_h - 58.0
+                and l["text"].strip() != "\ufffc"
+                and not is_page_number_line(l, page["width"], page_h)
+            ]
+            page["twoCol"] = detect_page_columns(page["cleanLines"], page["width"], page_h)
+
+        figures_by_id = tmms_crop_figures(pages, slug)
+
+    eq1_block = {
+        "type": "equation",
+        "number": "1",
+        "label": "Equation (1) · Quarter-Wave Optical Thickness Condition",
+        "latex": r"n_{\mathrm{high}}\, d_{\mathrm{high}} = n_{\mathrm{low}}\, d_{\mathrm{low}} = \frac{\lambda_0}{4}",
+        "caption": "Quarter-wave optical thickness condition for target central wavelength $\\lambda_0$, layer refractive indices $n$, and physical layer thicknesses $d$.",
+    }
+    eq2_block = {
+        "type": "equation",
+        "number": "2",
+        "label": "Equation (2) · Analytical Cavity Length Estimator",
+        "latex": r"L = \left\langle \frac{1}{2}\,\frac{\lambda_q \lambda_{q-1}}{\lambda_q - \lambda_{q-1}} \right\rangle",
+        "caption": "Analytical cavity length $L$ estimated from adjacent resonant mode wavelengths $\\lambda_q$ and $\\lambda_{q-1}$ [9].",
+    }
+    table1_block = tmms_build_table1()
+    table2_block = tmms_build_table2()
+
+    suppression_boxes = [
+        # (page, col, y0, y1)
+        (2, "left", 332, 360),    # Eq (1)
+        (2, "right", 54, 290),    # Fig 1 + caption
+        (2, "right", 493, 682),   # Fig 2 + caption
+        (3, "left", 280, 606),    # Fig 3.1 & 3.2 + captions
+        (3, "right", 54, 254),    # Fig 4 + caption
+        (3, "right", 592, 770),   # Fig 5 + caption
+        (4, "left", 54, 206),     # Fig 6 + caption
+        (4, "left", 376, 534),    # Table 1 + cells
+        (4, "right", 267, 628),   # Fig 7 & 8 + captions
+        (5, "left", 386, 565),    # Table 2 + cells
+        (5, "left", 755, 788),    # Footnote Eq (2)
+        (5, "right", 755, 788),   # Footnote text
+    ]
+
+    def in_box(pnum: int, col: str, y: float, box: tuple[int, str, float, float]) -> bool:
+        return pnum == box[0] and col == box[1] and (box[2] - 2.0 <= y <= box[3] + 2.0)
+
+    ordered_items: list[dict[str, Any]] = []
+    references_lines: list[dict[str, Any]] = []
+    in_references = False
+
+    for page in pages[:6]:
+        pnum = page["pageNumber"]
+        page_w = page["width"]
+        two_col = page["twoCol"]
+        p1_start_y = 0.0
+        if pnum == 1:
+            for l in page["cleanLines"]:
+                if "1. INTRODUCTION" in l["text"]:
+                    p1_start_y = l["yTop"] - 2.0
+                    break
+
+        page_lines: list[dict[str, Any]] = []
+        for l in page["cleanLines"]:
+            if pnum == 1 and l["yTop"] < p1_start_y:
+                continue
+            col = assign_column(l, page_w, two_col)
+            col_rank = 0 if col == "full" else (1 if col == "left" else 2)
+            lc = dict(l)
+            lc["_page"] = pnum
+            lc["_col"] = col
+            lc["_colRank"] = col_rank
+            page_lines.append(lc)
+
+        page_lines.sort(key=lambda item: (item["_colRank"], item["yTop"], item["x"]))
+
+        # Merge tiny same-y fragments like "‘a." + "’"
+        merged_page_lines: list[dict[str, Any]] = []
+        for l in page_lines:
+            if (
+                merged_page_lines
+                and merged_page_lines[-1]["_col"] == l["_col"]
+                and abs(merged_page_lines[-1]["yTop"] - l["yTop"]) <= 2.2
+            ):
+                merged_page_lines[-1]["text"] = merged_page_lines[-1]["text"].rstrip() + l["text"].strip()
+            else:
+                merged_page_lines.append(l)
+
+        eq1_placed = False
+        tbl1_placed = False
+        tbl2_placed = False
+        for l in merged_page_lines:
+            txt = l["text"].strip()
+            if pnum == 6 and "9. REFERENCES" in txt:
+                in_references = True
+                continue
+            if in_references:
+                references_lines.append(l)
+                continue
+
+            col = l["_col"]
+            y = l["yTop"]
+
+            if pnum == 2 and col == "left" and 332 <= y <= 360:
+                if not eq1_placed:
+                    ordered_items.append({"_kind": "block", "block": eq1_block})
+                    eq1_placed = True
+                continue
+
+            if pnum == 4 and col == "left" and txt.startswith("TABLE 1:"):
+                if not tbl1_placed:
+                    ordered_items.append({"_kind": "block", "block": table1_block})
+                    tbl1_placed = True
+                continue
+
+            if pnum == 5 and col == "left" and txt.startswith("TABLE 2:"):
+                if not tbl2_placed:
+                    ordered_items.append({"_kind": "block", "block": table2_block})
+                    tbl2_placed = True
+                continue
+
+            if any(in_box(pnum, col, y, b) for b in suppression_boxes):
+                continue
+
+            ordered_items.append({"_kind": "line", "line": l})
+
+    # Merge two-line uppercase major headings (Sections 4, 5, 6)
+    merged_stream: list[dict[str, Any]] = []
+    i = 0
+    while i < len(ordered_items):
+        cur = ordered_items[i]
+        if cur["_kind"] == "line":
+            t = cur["line"]["text"].strip()
+            if (
+                i + 1 < len(ordered_items)
+                and ordered_items[i + 1]["_kind"] == "line"
+                and TMMS_MAJOR_HEADING_RE.match(t)
+                and ordered_items[i + 1]["line"]["_page"] == cur["line"]["_page"]
+                and ordered_items[i + 1]["line"]["_col"] == cur["line"]["_col"]
+                and ordered_items[i + 1]["line"]["text"].strip().isupper()
+            ):
+                nxt_t = ordered_items[i + 1]["line"]["text"].strip()
+                combined_line = dict(cur["line"])
+                combined_line["text"] = f"{t} {nxt_t}"
+                merged_stream.append({"_kind": "line", "line": combined_line})
+                i += 2
+                continue
+        merged_stream.append(cur)
+        i += 1
+
+    sections: list[dict[str, Any]] = []
+    current_section: dict[str, Any] | None = None
+    para_lines: list[dict[str, Any]] = []
+
+    def ensure_sec(sec_id: str, number: str, title_txt: str, level: int = 2) -> dict[str, Any]:
+        sec = {
+            "id": sec_id,
+            "number": number,
+            "title": title_txt,
+            "level": level,
+            "blocks": [],
+        }
+        sections.append(sec)
+        return sec
+
+    def format_major_title(raw_t: str) -> str:
+        t = raw_t.strip().title()
+        for src, dst in (
+            ("(Python)", "(Python)"),
+            ("Dbr", "DBR"),
+            ("Tmm", "TMM"),
+            (" Of ", " of "),
+        ):
+            t = t.replace(src, dst)
+        return t
+
+    def flush_para() -> None:
+        nonlocal para_lines
+        if not para_lines or current_section is None:
+            para_lines = []
+            return
+        joined = dehyphenate_and_join([item["text"] for item in para_lines])
+        joined = clean_tmms_inline_math(joined)
+        if joined:
+            blocks = current_section["blocks"]
+            if (
+                blocks
+                and blocks[-1]["type"] == "paragraph"
+                and not re.search(r"[.!?:]$", blocks[-1]["text"].rstrip())
+                and re.match(r"^[a-z0-9($\[]", joined)
+            ):
+                prev_txt = blocks[-1]["text"].rstrip()
+                if prev_txt.endswith("-"):
+                    blocks[-1]["text"] = prev_txt[:-1] + joined
+                else:
+                    blocks[-1]["text"] = prev_txt + " " + joined
+            else:
+                blocks.append({"type": "paragraph", "text": joined})
+        para_lines = []
+
+    for item in merged_stream:
+        if item["_kind"] == "block":
+            flush_para()
+            if current_section is not None:
+                current_section["blocks"].append(item["block"])
+            continue
+
+        line = item["line"]
+        txt = line["text"].strip()
+        if not txt:
+            continue
+
+        m_sub = TMMS_SUB_HEADING_RE.match(txt)
+        if m_sub and len(txt) <= 46 and not txt.endswith("."):
+            flush_para()
+            sub_num = m_sub.group(1)
+            sub_title = clean_inline_artifacts(m_sub.group(2).strip())
+            if sub_title == "Report Structure":
+                sub_title = "Monograph Structure"
+            current_section = ensure_sec(
+                f"sec-{slug_to_id(sub_num)}-{slug_to_id(sub_title)}",
+                sub_num,
+                sub_title,
+                level=3,
+            )
+            continue
+
+        m_maj = TMMS_MAJOR_HEADING_RE.match(txt)
+        if m_maj and txt.upper() == txt:
+            flush_para()
+            maj_num = m_maj.group(1)
+            maj_title = format_major_title(m_maj.group(2))
+            current_section = ensure_sec(
+                f"sec-{maj_num}-{slug_to_id(maj_title)}",
+                maj_num,
+                maj_title,
+                level=2,
+            )
+            continue
+
+        if para_lines:
+            prev = para_lines[-1]
+            same_col = prev["_page"] == line["_page"] and prev["_col"] == line["_col"]
+            v_gap = (line["yTop"] - (prev["yTop"] + prev["h"])) if same_col else 0.0
+            if not same_col or v_gap > 8.0:
+                flush_para()
+        para_lines.append(line)
+
+    flush_para()
+
+    # Insert Figures 1–8 and Equation (2) at their exact narrative anchor points
+    placed_figs: set[str] = set()
+    for sec in sections:
+        new_blocks: list[dict[str, Any]] = []
+        for blk in sec["blocks"]:
+            new_blocks.append(blk)
+            if blk.get("type") != "paragraph":
+                continue
+            ptxt = blk["text"]
+            if sec["id"].startswith("sec-3-1") and "completing the cavity assembly" in ptxt and "1" in figures_by_id and "1" not in placed_figs:
+                new_blocks.append(figures_by_id["1"])
+                placed_figs.add("1")
+            if sec["id"].startswith("sec-3-2") and "micro-PL spectrometer" in ptxt and "2" in figures_by_id and "2" not in placed_figs:
+                new_blocks.append(figures_by_id["2"])
+                placed_figs.add("2")
+            if "Figure 3" in ptxt:
+                for fk in ("3.1", "3.2"):
+                    if fk in figures_by_id and fk not in placed_figs:
+                        new_blocks.append(figures_by_id[fk])
+                        placed_figs.add(fk)
+            if "Figure 4" in ptxt and "4" in figures_by_id and "4" not in placed_figs:
+                new_blocks.append(figures_by_id["4"])
+                placed_figs.add("4")
+            if sec["id"].startswith("sec-5") and "white light spectrum." in ptxt and "5" in figures_by_id and "5" not in placed_figs:
+                new_blocks.append(figures_by_id["5"])
+                placed_figs.add("5")
+            if "Figure 6" in ptxt and "6" in figures_by_id and "6" not in placed_figs:
+                new_blocks.append(figures_by_id["6"])
+                placed_figs.add("6")
+            if "Figure 7" in ptxt and "7" in figures_by_id and "7" not in placed_figs:
+                new_blocks.append(figures_by_id["7"])
+                placed_figs.add("7")
+            if "Figure 8" in ptxt and "8" in figures_by_id and "8" not in placed_figs:
+                new_blocks.append(figures_by_id["8"])
+                placed_figs.add("8")
+            if sec["id"].startswith("sec-6") and "respectively." in ptxt and "least-square minimisation" in ptxt:
+                new_blocks.append(eq2_block)
+        sec["blocks"] = new_blocks
+
+    # Parse 9. REFERENCES (Page 6)
+    references: list[dict[str, str]] = []
+    ref_num_cur: str | None = None
+    ref_buf: list[str] = []
+
+    def flush_tmms_ref() -> None:
+        nonlocal ref_num_cur, ref_buf
+        if ref_num_cur is not None and ref_buf:
+            joined = dehyphenate_and_join(ref_buf)
+            joined = joined.replace("3622– 3637", "3622–3637")
+            joined = joined.replace(
+                "https://www.flexcompute.com/tidy3d/exa mples/notebooks/DistributedBraggReflecto rCavity/",
+                "https://www.flexcompute.com/tidy3d/examples/notebooks/DistributedBraggReflectorCavity/",
+            )
+            joined = joined.replace(
+                "https://www.thorlabs.com/NewGroupPage 9.cfm?ObjectGroup_ID=986",
+                "https://www.thorlabs.com/NewGroupPage9.cfm?ObjectGroup_ID=986",
+            )
+            joined = joined.replace(
+                "https://www.photochemcad.com/databases/ common-compounds/chlorinsbacteriochlorins/chlorophyll-a",
+                "https://www.photochemcad.com/databases/common-compounds/chlorins-bacteriochlorins/chlorophyll-a",
+            )
+            references.append({"number": ref_num_cur, "text": joined})
+        ref_num_cur = None
+        ref_buf = []
+
+    for rl in references_lines:
+        rt = rl["text"].strip()
+        if not rt:
+            continue
+        m_r = TMMS_ROMAN_REF_RE.match(rt)
+        if m_r and rl["x"] < 328.0:
+            flush_tmms_ref()
+            r_int = ROMAN_TO_INT.get(m_r.group(1).lower(), len(references) + 1)
+            ref_num_cur = str(r_int)
+            ref_buf = [m_r.group(2).strip()]
+        else:
+            ref_buf.append(rt)
+    flush_tmms_ref()
+
+    # Appendices A–C
+    sections.append({
+        "id": "appendix-a",
+        "number": "Appendix A",
+        "title": "Appendix A — Python Simulation & Spectral Analysis Code",
+        "level": 2,
+        "blocks": tmms_build_code_blocks(pages[6:19]),
+    })
+    sections.append({
+        "id": "appendix-b",
+        "number": "Appendix B",
+        "title": "Appendix B — Laboratory Risk Assessment",
+        "level": 2,
+        "blocks": [tmms_build_appendix_b()],
+    })
+    sections.append({
+        "id": "appendix-c",
+        "number": "Appendix C",
+        "title": "Appendix C — Optical Excitation Laser Specifications",
+        "level": 2,
+        "blocks": [tmms_build_appendix_c()],
+    })
+
+    # Metadata overrides
+    title = meta_override.get(
+        "title",
+        "Transfer Matrix Simulations and Spectral Response of Quantum Dots in DBR Cavities",
+    )
+    authors = meta_override.get("authors", ["Aaditya Deshmukh"])
+    supervisors = meta_override.get("supervisors", "Supervisors: Professor Tristan Farrow & Dr Sunny Tiwari")
+    venue = meta_override.get("venue", "Department of Physics, University of Oxford")
+    year = normalize_year_only(meta_override.get("year") or "2025", "2025")
+    date_str = normalize_year_only(meta_override.get("date") or year, year)
+    abstract_katex = meta_override.get("abstract", "")
+    abstract_plain = meta_override.get("abstractPlain") or abstract_katex
+    category_str = meta_override.get("category", "Photonics & Nanophotonics")
+    sublabel_str = meta_override.get("sublabel", "DBR Microcavities")
+    placard_label_str = meta_override.get("placardLabel", "Photonics · DBR Microcavities")
+    tags = meta_override.get("tags", [
+        "DBR Microcavities",
+        "Transfer Matrix Method",
+        "Perovskite Quantum Dots",
+        "Photoluminescence",
+        "Nanophotonics",
+    ])
+    metrics = meta_override.get("metrics", [])
+
+    total_words = len(abstract_katex.split())
+    for sec in sections:
+        for blk in sec["blocks"]:
+            btype = blk.get("type")
+            if btype == "paragraph":
+                total_words += len(blk.get("text", "").split())
+            elif btype == "figure":
+                total_words += len(blk.get("caption", "").split())
+            elif btype == "table":
+                total_words += len(blk.get("caption", "").split())
+                for row in blk.get("rows", []):
+                    total_words += sum(len(str(c).split()) for c in row)
+            elif btype == "code":
+                total_words += len(blk.get("code", "").split())
+    reading_mins = max(1, round(total_words / 210))
+
+    toc: list[dict[str, Any]] = [{"id": "section-abstract", "number": "", "title": "Abstract", "level": 2}]
+    for sec in sections:
+        if sec["id"].startswith("appendix-"):
+            continue
+        toc.append({
+            "id": sec["id"],
+            "number": sec["number"],
+            "title": sec["title"],
+            "level": sec["level"],
+        })
+    if references:
+        toc.append({"id": "section-references", "number": "9", "title": "References", "level": 2})
+    for sec in sections:
+        if sec["id"].startswith("appendix-"):
+            toc.append({
+                "id": sec["id"],
+                "number": sec["number"],
+                "title": sec["title"],
+                "level": sec["level"],
+            })
+
+    figures_ordered = [
+        figures_by_id[k] for k in ("1", "2", "3.1", "3.2", "4", "5", "6", "7", "8") if k in figures_by_id
+    ]
+
+    article_doc: dict[str, Any] = {
+        "slug": slug,
+        "title": title,
+        "authors": authors,
+        "date": date_str,
+        "year": year,
+        "venue": venue,
+        "supervisors": supervisors,
+        "category": category_str,
+        "sublabel": sublabel_str,
+        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "readingTime": f"{reading_mins} min read",
+        "wordCount": total_words,
+        "tags": tags,
+        "metrics": metrics,
+        "abstract": abstract_katex,
+        "referencesSectionNumber": "9",
+        "toc": toc,
+        "sections": sections,
+        "acknowledgements": [],
+        "references": references,
+        "figures": figures_ordered,
+    }
+    if placard_label_str:
+        article_doc["placardLabel"] = placard_label_str
+    if "featured" in meta_override:
+        article_doc["featured"] = bool(meta_override["featured"])
+
+    summary_snippet = meta_override.get("summary") or (
+        abstract_plain.split(". ")[0] + "." if ". " in abstract_plain else abstract_plain[:220]
+    )
+
+    content_entry_patch: dict[str, Any] = {
+        "slug": slug,
+        "format": "article",
+        "title": title,
+        "authors": authors,
+        "category": category_str,
+        "sublabel": sublabel_str,
+        "date": date_str,
+        "year": year,
+        "venue": venue,
+        "supervisors": supervisors,
+        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "readingTime": f"{reading_mins} min read",
+        "tags": tags,
+        "abstract": abstract_plain,
+        "summary": summary_snippet,
+        "hasFullArticle": True,
+        "previewOnly": False,
+        "articleDataUrl": f"./data/works/{slug}.json",
+        "documentUrl": "",
+    }
+    if placard_label_str:
+        content_entry_patch["placardLabel"] = placard_label_str
+    if "featured" in meta_override:
+        content_entry_patch["featured"] = bool(meta_override["featured"])
+    if meta_override.get("sortDate"):
+        content_entry_patch["sortDate"] = str(meta_override["sortDate"])
+    if meta_override.get("motif"):
+        content_entry_patch["motif"] = str(meta_override["motif"])
+
+    return article_doc, content_entry_patch
+
+
 def extract_chrono_score(work: dict[str, Any]) -> int:
     """Mirror app.js/gallery.js newest-first chronological scoring."""
     explicit = str(work.get("sortDate") or "").strip()
@@ -3282,6 +4874,14 @@ def sync_all_works() -> None:
             pdf_path = pdfs[0]
             print(f"Syncing quantum optics manuscript works/{slug}/ ({pdf_path.name})...")
             article_doc, patch = parse_quantum_entanglement_work(slug, pdf_path, meta_override)
+        elif slug == "tmms_quantum_dots_DBR":
+            pdf_path = pdfs[0]
+            print(f"Syncing photonics DBR cavity manuscript works/{slug}/ ({pdf_path.name})...")
+            article_doc, patch = parse_tmms_dbr_work(slug, pdf_path, meta_override)
+        elif slug == "epq":
+            pdf_path = pdfs[0]
+            print(f"Syncing theoretical physics monograph works/{slug}/ ({pdf_path.name})...")
+            article_doc, patch = parse_epq_work(slug, pdf_path, meta_override)
         else:
             pdf_path = pdfs[0]
             print(f"Syncing works/{slug}/ ({pdf_path.name})...")

@@ -1,0 +1,957 @@
+{
+  "slug": "tmms_quantum_dots_DBR",
+  "title": "Transfer Matrix Simulations and Spectral Response of Quantum Dots in DBR Cavities",
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "date": "2025",
+  "year": "2025",
+  "venue": "Department of Physics, University of Oxford",
+  "supervisors": "Supervisors: Professor Tristan Farrow & Dr Sunny Tiwari",
+  "category": "Photonics & Nanophotonics",
+  "sublabel": "DBR Microcavities",
+  "abstractLabel": "ABSTRACT",
+  "readingTime": "22 min read",
+  "wordCount": 4567,
+  "tags": [
+    "DBR Microcavities",
+    "Transfer Matrix Method",
+    "Perovskite Quantum Dots",
+    "Photoluminescence",
+    "Nanophotonics"
+  ],
+  "metrics": [
+    {
+      "label": "Cavity Quality Factor",
+      "value": "Q = 80 ± 20",
+      "detail": "Up from 28 ± 1 in free space"
+    },
+    {
+      "label": "Linewidth Narrowing",
+      "value": "8.0 ± 1.5 nm",
+      "detail": "Narrowed from 18.5 ± 0.5 nm FWHM"
+    },
+    {
+      "label": "TMM-Fitted Cavity",
+      "value": "L = 3.2 ± 0.3 μm",
+      "detail": "Matches 3 μm microsphere spacers"
+    },
+    {
+      "label": "Mirror Architecture",
+      "value": "8-Pair TiO₂/SiO₂",
+      "detail": "Thorlabs FD1B quarter-wave stack"
+    }
+  ],
+  "abstract": "This work investigates the spectral response of emitters embedded in microsphere-spaced distributed Bragg reflector (DBR) cavities. DBR cavities are of particular interest for their ability to enhance light-matter interactions, enabling applications in low-threshold lasers, narrowband emitters, and efficient photonic devices. A transfer matrix method (TMM) was used to simulate transmission spectra of the DBR mirror and cavity setup, allowing properties such as cavity length and reflectivity to be determined. Experimentally, $\\mathrm{CsPbBr}_3$ perovskite quantum dot emitters shift from a broad, Lorentzian, free-space emission ($\\mathrm{FWHM} = 18.5 \\pm 0.5\\ \\mathrm{nm}$, $Q\\text{-factor} = 28 \\pm 1$) to discrete resonant peaks in the cavity (average $\\mathrm{FWHM} = 8.0 \\pm 1.5\\ \\mathrm{nm}$, $Q\\text{-factor} = 80 \\pm 20$). Cavity lengths were extracted using a transfer matrix method best-fit approach, yielding $3.2 \\pm 0.3\\ \\mu\\mathrm{m}$, consistent with the $3\\ \\mu\\mathrm{m}$ diameter microspheres. Comparison with chlorophyll spectra reveals the dependence of intrinsic emitter absorption spectra on cavity mode structure. These results contribute towards the applications of DBR cavities in photonic devices such as lasing and efficient LEDs.",
+  "referencesSectionNumber": "9",
+  "toc": [
+    {
+      "id": "section-abstract",
+      "number": "",
+      "title": "Abstract",
+      "level": 2
+    },
+    {
+      "id": "sec-1-introduction",
+      "number": "1",
+      "title": "Introduction",
+      "level": 2
+    },
+    {
+      "id": "sec-1-1-wider-context",
+      "number": "1.1",
+      "title": "Wider Context",
+      "level": 3
+    },
+    {
+      "id": "sec-1-2-aim",
+      "number": "1.2",
+      "title": "Aim",
+      "level": 3
+    },
+    {
+      "id": "sec-1-3-monograph-structure",
+      "number": "1.3",
+      "title": "Monograph Structure",
+      "level": 3
+    },
+    {
+      "id": "sec-2-theory",
+      "number": "2",
+      "title": "Theory",
+      "level": 2
+    },
+    {
+      "id": "sec-2-1-transfer-matrix-method",
+      "number": "2.1",
+      "title": "Transfer Matrix Method",
+      "level": 3
+    },
+    {
+      "id": "sec-2-2-distributed-bragg-reflectors",
+      "number": "2.2",
+      "title": "Distributed Bragg Reflectors",
+      "level": 3
+    },
+    {
+      "id": "sec-3-apparatus",
+      "number": "3",
+      "title": "Apparatus",
+      "level": 2
+    },
+    {
+      "id": "sec-3-1-cavity-design-and-preparation",
+      "number": "3.1",
+      "title": "Cavity Design and Preparation",
+      "level": 3
+    },
+    {
+      "id": "sec-3-2-optical-and-detection-setup",
+      "number": "3.2",
+      "title": "Optical and Detection Setup",
+      "level": 3
+    },
+    {
+      "id": "sec-4-transfer-matrix-method-simulation-python",
+      "number": "4",
+      "title": "Transfer Matrix Method Simulation (Python)",
+      "level": 2
+    },
+    {
+      "id": "sec-5-experimental-observation-of-cavity-effects",
+      "number": "5",
+      "title": "Experimental Observation of Cavity Effects",
+      "level": 2
+    },
+    {
+      "id": "sec-6-spectral-response-of-different-emitters",
+      "number": "6",
+      "title": "Spectral Response of Different Emitters",
+      "level": 2
+    },
+    {
+      "id": "sec-7-further-considerations",
+      "number": "7",
+      "title": "Further Considerations",
+      "level": 2
+    },
+    {
+      "id": "sec-7-1-limitations",
+      "number": "7.1",
+      "title": "Limitations",
+      "level": 3
+    },
+    {
+      "id": "sec-7-2-future-investigations",
+      "number": "7.2",
+      "title": "Future Investigations",
+      "level": 3
+    },
+    {
+      "id": "sec-8-conclusion",
+      "number": "8",
+      "title": "Conclusion",
+      "level": 2
+    },
+    {
+      "id": "section-references",
+      "number": "9",
+      "title": "References",
+      "level": 2
+    },
+    {
+      "id": "appendix-a",
+      "number": "Appendix A",
+      "title": "Appendix A — Python Simulation & Spectral Analysis Code",
+      "level": 2
+    },
+    {
+      "id": "appendix-b",
+      "number": "Appendix B",
+      "title": "Appendix B — Laboratory Risk Assessment",
+      "level": 2
+    },
+    {
+      "id": "appendix-c",
+      "number": "Appendix C",
+      "title": "Appendix C — Optical Excitation Laser Specifications",
+      "level": 2
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-1-introduction",
+      "number": "1",
+      "title": "Introduction",
+      "level": 2,
+      "blocks": []
+    },
+    {
+      "id": "sec-1-1-wider-context",
+      "number": "1.1",
+      "title": "Wider Context",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Cavities are key in many photonic devices, including lasers, LEDs, and quantum light sources. DBR cavities provide typically high reflectivity (>99.5%) and tuneable spectral features. This enables enhancement and suppression of specific wavelength ranges as desired."
+        },
+        {
+          "type": "paragraph",
+          "text": "Implementing emitters like perovskite quantum dots ($\\mathrm{CsPbBr}_3$) into DBR cavities allows fine-tuned light-matter interaction studies. Perovskite quantum dots exhibit high photoluminescence quantum yields, tuneable emission, and have a high defect tolerance, making them ideal for modern optoelectronic applications."
+        }
+      ]
+    },
+    {
+      "id": "sec-1-2-aim",
+      "number": "1.2",
+      "title": "Aim",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The aim of this project was to investigate the optical behaviour of DBR cavities using computational simulation and to compare with experimental results. We constructed cavities from multilayered dielectric mirrors and examined the resulting spectra when embedded within light emitting material. Through this, we sought to understand the formation and tuning of cavity modes."
+        },
+        {
+          "type": "paragraph",
+          "text": "A transfer matrix method (TMM) code was implemented using Python to simulate the reflectance spectra of DBR mirrors. This was then validated against literature and commercial data."
+        },
+        {
+          "type": "paragraph",
+          "text": "Experiments were conducted on DBR cavities using $\\mathrm{CsPbBr}_3$ quantum dots and chlorophyll emitters. These were compared with simulations to identify cavity resonances, extract cavity lengths, calculate quality factors, and analyse how changes in cavity construction can affect optical performance."
+        }
+      ]
+    },
+    {
+      "id": "sec-1-3-monograph-structure",
+      "number": "1.3",
+      "title": "Monograph Structure",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The report begins by introducing the theory behind DBR mirrors and the TMM. It then outlines the cavity fabrication process and experimental setup used. The development of the TMM simulation is then presented and utilised to extract properties such as cavity length and reflectivity/transmission of experimental samples. The results depict spectral responses of chlorophyll and quantum dot emitters, highlighting cavity effects. The report concludes with an evaluation of current limitations and discussion of future direction."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-theory",
+      "number": "2",
+      "title": "Theory",
+      "level": 2,
+      "blocks": []
+    },
+    {
+      "id": "sec-2-1-transfer-matrix-method",
+      "number": "2.1",
+      "title": "Transfer Matrix Method",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The TMM models the propagation of electromagnetic waves through layered media by solving Maxwell’s equations at each interface. It constructs and multiplies transfer matrices to relate input and output electric fields."
+        },
+        {
+          "type": "paragraph",
+          "text": "This method can be used to simulate arbitrary multilayer optical stacks, allowing parameter tuning to extract the optical mode structures. The mathematical derivation of how the TMM works can be found in corresponding literature [5] [10]."
+        }
+      ]
+    },
+    {
+      "id": "sec-2-2-distributed-bragg-reflectors",
+      "number": "2.2",
+      "title": "Distributed Bragg Reflectors",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "DBRs consist of alternating high/low refractive index layers at quarter-wave optical thicknesses."
+        },
+        {
+          "type": "equation",
+          "number": "1",
+          "label": "Equation (1) · Quarter-Wave Optical Thickness Condition",
+          "latex": "n_{\\mathrm{high}}\\, d_{\\mathrm{high}} = n_{\\mathrm{low}}\\, d_{\\mathrm{low}} = \\frac{\\lambda_0}{4}",
+          "caption": "Quarter-wave optical thickness condition for target central wavelength $\\lambda_0$, layer refractive indices $n$, and physical layer thicknesses $d$."
+        },
+        {
+          "type": "paragraph",
+          "text": "for a target central wavelength $\\lambda_0$, refractive indices $n$, and thicknesses $d$."
+        },
+        {
+          "type": "paragraph",
+          "text": "This periodicity leads to high reflectivity near the central target wavelength. In this experiment, FD1B mirrors from Thorlabs were used, with alternating layers of $\\mathrm{TiO}_2$ and $\\mathrm{SiO}_2$ inferred from the reflectivity data and DBR band supplied [4], with approximate refractive indices of 2.5 and 1.5 respectively. Wavelength-dependent refractive indices were used in simulations using tabulated experimental data [1] [2]."
+        }
+      ]
+    },
+    {
+      "id": "sec-3-apparatus",
+      "number": "3",
+      "title": "Apparatus",
+      "level": 2,
+      "blocks": []
+    },
+    {
+      "id": "sec-3-1-cavity-design-and-preparation",
+      "number": "3.1",
+      "title": "Cavity Design and Preparation",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The optical cavity was formed by placing two DBR mirrors in a planar-planar configuration, with microspheres used as spacers to maintain a uniform, parallel separation between the mirrors. Both the microspheres and emitters were deposited onto one of the DBR mirrors using a drop-casting method, after first sonicating the solution to ensure even distribution. The second DBR mirror was then placed on top, completing the cavity assembly with a well-defined gap set by the diameter of the microspheres."
+        },
+        {
+          "type": "figure",
+          "id": "fig-1",
+          "number": "1",
+          "label": "Figure 1",
+          "caption": "Schematic of the DBR structure and cavity system. (Left) Alternating high and low refractive index layers atop a $\\mathrm{SiO}_2$ glass substrate. (Right) Example schematic showing an 8-layer-pair DBR cavity formed by two such mirrors separated by a central cavity containing microspheres and emitters. Here layer 1 is $\\mathrm{TiO}_2$, layer 2 is $\\mathrm{SiO}_2$, $d_s = 2\\ \\mu\\mathrm{m}$, and $L = 3\\ \\mu\\mathrm{m}$.",
+          "src": "./assets/works/tmms_quantum_dots_DBR/fig-1.png",
+          "width": 690,
+          "height": 425,
+          "page": 2
+        },
+        {
+          "type": "paragraph",
+          "text": "The high reflectivity of this configuration arises from multilayer constructive interference. The two main sources of this are the high contrast in refractive index, and the large number of layer pairs. This is an essential feature for the formation of well-defined cavity modes and enhanced emission filtering."
+        }
+      ]
+    },
+    {
+      "id": "sec-3-2-optical-and-detection-setup",
+      "number": "3.2",
+      "title": "Optical and Detection Setup",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Cavities were characterised using either white light (for transmission), or laser excitation (for emitter photoluminescence PL), using a fibre-coupled micro-PL spectrometer."
+        },
+        {
+          "type": "figure",
+          "id": "fig-2",
+          "number": "2",
+          "label": "Figure 2",
+          "caption": "Optical and detection setup. Schematic showing the arrangement of components used for excitation and emission data collection.",
+          "src": "./assets/works/tmms_quantum_dots_DBR/fig-2.png",
+          "width": 690,
+          "height": 458,
+          "page": 2
+        },
+        {
+          "type": "paragraph",
+          "text": "Collected data was processed to extract the positions of cavity modes, cavity length, and to analyse changes in the observed spectra."
+        }
+      ]
+    },
+    {
+      "id": "sec-4-transfer-matrix-method-simulation-python",
+      "number": "4",
+      "title": "Transfer Matrix Method Simulation (Python)",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The TMM simulation used in this report uses the Python `tmm` package [5]. The main input parameters include wavelength range, refractive index, and number of layer pairs. A reflectance spectrum is output presenting the corresponding resonances. Simulations for 10.5- and 11-layer pairs were conducted using the TMM, corresponding to experimentally fabricated samples to validate the code. The resulting overlays (Figure 3) show strong agreement with each other, validating the parameters used and layer structure."
+        },
+        {
+          "type": "figure",
+          "id": "fig-31",
+          "number": "3.1",
+          "label": "Figure 3.1",
+          "caption": "Overlayed simulated and experimental transmission spectrum for a 10.5-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+          "src": "./assets/works/tmms_quantum_dots_DBR/fig-31.png",
+          "width": 690,
+          "height": 367,
+          "page": 3
+        },
+        {
+          "type": "figure",
+          "id": "fig-32",
+          "number": "3.2",
+          "label": "Figure 3.2",
+          "caption": "Overlayed simulated and experimental transmission spectrum for an 11-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+          "src": "./assets/works/tmms_quantum_dots_DBR/fig-32.png",
+          "width": 690,
+          "height": 362,
+          "page": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "This code was then employed to estimate the number of mirror layers used in the FD1B mirrors from Thorlabs [4]. By varying the number of layer pairs in TMM simulation and overlaying against Thorlabs’ supplied reflectance data, a least-squares error minimisation was applied. The number of layer pairs in these commercial mirrors was found to be 8 pairs, with the best match being shown in Figure 4."
+        },
+        {
+          "type": "figure",
+          "id": "fig-4",
+          "number": "4",
+          "label": "Figure 4",
+          "caption": "Simulated transmission spectrum of an 8-layer-pair $\\mathrm{TiO}_2/\\mathrm{SiO}_2$ DBR mirror overlayed with manufacturer-provided data for FD1B mirrors from Thorlabs [4]. This simulation provided the best agreement from the fitting algorithm.",
+          "src": "./assets/works/tmms_quantum_dots_DBR/fig-4.png",
+          "width": 678,
+          "height": 422,
+          "page": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Whilst portraying strong resemblance in both Figure 3 and Figure 4, the simulated and experimental spectra still contain discrepancies. Firstly, the fabrication process is imperfect, with deviations in thickness, and non-uniformity in deposition can lead to reduced transmission. Additionally, there is a finite spectral resolution and calibration of the spectrometer, making it insensitive to some of the intermediary peaks, resulting in an envelope pattern."
+        },
+        {
+          "type": "paragraph",
+          "text": "This result was then used as a fixed input for future simulations involving investigations of cavity modes and embedded emitters."
+        }
+      ]
+    },
+    {
+      "id": "sec-5-experimental-observation-of-cavity-effects",
+      "number": "5",
+      "title": "Experimental Observation of Cavity Effects",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Two configurations were studied to investigate the role of a cavity: quantum dot emitters on a substrate (assumed to be in free space), and an empty cavity illuminated with a white light spectrum."
+        },
+        {
+          "type": "figure",
+          "id": "fig-5",
+          "number": "5",
+          "label": "Figure 5",
+          "caption": "Normalised emission spectrum of perovskite quantum dot emitters deposited directly onto a single DBR mirror with the mirror facing the objective lens. A single broad, Lorentzian, smooth peak is observed around $520\\ \\mathrm{nm}$.",
+          "src": "./assets/works/tmms_quantum_dots_DBR/fig-5.png",
+          "width": 690,
+          "height": 349,
+          "page": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Quantum dots in free space emit a broad, Lorentzian spectrum with a single smooth peak (seen in Figure 5) characterised with $\\mathrm{FWHM} = 18.5 \\pm 0.5\\ \\mathrm{nm}$, and $Q\\text{-factor} = 28 \\pm 1$. Uncertainties arise due to the finite resolution of the spectral measurement. The cavity spectrum (Figure 6) depicts a series of narrow, sharp peaks, confirming the cavity’s spectral filtering role. This exhibits 6 clearly identifiable peaks, with the following FWHMs and Q-factors shown in Table 1."
+        },
+        {
+          "type": "figure",
+          "id": "fig-6",
+          "number": "6",
+          "label": "Figure 6",
+          "caption": "Normalised emission spectrum of broadband white light transmitted through a $3\\ \\mu\\mathrm{m}$ DBR cavity. Multiple sharp peaks are observed.",
+          "src": "./assets/works/tmms_quantum_dots_DBR/fig-6.png",
+          "width": 690,
+          "height": 347,
+          "page": 4
+        },
+        {
+          "type": "table",
+          "variant": "compact",
+          "caption": "Table 1: Resonant mode characteristics of broadband white light in a $3\\ \\mu\\mathrm{m}$ DBR cavity. For each observed peak, central wavelength, FWHM, and quality $Q$-factor is given.",
+          "headers": [
+            "",
+            "Peak 1",
+            "Peak 2",
+            "Peak 3",
+            "Peak 4",
+            "Peak 5",
+            "Peak 6"
+          ],
+          "rows": [
+            [
+              "Position (nm)",
+              "501 ± 1",
+              "595 ± 1",
+              "619 ± 1",
+              "656 ± 1",
+              "693 ± 2",
+              "745 ± 1"
+            ],
+            [
+              "FWHM (nm)",
+              "11.9 ± 1.2",
+              "4.0 ± 0.6",
+              "3.1 ± 0.6",
+              "3.8 ± 0.6",
+              "7.4 ± 0.9",
+              "4.8 ± 0.5"
+            ],
+            [
+              "$Q$-factor",
+              "42 ± 5",
+              "150 ± 20",
+              "200 ± 30",
+              "170 ± 20",
+              "20 ± 7",
+              "150 ± 20"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "The cavity length can be varied to adjust the position and separation of cavity modes, while increasing the number of layer pairs increases the Q-factor of the cavity modes. These tuneable properties are the reason DBR cavities are utilised in photonic device applications, especially where emission needs to be tailored specifically, such as in single-photon sources."
+        }
+      ]
+    },
+    {
+      "id": "sec-6-spectral-response-of-different-emitters",
+      "number": "6",
+      "title": "Spectral Response of Different Emitters",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Two different emitters, perovskite quantum dots and chlorophyll extract, were each embedded in separate DBR cavities, and their spectral response analysed. In both cases, a $405\\ \\mathrm{nm}$ CW laser was used for excitation. This wavelength were chosen in line with the maxima of absorption spectra for each, as seen in Figure 7 for chlorophyll ‘a.’ Quantum dot emitters exhibit a very wide absorption peak, and hence a $405\\ \\mathrm{nm}$ CW laser was appropriate. Both samples were placed inside DBR cavities of Thorlabs’ FD1B mirrors and $3\\ \\mu\\mathrm{m}$-diameter microspheres."
+        },
+        {
+          "type": "figure",
+          "id": "fig-7",
+          "number": "7",
+          "label": "Figure 7",
+          "caption": "Intrinsic absorption spectra of chlorophyll A as a function of wavelength, showing characteristic peaks around $405\\ \\mathrm{nm}$ and $660\\ \\mathrm{nm}$. The emitters used in this experiment are of type ‘A.’ (Data taken from [8]).",
+          "src": "./assets/works/tmms_quantum_dots_DBR/fig-7.png",
+          "width": 690,
+          "height": 395,
+          "page": 4
+        },
+        {
+          "type": "paragraph",
+          "text": "During excitation in the cavity, quantum dots exhibited more peaks than the chlorophyll extract, due to a broader emission bandwidth, thus coinciding with a greater number of resonant cavity modes. This is seen in Figure 8. FWHM and Q-factor analysis of each peak is given in Table 2. Cavity lengths were extracted both analytically (using the positions of resonant modes) [9] and via TMM simulation using a least-square minimisation iterative process, resulting in values of $4.2 \\pm 0.5\\ \\mu\\mathrm{m}$, and $3.2 \\pm 0.3\\ \\mu\\mathrm{m}$ respectively."
+        },
+        {
+          "type": "figure",
+          "id": "fig-8",
+          "number": "8",
+          "label": "Figure 8",
+          "caption": "Emission spectra of chlorophyll and quantum dot emitters measured under identical conditions in a $3\\ \\mu\\mathrm{m}$ DBR cavity consisting of 2 FD1B mirrors. Emitters were excited using a $405\\ \\mathrm{nm}$ CW laser.",
+          "src": "./assets/works/tmms_quantum_dots_DBR/fig-8.png",
+          "width": 690,
+          "height": 368,
+          "page": 4
+        },
+        {
+          "type": "equation",
+          "number": "2",
+          "label": "Equation (2) · Analytical Cavity Length Estimator",
+          "latex": "L = \\left\\langle \\frac{1}{2}\\,\\frac{\\lambda_q \\lambda_{q-1}}{\\lambda_q - \\lambda_{q-1}} \\right\\rangle",
+          "caption": "Analytical cavity length $L$ estimated from adjacent resonant mode wavelengths $\\lambda_q$ and $\\lambda_{q-1}$ [9]."
+        },
+        {
+          "type": "paragraph",
+          "text": "The discrepancy between cavity length calculated in both cases arises from the inherent approximations of the analytical method and the inaccuracies of the self-assembled manufacture of the cavity sample. The analytical formula does not account for a wavelength-dependent refractive index, significantly affects optical path length. Additionally, it neglects the penetration of the optical field into DBR mirror stacks, an effect that is modelled in the TMM. Hence, the analytical method, assuming idealised, sharp mirror boundaries, tends to overestimate the cavity length, consistent with experimental findings."
+        },
+        {
+          "type": "paragraph",
+          "text": "For these reasons, the TMM least-squares minimisation fitting method is more apt, although not without simplifying assumptions, and this method was used for calculating the cavity length."
+        },
+        {
+          "type": "table",
+          "variant": "compact",
+          "caption": "Table 2: Resonant mode characteristics of quantum dot emitters placed in a $3\\ \\mu\\mathrm{m}$ DBR cavity. Emitters were excited using a $405\\ \\mathrm{nm}$ CW laser. For each observed peak, central wavelength, FWHM, and quality $Q$-factor is given.",
+          "headers": [
+            "",
+            "Peak 1",
+            "Peak 2",
+            "Peak 3",
+            "Peak 4",
+            "Peak 5"
+          ],
+          "rows": [
+            [
+              "Position (nm)",
+              "505 ± 1",
+              "525 ± 1",
+              "565 ± 1",
+              "602 ± 1",
+              "649 ± 2"
+            ],
+            [
+              "FWHM (nm)",
+              "10.7 ± 0.5",
+              "11.2 ± 0.6",
+              "4.6 ± 0.8",
+              "8.0 ± 0.9",
+              "6.9 ± 0.9"
+            ],
+            [
+              "$Q$-factor",
+              "47 ± 4",
+              "40 ± 2",
+              "125 ± 20",
+              "76 ± 5",
+              "94 ± 7"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sec-7-further-considerations",
+      "number": "7",
+      "title": "Further Considerations",
+      "level": 2,
+      "blocks": []
+    },
+    {
+      "id": "sec-7-1-limitations",
+      "number": "7.1",
+      "title": "Limitations",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Cavity mode positions are highly sensitive to optical path length, and thus cavity length. The accuracy of this is limited by precision in diameter of the microspheres (on the order of $1\\ \\mu\\mathrm{m}$). The microsphere precision could be improved by introducing new fabrication techniques such as nanoimprint lithography for reproducible results. Similarly, the drop-casting method for microspheres and emitters can lead to non-uniform coverage. This can be mitigated in future using spin-coating techniques, greater sonication, or a different solvent system entirely."
+        },
+        {
+          "type": "paragraph",
+          "text": "There also exists an asymmetry in the spectral response of emitters, making it more difficult to blueshift a cavity emission spectrum than redshift. In particular, quantum dot emitters have a significant absorption rate for shorter wavelengths, reducing the observable emission in this region."
+        },
+        {
+          "type": "paragraph",
+          "text": "The TMM simulation also made a number of simplifying assumptions that lead to discrepancies when comparing with experimental data. For example, perfect white light illumination was assumed with a flat spectral distribution. In reality, optical sources show intensity variation as a function of wavelength. This simulation can be improved upon by implementing more advanced TMM models that are angle-dependent and can model thickness variation statistically."
+        }
+      ]
+    },
+    {
+      "id": "sec-7-2-future-investigations",
+      "number": "7.2",
+      "title": "Future Investigations",
+      "level": 3,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Having qualitatively distinguished the effect of cavity length and number of layer pairs on the spectral response, a direct follow-up would derive the quantitative relation between each of these parameters with the resonant mode positions and Q-factor respectively."
+        },
+        {
+          "type": "paragraph",
+          "text": "The structure of the cavity design depends heavily on the DBR mirrors used. This can be altered simply by altering the number of layer pairs used, but more interestingly by introducing an asymmetric mirror design. This will lead to a shift in the field distribution inside the cavity, enabling directional emission to one side. Thus, it will help facilitate device applications where a preferential coupling is desired."
+        },
+        {
+          "type": "paragraph",
+          "text": "Some other things to investigate include cavity length tuning post-fabrication. This enables dynamic control over cavity modes in real-time, such that emission can be scanned as a function of cavity length. Another factor to account for is temperature of the cavity. Both refractive indices and the properties of emitters are sensitive to temperature, and exploring this dependence may reveal interesting aspects for thermally tuneable photonic devices."
+        }
+      ]
+    },
+    {
+      "id": "sec-8-conclusion",
+      "number": "8",
+      "title": "Conclusion",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "This experiment successfully explored the properties of a dielectric mirror cavity constructed using DBR mirrors and embedded emitters. Specifically, the goals were to understand how cavities affect spontaneous emission spectra, to simulate reflectivity spectra using the TMM, and compare the cavity-modified emission from different types of emitters. A microsphere-spaced cavity of length $3.2 \\pm 0.3\\ \\mu\\mathrm{m}$ was fabricated in the lab, and length verified using a TMM best fit."
+        },
+        {
+          "type": "paragraph",
+          "text": "Cavity effects were clearly demonstrated, with the emission spectrum of embedded quantum dots changing from a broad Lorentzian profile in free space with $\\mathrm{FWHM} = 18.5 \\pm 0.5\\ \\mathrm{nm}$, and $Q\\text{-factor} = 28 \\pm 1$, to a set of sharp peaks when inside the cavity with average $\\mathrm{FWHM} = 8.0 \\pm 1.5\\ \\mathrm{nm}$ and average $Q\\text{-factor} = 80 \\pm 20$. The peaks were found to correspond to discrete cavity modes, with spacing and linewidths dependent upon the cavity length and DBR mirror reflectivity."
+        },
+        {
+          "type": "paragraph",
+          "text": "Chlorophyll and quantum dots both exhibited distinct cavity-coupled behaviour, but the key difference is the additional two peaks observed in the spectrum from quantum dot emitters. These arise owing to the intrinsic absorption spectra of the emitters themselves."
+        },
+        {
+          "type": "paragraph",
+          "text": "The results of this experiment highlight the utility of optical cavities in tailoring and enhancing light-matter interactions. By enabling spectral filtering and mode selection, such cavities allow for precise control over emission characteristics. This capability is key in applications such as low-threshold lasers, narrowband LEDs, and quantum photonic devices. Further, the use of self-assembly, low-cost fabrication methods such as drop-casting demonstrate a viable path toward scalable prototyping of microcavity systems. This illustrates how cavity design can be tailored to optimise performance for specific emitters, making advanced photonic functionality more accessible."
+        }
+      ]
+    },
+    {
+      "id": "appendix-a",
+      "number": "Appendix A",
+      "title": "Appendix A — Python Simulation & Spectral Analysis Code",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "code",
+          "language": "python",
+          "label": "Python · TMM Cavity Transmission Simulation",
+          "code": "### Optical Transmission Simulation of a Fabry–Pérot Cavity with DBR Mirrors ###\n# Description: Simulates and plots the transmission spectrum of a dielectric\n# multilayer structure using the Transfer Matrix Method (TMM).\n# ==============================================================================\n\n# === Import Required Libraries ===\nimport pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\nfrom scipy.interpolate import interp1d\nfrom tmm import coh_tmm # Coherent Transfer Matrix Method\n\n# === Load Refractive Index Data ===\n# Load refractive index vs. wavelength data for SiO2 and TiO2\nSiO2_data = pd.read_csv('/content/SiO2_n.csv')\nTiO2_data = pd.read_csv('/content/TiO2_n.csv')\n\n# Convert wavelength from µm to nm and cast refractive indices to float\nSiO2_wavelengths = np.array(SiO2_data.iloc[:, 0], dtype=float) * 1000\n# µm → nm\nSiO2_indices = np.array(SiO2_data.iloc[:, 1], dtype=float)\n\nTiO2_wavelengths = np.array(TiO2_data.iloc[:, 0], dtype=float) * 1000\n# µm → nm\nTiO2_indices = np.array(TiO2_data.iloc[:, 1], dtype=float)\n\n# Create interpolating functions for refractive index vs. wavelength\nSiO2_interp = interp1d(SiO2_wavelengths, SiO2_indices,\nbounds_error=False, fill_value=\"extrapolate\")\nTiO2_interp = interp1d(TiO2_wavelengths, TiO2_indices,\nbounds_error=False, fill_value=\"extrapolate\")\n\n# === Simulation Parameters ===\ndesign_wavelength = 650 # Design wavelength (nm)\nnum_pairs = 8 # Total number of DBR pairs (can include half-pair)\ncavity_thickness = 3900 # Thickness of the air cavity layer (nm)\nd_glass = 2 * 10**6 # Glass substrate thickness (acts as semi-infinite, nm)\nn_air = 1.0 # Refractive index of air (assumed cavity material)\nangle = 0 # Incident angle (degrees)\n\n# Determine integer and half-pair components\nfull_pairs = int(num_pairs) # Number of full layer pairs\nhas_half_pair = (num_pairs % 1 == 0.5) # Boolean: has half- pair?\n\n# === Wavelength Sweep Range ===\nwavelengths = np.linspace(400, 850, 1000) # Wavelength range in nm\nT_list = [] # Transmission values\nR_list = [] # Reflection values (optional)\n\n# === TMM Loop: Calculate T and R at Each Wavelength ===\nfor wl in wavelengths:\n    # Interpolated refractive indices for SiO2 and TiO2 at current wavelength\n    n_SiO2 = SiO2_interp(wl)\n    n_TiO2 = TiO2_interp(wl)\n\n    # Optical thicknesses for quarter-wave layers at the design wavelength\n    d_SiO2 = design_wavelength / (4 * n_SiO2)\n    d_TiO2 = design_wavelength / (4 * n_TiO2)\n\n    # Initialize layer structure: Air → Top DBR → Cavity → Bottom DBR → Substrate → Air\n    n_list = [n_air, n_SiO2]\n    d_list = [np.inf, d_glass] # Start with semi-infinite air and thick glass\n\n    # Add top DBR stack (TiO2/SiO2)\n    for _ in range(full_pairs):\n        n_list += [n_TiO2, n_SiO2]\n        d_list += [d_TiO2, d_SiO2]\n\n    # Add optional half-pair\n    if has_half_pair:\n        n_list += [n_TiO2]\n        d_list += [d_TiO2]\n\n    # Add cavity layer (air)\n    n_list += [n_air]\n    d_list += [cavity_thickness]\n\n    # Add bottom DBR stack (mirror of top)\n    for _ in range(full_pairs):\n        n_list += [n_SiO2, n_TiO2]\n        d_list += [d_SiO2, d_TiO2]\n\n    # Add optional half-pair (SiO2 only)\n    if has_half_pair:\n        n_list += [n_SiO2]\n        d_list += [d_SiO2]\n\n    # Add substrate and exit medium\n    n_list += [n_SiO2, 1.0]\n    d_list += [d_glass, np.inf]\n\n    # Run TMM calculation for the current wavelength\n    result = coh_tmm('s', n_list, d_list, angle, wl)\n    T_list.append(result['T']) # Transmission coefficient\n    R_list.append(result['R']) # Reflection coefficient (optional)\n\n# === Plotting the Transmission Spectrum ===\nplt.figure(figsize=(10, 5))\nplt.plot(wavelengths, T_list, label='Transmission', color='blue')\n\n# Plot aesthetics\nplt.xlabel('Wavelength (nm)')\nplt.ylabel('Transmission Intensity (a.u.)')\nplt.title(f'Optical Transmission Spectrum\\n'\n    f'Cavity λ₀ = {design_wavelength} nm | DBR Pairs = {num_pairs} | Cavity = {cavity_thickness} nm')\nplt.legend()\nplt.grid(True, which='both', linestyle='--', linewidth=0.5)\nplt.yscale(\"log\") # Use log scale to highlight minima\nplt.tight_layout()\nplt.show()"
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "label": "Python · Experimental Spectral Visualisation",
+          "code": "### Visualization of Experimental Transmission Spectra ###\n# Description: Plots raw and normalized spectral data from multiple experiments.\n# ==============================================================================\n\n# === 1. PLOT RAW TRANSMISSION DATA ===\n# This section visualizes unprocessed transmission data from multiple experiments.\n\nplt.figure(figsize=(14, 8))\n\n# --- Folder: 25022025 ---\nplt.plot(acquisition_white_light.iloc[:, 0], acquisition_white_light.iloc[:, 1], label='Acquisition White Light')\nplt.plot(reference.iloc[:, 0], reference.iloc[:, 1], label='Reference')\nplt.plot(dbr_11_pairs.iloc[:, 0], dbr_11_pairs.iloc[:, 1], label='11 Pairs DBR')\nplt.plot(dbr_6_half.iloc[:, 0], dbr_6_half.iloc[:, 1], label='6.5 Pairs DBR')\nplt.plot(dbr_10_half.iloc[:, 0], dbr_10_half.iloc[:, 1], label='10.5 Pairs DBR')\nplt.plot(thorlabs.iloc[:, 0], thorlabs.iloc[:, 1], label='Thorlabs Filter')\n\n# --- Folder: 03032025 ---\nplt.plot(chlorophyll_cavity.iloc[:, 0], chlorophyll_cavity.iloc[:, 1],\nlabel='405 nm Chl a')\nplt.plot(quantum_dot_cavity.iloc[:, 0], quantum_dot_cavity.iloc[:, 1],\nlabel='405 nm CsPbBr₃')\n\n# --- Folder: 13032025 ---\nplt.plot(cavity_no_emitters.iloc[:, 0], cavity_no_emitters.iloc[:, 1],\nlabel='Cavity Without Emitters')\nplt.plot(emitters_no_cavity.iloc[:, 0], emitters_no_cavity.iloc[:, 1],\nlabel='Emitters Without Cavity')\nplt.plot(white_light_spectrum.iloc[:, 0], white_light_spectrum.iloc[:, 1], label='White Light Spectrum')\n\n# --- Miscellaneous ---\nplt.plot(dichroic_thorlabs.iloc[:, 0], dichroic_thorlabs.iloc[:, 1],\nlabel='Dichroic Filter Transmission')\n\n# --- Plot Formatting ---\nplt.title('Raw Transmission: Intensity vs Wavelength')\nplt.xlabel('Wavelength (nm)')\nplt.ylabel('Intensity (a.u.)')\nplt.legend(loc='best')\nplt.grid(True)\nplt.tight_layout()\nplt.show()\n\n# === 2. NORMALIZE ALL DATASETS TO MAX INTENSITY ===\n# This function rescales the intensity of each dataset to a maximum of 1.0.\n\ndef normalize_intensity(df):\n    \"\"\"Normalize the intensity column of a DataFrame to 1.0.\"\"\"\n    intensity = df.iloc[:, 1]\n    return intensity / intensity.max()\n\n# --- Normalized Datasets from Folder: 25022025 ---\nnormalized_reference = normalize_intensity(reference)\nnormalized_dbr_11_pairs = normalize_intensity(dbr_11_pairs)\nnormalized_dbr_6_half = normalize_intensity(dbr_6_half)\nnormalized_dbr_10_half = normalize_intensity(dbr_10_half)\nnormalized_thorlabs = normalize_intensity(thorlabs)\nnormalized_acquisition_white_light = normalize_intensity(acquisition_white_light)\n\n# --- Normalized Datasets from Folder: 03032025 ---\nnormalized_chlorophyll_cavity = normalize_intensity(chlorophyll_cavity)\nnormalized_quantum_dot_cavity = normalize_intensity(quantum_dot_cavity)\n\n# --- Normalized Datasets from Folder: 13032025 ---\nnormalized_cavity_no_emitters = normalize_intensity(cavity_no_emitters)\nnormalized_emitters_no_cavity = normalize_intensity(emitters_no_cavity)\nnormalized_white_light_spectrum = normalize_intensity(white_light_spectrum)\nnormalized_dichroic_thorlabs = normalize_intensity(dichroic_thorlabs)\n\n# === 3. PLOT NORMALIZED TRANSMISSION DATA ===\n\nplt.figure(figsize=(14, 8))\n\n# --- Folder: 25022025 ---\nplt.plot(acquisition_white_light.iloc[:, 0], normalized_acquisition_white_light, label='Acquisition White Light')\nplt.plot(reference.iloc[:, 0], normalized_reference, label='Reference')\nplt.plot(dbr_11_pairs.iloc[:, 0], normalized_dbr_11_pairs, label='11 Pairs DBR')\nplt.plot(dbr_6_half.iloc[:, 0], normalized_dbr_6_half, label='6.5 Pairs DBR')\nplt.plot(dbr_10_half.iloc[:, 0], normalized_dbr_10_half, label='10.5 Pairs DBR')\nplt.plot(thorlabs.iloc[:, 0], normalized_thorlabs, label='Thorlabs Filter')\n\n# --- Folder: 03032025 ---\nplt.plot(chlorophyll_cavity.iloc[:, 0], normalized_chlorophyll_cavity,\nlabel='405 nm Chl a')\nplt.plot(quantum_dot_cavity.iloc[:, 0], normalized_quantum_dot_cavity,\nlabel='405 nm CsPbBr₃')\n\n# --- Folder: 13032025 ---\nplt.plot(cavity_no_emitters.iloc[:, 0], normalized_cavity_no_emitters,\nlabel='Cavity Without Emitters', color='blue')\nplt.plot(emitters_no_cavity.iloc[:, 0], normalized_emitters_no_cavity,\nlabel='Emitters Without Cavity')\nplt.plot(white_light_spectrum.iloc[:, 0], normalized_white_light_spectrum, label='White Light Spectrum')\n\nplt.plot(dichroic_thorlabs.iloc[:, 0], normalized_dichroic_thorlabs,\nlabel='Dichroic Filter')\n\n# --- Plot Formatting ---\nplt.title('Normalized Transmission Spectrum: Intensity vs Wavelength')\nplt.xlabel('Wavelength (nm)')\nplt.ylabel('Normalized Intensity')\nplt.legend(loc='best')\nplt.grid(True)\nplt.tight_layout()\nplt.show()"
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "label": "Python · Reflectivity Extraction (R = 1 − T)",
+          "code": "### Reflectivity Calculation from Transmission Data ###\n# Description: Computes and plots reflectivity (R = 1 - T) using normalized\n# transmission spectra from different experimental configurations.\n# ==============================================================================\n\n# === 1. CALCULATE REFLECTIVITY FROM NORMALIZED TRANSMISSION ===\n# R(λ) = 1 - T(λ)\n\n# --- Folder: 25022025 ---\nreflectivity_reference = 1 - normalized_reference\nreflectivity_dbr_11_pairs = 1 - normalized_dbr_11_pairs\nreflectivity_dbr_6_half = 1 - normalized_dbr_6_half\nreflectivity_dbr_10_half = 1 - normalized_dbr_10_half\nreflectivity_thorlabs = 1 - normalized_thorlabs\nreflectivity_acquisition_white_light = 1 - normalized_acquisition_white_light # (optional)\n\n# --- Folder: 03032025 ---\nreflectivity_chlorophyll_cavity = 1 - normalized_chlorophyll_cavity\nreflectivity_quantum_dot_cavity = 1 - normalized_quantum_dot_cavity\n\n# --- Folder: 13032025 ---\nreflectivity_cavity_no_emitters = 1 - normalized_cavity_no_emitters\nreflectivity_emitters_no_cavity = 1 - normalized_emitters_no_cavity\nreflectivity_white_light_spectrum = 1 - normalized_white_light_spectrum\n\n# --- Miscellaneous ---\nreflectivity_dichroic_thorlabs = 1 - normalized_dichroic_thorlabs\n\n# === 2. PLOT FULL REFLECTIVITY SPECTRA ===\n# This section visualizes reflectivity curves for all relevant samples.\n\nplt.figure(figsize=(14, 8))\n\n# --- Reflectivity Curves ---\nplt.plot(reference.iloc[:, 0], reflectivity_reference,\nlabel='Reference')\nplt.plot(dbr_11_pairs.iloc[:, 0], reflectivity_dbr_11_pairs, label='11 Pairs DBR')\nplt.plot(dbr_6_half.iloc[:, 0], reflectivity_dbr_6_half, label='6.5 Pairs DBR')\nplt.plot(dbr_10_half.iloc[:, 0], reflectivity_dbr_10_half, label='10.5 Pairs DBR')\nplt.plot(thorlabs.iloc[:, 0], reflectivity_thorlabs, label='Thorlabs Filter')\nplt.plot(chlorophyll_cavity.iloc[:, 0], reflectivity_chlorophyll_cavity, label='405 nm Chl a')\nplt.plot(quantum_dot_cavity.iloc[:, 0], reflectivity_quantum_dot_cavity, label='405 nm CsPbBr₃')\n\nplt.plot(cavity_no_emitters.iloc[:, 0], reflectivity_cavity_no_emitters, label='Cavity Without Emitters')\nplt.plot(emitters_no_cavity.iloc[:, 0], reflectivity_emitters_no_cavity, label='Emitters Without Cavity')\nplt.plot(white_light_spectrum.iloc[:, 0], reflectivity_white_light_spectrum, label='White Light Spectrum')\n\nplt.plot(dichroic_thorlabs.iloc[:, 0], reflectivity_dichroic_thorlabs,\nlabel='Dichroic Filter')\n\n# --- Plot Formatting ---\nplt.title('Reflectivity Spectra (Full Comparison)')\nplt.xlabel('Wavelength (nm)')\nplt.ylabel('Reflectivity (0–1)')\nplt.legend(loc='best')\nplt.grid(True)\nplt.tight_layout()\nplt.show()\n\n# === 3. FOCUSED PLOT: CAVITY CONFIGURATIONS ONLY ===\n# Highlights reflectivity differences for specific cavity and emitter conditions.\n\nplt.figure(figsize=(14, 8))\n\n# --- Focused Reflectivity Plots ---\nplt.plot(cavity_no_emitters.iloc[:, 0], reflectivity_cavity_no_emitters, label='Cavity Without Emitters')\nplt.plot(emitters_no_cavity.iloc[:, 0], reflectivity_emitters_no_cavity, label='Emitters Without Cavity')\nplt.plot(white_light_spectrum.iloc[:, 0], reflectivity_white_light_spectrum, label='White Light Spectrum')\n\n# --- Plot Formatting ---\nplt.title('Reflectivity Spectra: Cavity vs Emitters')\nplt.xlabel('Wavelength (nm)')\nplt.ylabel('Reflectivity (0–1)')\nplt.legend(loc='best')\nplt.grid(True)\nplt.tight_layout()\nplt.show()"
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "label": "Python · Peak FWHM & Q-Factor Estimation",
+          "code": "### Spectral Peak Characterization: FWHM and Q-Factor Estimation ###\n# Description: Extracts key spectral features (peak position, FWHM, Q-factor)\n# from normalized transmission spectra, including uncertainty\n# estimates based on sampling resolution.\n# ==============================================================================\n\n# === 1. SINGLE PEAK ANALYSIS (Quantum Dot Emitters Without Cavity) ===\n\n# --- Extract wavelength (x) and normalized transmission (y) ---\nx = emitters_no_cavity.iloc[:, 0].values\ny = normalized_emitters_no_cavity\n\n# --- Estimate spectral resolution ---\nresolution = np.mean(np.diff(x)) # Assumes evenly spaced data\n\n# --- Identify global transmission peak ---\npeak_index = np.argmax(y)\npeak_x = x[peak_index]\npeak_y = y[peak_index]\nhalf_max = peak_y / 2\n\n# --- Find half-maximum crossing points via interpolation ---\n# Left\nleft_idx = np.where(y >= half_max)[0][0]\nx1, y1 = x[left_idx - 1], y[left_idx - 1]\nx2, y2 = x[left_idx], y[left_idx]\nleft_half_max_x = x1 + (half_max - y1) * (x2 - x1) / (y2 - y1)\n\n# Right\nright_idx = np.where(y >= half_max)[0][-1]\nx1, y1 = x[right_idx], y[right_idx]\nx2, y2 = x[right_idx + 1], y[right_idx + 1]\nright_half_max_x = x1 + (half_max - y1) * (x2 - x1) / (y2 - y1)\n\n# --- Compute FWHM and Quality Factor (Q) ---\nfwhm = right_half_max_x - left_half_max_x\nQ = peak_x / fwhm\n\n# --- Estimate Uncertainties ---\ndelta_fwhm = 2 * resolution\ndelta_peak = resolution\ndelta_Q = Q * np.sqrt((delta_peak / peak_x)**2 + (delta_fwhm /fwhm)**2)\n# --- Plot Single Peak ---\nplt.figure(figsize=(8, 5))\nplt.plot(x, y, label='Quantum Dot Emitters Without Cavity',\ncolor='blue')\nplt.axhline(half_max, color='red', linestyle='--', label='Half Maximum')\nplt.axvline(left_half_max_x, color='green', linestyle='--')\nplt.axvline(right_half_max_x, color='green', linestyle='--')\nplt.plot(peak_x, peak_y, 'ko', label='Peak')\n\n# --- Annotate ---\nplt.text(peak_x, peak_y * 1.05, f'Peak = {peak_x:.1f} nm', ha='center')\nplt.text(peak_x, half_max * 0.95,\n    f'FWHM = {fwhm:.2f} ± {delta_fwhm:.2f} nm', ha='center',\ncolor='green')\nplt.text(peak_x, half_max * 0.75,\n    f'Q = {Q:.1f} ± {delta_Q:.1f}', ha='center', color='purple')\n\nplt.xlabel(\"Wavelength (nm)\")\nplt.ylabel(\"Normalized Transmission\")\nplt.title(\"Single-Peak Transmission Spectrum with FWHM and Q\")\nplt.legend()\nplt.grid(True)\nplt.tight_layout()\nplt.show()"
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "label": "Python · Least-Squares Cavity Thickness Fit",
+          "code": "### Least Squares Optimization of Cavity Thickness for Resonance Matching ###\n# Description: Optimize cavity thickness by minimizing least squares error\n# between simulated and experimental peaks.\n# Uses scipy’s minimize for precise matching of resonant wavelengths\n# ==============================================================================\n\nfrom scipy.signal import find_peaks\nfrom scipy.optimize import minimize\n\n# --- Constants ---\ndesign_wavelength = 650 # nm\nnum_pairs = 8\nd_glass = 2e6\nangle = 0 # normal incidence\nn_air = 1.0\n\nwavelengths = np.linspace(400, 850, 1000) # nm\nexperimental_peaks = np.array([565, 602, 645]) # nm\n\ndef simulate_transmission_spectrum(cavity_thickness, wavelengths):\n    \"\"\"Return transmission spectrum for a given cavity thickness.\"\"\"\n    T_list = []\n\n    for wl in wavelengths:\n        n_SiO2 = SiO2_interp(wl)\n        n_TiO2 = TiO2_interp(wl)\n\n        d_SiO2 = design_wavelength / (4 * n_SiO2)\n        d_TiO2 = design_wavelength / (4 * n_TiO2)\n\n        # Build layer stack\n        n_list = [n_air, n_SiO2]\n        d_list = [np.inf, d_glass]\n\n        for _ in range(num_pairs):\n            n_list += [n_TiO2, n_SiO2]\n            d_list += [d_TiO2, d_SiO2]\n\n        n_list += [n_air]\n        d_list += [cavity_thickness]\n\n        for _ in range(num_pairs):\n            n_list += [n_SiO2, n_TiO2]\n            d_list += [d_SiO2, d_TiO2]\n\n        n_list += [n_SiO2, 1.0]\n        d_list += [d_glass, np.inf]\n\n        result = coh_tmm('s', n_list, d_list, angle, wl)\n        T_list.append(result['T'])\n\n    return np.array(T_list)\n\ndef match_simulated_to_experimental(sim_peaks, exp_peaks):\n    \"\"\"Return best matched peaks from simulated to experimental.\"\"\"\n    return np.array([\n        sim_peaks[np.argmin(np.abs(sim_peaks - exp))] for exp in exp_peaks\n    ])\n\ndef error_function(cavity_thickness):\n    \"\"\"Objective function for minimization: least-squares error.\"\"\"\n    T_array = simulate_transmission_spectrum(cavity_thickness[0], wavelengths)\n    peaks, _ = find_peaks(T_array, height=0.05, distance=10)\n    sim_peaks = wavelengths[peaks]\n\n    if len(sim_peaks) < len(experimental_peaks):\n        return 1e6 # penalize invalid fits\n\n    matched = match_simulated_to_experimental(sim_peaks, experimental_peaks)\n    error = np.sum((matched - experimental_peaks)**2)\n    return error\n\n# --- Perform least-squares optimization ---\ninitial_guess = [3500] # in nm\nresult = minimize(error_function, initial_guess, bounds=[(2500, 4500)])\n\nbest_cavity = result.x[0]\nT_array = simulate_transmission_spectrum(best_cavity, wavelengths)\n\n# Re-detect peaks for display\npeaks, _ = find_peaks(T_array, height=0.05, distance=10)\nsimulated_peaks = wavelengths[peaks]\nmatched_peaks = match_simulated_to_experimental(simulated_peaks, experimental_peaks)\ntotal_error = np.sum(np.abs(matched_peaks - experimental_peaks))\n# --- Output ---\nprint(f\"\\nBest cavity thickness: {best_cavity:.1f} nm\")\nprint(f\"Simulated peak wavelengths: {matched_peaks}\")\nprint(f\"Total error: {total_error:.2f} nm\")\n\n# --- Plot ---\nplt.figure(figsize=(10, 5))\nplt.plot(wavelengths, T_array, label=f'Simulated (Best Cavity: {best_cavity:.0f} nm)', color='blue')\n\nfor peak in experimental_peaks:\n    plt.axvline(x=peak, color='green', linestyle='--', label=f'Exp Peak {peak} nm')\n\nplt.xlabel('Wavelength (nm)')\nplt.ylabel('Transmission')\nplt.title('Best Matching Cavity Spectrum (Least Squares Fit)')\nplt.legend()\nplt.grid(True, which='both', linestyle='--', linewidth=0.5)\nplt.yscale(\"log\")\nplt.xlim(500, 800)\nplt.tight_layout()\nplt.show()"
+        }
+      ]
+    },
+    {
+      "id": "appendix-b",
+      "number": "Appendix B",
+      "title": "Appendix B — Laboratory Risk Assessment",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "table",
+          "variant": "wrap",
+          "caption": "Optical cavity and Class 3R laser laboratory risk assessment.",
+          "headers": [
+            "Potential Hazard",
+            "People at Risk",
+            "Existing Measures",
+            "Likelihood",
+            "Severity",
+            "Residual Risk",
+            "Further Action"
+          ],
+          "rows": [
+            [
+              "Class 3R laser, accidental eye risks",
+              "All within room",
+              "Laser interlock, warning to not look into beam and to remove watches, use safety goggles if beam is exposed",
+              "Low",
+              "Medium",
+              "Low",
+              "None"
+            ],
+            [
+              "Low ambient lighting exacerbates day-to-day risks of lab working",
+              "All within room",
+              "Corridors have separate lighting, with regular breaks advised during experiment, general tidiness is recommended to minimise accidental risks",
+              "High",
+              "Low",
+              "Low",
+              "None"
+            ],
+            [
+              "High-voltage supply, risk of electrocution",
+              "Anyone using power supply",
+              "Minimal access to front-end of power supply, with coverings and marked warnings where necessary",
+              "Low",
+              "Low",
+              "Low",
+              "None"
+            ],
+            [
+              "Careless use of optical pins can damage eyes",
+              "Anyone using equipment",
+              "Optical pins are stored away safely out of range when not in use. Care is to be taken when working with them maintaining a safe distance from eyes",
+              "Medium",
+              "Medium",
+              "Low",
+              "None"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appendix-c",
+      "number": "Appendix C",
+      "title": "Appendix C — Optical Excitation Laser Specifications",
+      "level": 2,
+      "blocks": [
+        {
+          "type": "table",
+          "variant": "compact",
+          "caption": "Excitation laser optical and safety specifications (Thorlabs CPS450, Room 042.3).",
+          "headers": [
+            "Parameter",
+            "Specification"
+          ],
+          "rows": [
+            [
+              "Make & Model",
+              "Thorlabs CPS450"
+            ],
+            [
+              "Wavelength",
+              "450 nm"
+            ],
+            [
+              "Maximum Output Power",
+              "4.5 mW"
+            ],
+            [
+              "Operation Mode",
+              "Continuous Wave (CW)"
+            ],
+            [
+              "Beam Diameter",
+              "Elliptical, 3.2 mm × 1.0 mm"
+            ],
+            [
+              "Beam Divergence",
+              "1.5 mrad"
+            ],
+            [
+              "Laser Classification",
+              "Class 3R"
+            ],
+            [
+              "MPE (Eye)",
+              "$1 \\times 10^{-2}\\ \\mathrm{J\\,cm^{-2}}$"
+            ],
+            [
+              "MPE (Skin)",
+              "$2 \\times 10^{-2}\\ \\mathrm{J\\,cm^{-2}}$"
+            ],
+            [
+              "Nominal Ocular Hazard Distance",
+              "32.8 ft"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "acknowledgements": [],
+  "references": [
+    {
+      "number": "1",
+      "text": "L. V. Rodríguez-de Marcos, J. I. Larruquert, J. A. Méndez, and J. A. Aznárez, Opt. Mater. Express 6, 3622–3637 (2016). (Numerical data from: https://refractiveindex.info/)"
+    },
+    {
+      "number": "2",
+      "text": "Jolivet et al., Appl. Surf. Sci. 608, 155214 (2023). (Numerical data from: https://refractiveindex.info/)"
+    },
+    {
+      "number": "3",
+      "text": "Distributed Bragg Reflector Cavity — Tidy3D Examples, Flexcompute, https://www.flexcompute.com/tidy3d/examples/notebooks/DistributedBraggReflectorCavity/"
+    },
+    {
+      "number": "4",
+      "text": "Thorlabs, “Optical Coatings – Dielectric Mirrors,” https://www.thorlabs.com/NewGroupPage9.cfm?ObjectGroup_ID=986"
+    },
+    {
+      "number": "5",
+      "text": "“Transfer-Matrix Method (TMM),” PyPI, https://pypi.org/project/tmm/"
+    },
+    {
+      "number": "6",
+      "text": "M. Karl et al., J. Phys. D: Appl. Phys. 50, 084005 (2017)"
+    },
+    {
+      "number": "7",
+      "text": "X. Wu et al., Photonics Res. 7, 1–9 (2019)"
+    },
+    {
+      "number": "8",
+      "text": "PhotochemCAD™, “Chlorophyll a – Chlorins & Bacteriochlorins,” https://www.photochemcad.com/databases/common-compounds/chlorins-bacteriochlorins/chlorophyll-a"
+    },
+    {
+      "number": "9",
+      "text": "M. Born and E. Wolf, Principles of Optics: Electromagnetic Theory of Propagation, Interference and Diffraction of Light (Pergamon Press, Oxford, 1964)"
+    },
+    {
+      "number": "10",
+      "text": "T. G. Mackay and A. Lakhtakia, The Transfer-Matrix Method in Electromagnetics and Optics (Morgan and Claypool, San Rafael, 2020)"
+    }
+  ],
+  "figures": [
+    {
+      "type": "figure",
+      "id": "fig-1",
+      "number": "1",
+      "label": "Figure 1",
+      "caption": "Schematic of the DBR structure and cavity system. (Left) Alternating high and low refractive index layers atop a $\\mathrm{SiO}_2$ glass substrate. (Right) Example schematic showing an 8-layer-pair DBR cavity formed by two such mirrors separated by a central cavity containing microspheres and emitters. Here layer 1 is $\\mathrm{TiO}_2$, layer 2 is $\\mathrm{SiO}_2$, $d_s = 2\\ \\mu\\mathrm{m}$, and $L = 3\\ \\mu\\mathrm{m}$.",
+      "src": "./assets/works/tmms_quantum_dots_DBR/fig-1.png",
+      "width": 690,
+      "height": 425,
+      "page": 2
+    },
+    {
+      "type": "figure",
+      "id": "fig-2",
+      "number": "2",
+      "label": "Figure 2",
+      "caption": "Optical and detection setup. Schematic showing the arrangement of components used for excitation and emission data collection.",
+      "src": "./assets/works/tmms_quantum_dots_DBR/fig-2.png",
+      "width": 690,
+      "height": 458,
+      "page": 2
+    },
+    {
+      "type": "figure",
+      "id": "fig-31",
+      "number": "3.1",
+      "label": "Figure 3.1",
+      "caption": "Overlayed simulated and experimental transmission spectrum for a 10.5-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+      "src": "./assets/works/tmms_quantum_dots_DBR/fig-31.png",
+      "width": 690,
+      "height": 367,
+      "page": 3
+    },
+    {
+      "type": "figure",
+      "id": "fig-32",
+      "number": "3.2",
+      "label": "Figure 3.2",
+      "caption": "Overlayed simulated and experimental transmission spectrum for an 11-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+      "src": "./assets/works/tmms_quantum_dots_DBR/fig-32.png",
+      "width": 690,
+      "height": 362,
+      "page": 3
+    },
+    {
+      "type": "figure",
+      "id": "fig-4",
+      "number": "4",
+      "label": "Figure 4",
+      "caption": "Simulated transmission spectrum of an 8-layer-pair $\\mathrm{TiO}_2/\\mathrm{SiO}_2$ DBR mirror overlayed with manufacturer-provided data for FD1B mirrors from Thorlabs [4]. This simulation provided the best agreement from the fitting algorithm.",
+      "src": "./assets/works/tmms_quantum_dots_DBR/fig-4.png",
+      "width": 678,
+      "height": 422,
+      "page": 3
+    },
+    {
+      "type": "figure",
+      "id": "fig-5",
+      "number": "5",
+      "label": "Figure 5",
+      "caption": "Normalised emission spectrum of perovskite quantum dot emitters deposited directly onto a single DBR mirror with the mirror facing the objective lens. A single broad, Lorentzian, smooth peak is observed around $520\\ \\mathrm{nm}$.",
+      "src": "./assets/works/tmms_quantum_dots_DBR/fig-5.png",
+      "width": 690,
+      "height": 349,
+      "page": 3
+    },
+    {
+      "type": "figure",
+      "id": "fig-6",
+      "number": "6",
+      "label": "Figure 6",
+      "caption": "Normalised emission spectrum of broadband white light transmitted through a $3\\ \\mu\\mathrm{m}$ DBR cavity. Multiple sharp peaks are observed.",
+      "src": "./assets/works/tmms_quantum_dots_DBR/fig-6.png",
+      "width": 690,
+      "height": 347,
+      "page": 4
+    },
+    {
+      "type": "figure",
+      "id": "fig-7",
+      "number": "7",
+      "label": "Figure 7",
+      "caption": "Intrinsic absorption spectra of chlorophyll A as a function of wavelength, showing characteristic peaks around $405\\ \\mathrm{nm}$ and $660\\ \\mathrm{nm}$. The emitters used in this experiment are of type ‘A.’ (Data taken from [8]).",
+      "src": "./assets/works/tmms_quantum_dots_DBR/fig-7.png",
+      "width": 690,
+      "height": 395,
+      "page": 4
+    },
+    {
+      "type": "figure",
+      "id": "fig-8",
+      "number": "8",
+      "label": "Figure 8",
+      "caption": "Emission spectra of chlorophyll and quantum dot emitters measured under identical conditions in a $3\\ \\mu\\mathrm{m}$ DBR cavity consisting of 2 FD1B mirrors. Emitters were excited using a $405\\ \\mathrm{nm}$ CW laser.",
+      "src": "./assets/works/tmms_quantum_dots_DBR/fig-8.png",
+      "width": 690,
+      "height": 368,
+      "page": 4
+    }
+  ],
+  "placardLabel": "Photonics · DBR Microcavities",
+  "featured": false
+}
