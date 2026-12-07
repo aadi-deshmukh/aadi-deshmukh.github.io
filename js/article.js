@@ -65,6 +65,10 @@
   let scrollSaveRaf = null;
   let isReturning = false;
   let isNavigatingAwayFromPreview = false;
+  let cameFromSanctuary = false;
+  let hasReturnSentinel = false;
+  let pendingSentinelReturn = false;
+  let pendingScrollTargetId = null;
 
   function isLightboxOpen() {
     return Boolean(els.lightbox && !els.lightbox.hidden);
@@ -75,62 +79,105 @@
   }
 
   const articleNav = {
-    pendingProgrammaticPops: 0,
-    deferredQueue: [],
-    safetyTimer: null,
+    backFallbackTimer: null,
+    backRequestToken: 0,
+    awaitingUiBackToken: 0,
 
-    clearSafetyTimer() {
-      if (this.safetyTimer !== null) {
-        clearTimeout(this.safetyTimer);
-        this.safetyTimer = null;
+    clearBackFallbackTimer() {
+      if (this.backFallbackTimer !== null) {
+        clearTimeout(this.backFallbackTimer);
+        this.backFallbackTimer = null;
       }
+      this.awaitingUiBackToken = 0;
     },
 
-    flushDeferredQueue() {
-      while (this.pendingProgrammaticPops === 0 && this.deferredQueue.length > 0) {
-        const nextFn = this.deferredQueue.shift();
-        if (typeof nextFn === 'function') nextFn();
-      }
-    },
-
-    scheduleOrRun(fn) {
-      if (this.pendingProgrammaticPops > 0) {
-        this.deferredQueue.push(fn);
-      } else {
-        fn();
-      }
+    makeBaseState(slug) {
+      return {
+        articleBase: true,
+        cameFromSanctuary,
+        hasReturnSentinel,
+        workSlug: slug || currentWorkSlug,
+      };
     },
 
     pushOverlay(kind) {
-      this.scheduleOrRun(() => {
-        const cur = history.state;
-        if (cur && cur.articleOverlay === kind) return;
-        history.pushState({ articleOverlay: kind }, '', window.location.href);
-      });
+      const cur = history.state;
+      if (cur && cur.articleOverlay === kind) return;
+      history.pushState(
+        {
+          articleOverlay: kind,
+          cameFromSanctuary,
+          hasReturnSentinel,
+          workSlug: currentWorkSlug,
+        },
+        '',
+        window.location.href
+      );
     },
 
-    popOverlay(kind) {
-      this.scheduleOrRun(() => {
-        const cur = history.state;
-        if (!cur || cur.articleOverlay !== kind) return;
-        this.pendingProgrammaticPops += 1;
-        this.clearSafetyTimer();
-        this.safetyTimer = setTimeout(() => {
-          this.safetyTimer = null;
-          if (this.pendingProgrammaticPops > 0) {
-            this.pendingProgrammaticPops = 0;
-            history.replaceState(null, '', window.location.href);
-            this.flushDeferredQueue();
+    stepCloseOverlay(kind, fallbackFn) {
+      if (this.awaitingUiBackToken !== 0) return;
+      const cur = history.state;
+      if (cur && cur.articleOverlay === kind) {
+        const token = ++this.backRequestToken;
+        this.awaitingUiBackToken = token;
+        this.backFallbackTimer = setTimeout(() => {
+          if (this.awaitingUiBackToken === token) {
+            this.awaitingUiBackToken = 0;
+            this.backFallbackTimer = null;
+            if (typeof fallbackFn === 'function') fallbackFn();
+            history.replaceState(this.makeBaseState(), '', window.location.href);
           }
-        }, 250);
+        }, 80);
         history.back();
-      });
+      } else if (typeof fallbackFn === 'function') {
+        fallbackFn();
+      }
+    },
+
+    seedHistory(slug, arrivedFromSanctuary) {
+      let referrerFromSanctuary = false;
+      try {
+        if (document.referrer) {
+          const refUrl = new URL(document.referrer, window.location.href);
+          const refPath = refUrl.pathname || '';
+          referrerFromSanctuary =
+            refUrl.origin === window.location.origin &&
+            (refPath === '/' || refPath.endsWith('/') || refPath.endsWith('/index.html'));
+        }
+      } catch (_) {}
+
+      cameFromSanctuary = Boolean(
+        arrivedFromSanctuary === true ||
+        (history.state && history.state.cameFromSanctuary) ||
+        (referrerFromSanctuary && window.history.length > 1)
+      );
+
+      if (cameFromSanctuary) {
+        hasReturnSentinel = false;
+        history.replaceState(this.makeBaseState(slug), '', window.location.href);
+        return;
+      }
+
+      hasReturnSentinel = true;
+      const cur = history.state;
+      if (cur && cur.articleBase && cur.hasReturnSentinel && window.history.length >= 2) {
+        history.replaceState(this.makeBaseState(slug), '', window.location.href);
+        return;
+      }
+
+      history.replaceState(
+        { articleSentinel: 'return-preview', workSlug: slug || '' },
+        '',
+        window.location.href
+      );
+      history.pushState(this.makeBaseState(slug), '', window.location.href);
     },
 
     resetTransient() {
-      this.clearSafetyTimer();
-      this.pendingProgrammaticPops = 0;
-      this.deferredQueue.length = 0;
+      this.clearBackFallbackTimer();
+      pendingSentinelReturn = false;
+      pendingScrollTargetId = null;
     },
   };
 
@@ -278,18 +325,24 @@
     if (els.lightboxClose) els.lightboxClose.focus({ preventScroll: true });
   }
 
-  function closeLightbox({ fromPopstate = false } = {}) {
+  function closeLightboxDom() {
     if (!isLightboxOpen()) return;
     els.lightbox.hidden = true;
     document.body.classList.remove('is-lightbox-open');
     if (els.lightboxImg) els.lightboxImg.src = '';
-    if (!fromPopstate) {
-      articleNav.popOverlay('lightbox');
-    }
     if (lastLightboxTrigger && typeof lastLightboxTrigger.focus === 'function') {
       lastLightboxTrigger.focus({ preventScroll: true });
     }
     lastLightboxTrigger = null;
+  }
+
+  function closeLightbox({ fromPopstate = false } = {}) {
+    if (!isLightboxOpen()) return;
+    if (fromPopstate) {
+      closeLightboxDom();
+    } else {
+      articleNav.stepCloseOverlay('lightbox', closeLightboxDom);
+    }
   }
 
   function openMobileToc() {
@@ -299,12 +352,25 @@
     articleNav.pushOverlay('toc');
   }
 
-  function closeMobileToc({ fromPopstate = false, skipHistorySync = false } = {}) {
+  function closeMobileTocDom() {
     if (!isMobileTocOpen()) return;
     els.tocAside.classList.remove('is-mobile-open');
     if (els.tocToggle) els.tocToggle.setAttribute('aria-expanded', 'false');
-    if (!fromPopstate && !skipHistorySync) {
-      articleNav.popOverlay('toc');
+    if (pendingScrollTargetId) {
+      const targetId = pendingScrollTargetId;
+      pendingScrollTargetId = null;
+      history.replaceState(articleNav.makeBaseState(), '', `#${targetId}`);
+      const target = document.getElementById(targetId);
+      if (target) target.scrollIntoView();
+    }
+  }
+
+  function closeMobileToc({ fromPopstate = false } = {}) {
+    if (!isMobileTocOpen()) return;
+    if (fromPopstate) {
+      closeMobileTocDom();
+    } else {
+      articleNav.stepCloseOverlay('toc', closeMobileTocDom);
     }
   }
 
@@ -609,14 +675,12 @@
         ? `${item.number} ${item.title}`
         : item.title;
       a.addEventListener('click', (e) => {
+        e.preventDefault();
         if (isMobileTocOpen()) {
-          e.preventDefault();
-          closeMobileToc({ skipHistorySync: true });
-          if (history.state && history.state.articleOverlay === 'toc') {
-            history.replaceState(null, '', `#${item.id}`);
-          } else {
-            history.replaceState(history.state, '', `#${item.id}`);
-          }
+          pendingScrollTargetId = item.id;
+          closeMobileToc();
+        } else {
+          history.replaceState(articleNav.makeBaseState(), '', `#${item.id}`);
           const target = document.getElementById(item.id);
           if (target) target.scrollIntoView();
         }
@@ -730,15 +794,39 @@
       }
     } catch (_) {}
 
+    const performNav = () => {
+      if (cameFromSanctuary) {
+        let left = false;
+        const markLeft = () => { left = true; };
+        window.addEventListener('pagehide', markLeft, { once: true });
+        history.back();
+        setTimeout(() => {
+          if (!left) {
+            window.removeEventListener('pagehide', markLeft);
+            window.location.replace(targetUrl);
+          }
+        }, 200);
+      } else if (hasReturnSentinel) {
+        pendingSentinelReturn = true;
+        history.back();
+        setTimeout(() => {
+          if (pendingSentinelReturn) {
+            pendingSentinelReturn = false;
+            window.location.replace(targetUrl);
+          }
+        }, 120);
+      } else {
+        window.location.replace(targetUrl);
+      }
+    };
+
     if (prefersReducedMotion.matches || !els.arrivalVeil) {
-      window.location.href = targetUrl;
+      performNav();
       return;
     }
     els.arrivalVeil.classList.remove('is-dissolving');
     els.arrivalVeil.classList.add('is-covering');
-    setTimeout(() => {
-      window.location.href = targetUrl;
-    }, 240);
+    setTimeout(performNav, 240);
   }
 
   function renderExternalLinksBar(barEl, headingEl, pillsEl, links, labelText) {
@@ -917,11 +1005,12 @@
   async function init() {
     const params = new URLSearchParams(window.location.search);
     const idOrSlug = params.get('work') || params.get('id') || params.get('slug');
-    const { preload } = consumeArrivalContext(idOrSlug);
+    const { cameFromSanctuary: arrivedFromSanctuary, preload } = consumeArrivalContext(idOrSlug);
 
     currentWorkSlug = (preload && (preload.slug || preload.id)) || idOrSlug || '';
     currentWorkId = (preload && preload.id) || '';
     syncReturnLinks(currentWorkSlug);
+    articleNav.seedHistory(currentWorkSlug, arrivedFromSanctuary);
 
     if (preload) {
       if (preload.profile) renderFooter(preload.profile);
@@ -940,17 +1029,34 @@
       }
     });
 
-    window.addEventListener('popstate', () => {
-      if (articleNav.pendingProgrammaticPops > 0) {
-        articleNav.pendingProgrammaticPops = Math.max(0, articleNav.pendingProgrammaticPops - 1);
-        if (articleNav.pendingProgrammaticPops === 0) {
-          articleNav.clearSafetyTimer();
-          articleNav.flushDeferredQueue();
-        }
+    window.addEventListener('popstate', (event) => {
+      articleNav.clearBackFallbackTimer();
+      if (isLightboxOpen()) {
+        closeLightbox({ fromPopstate: true });
         return;
       }
-      if (isLightboxOpen() || isMobileTocOpen()) {
-        handleArticleEscape({ fromPopstate: true });
+      if (isMobileTocOpen()) {
+        closeMobileToc({ fromPopstate: true });
+        return;
+      }
+      const st = event && event.state;
+      if (st && st.articleSentinel === 'return-preview') {
+        pendingSentinelReturn = false;
+        isReturning = true;
+        saveArticleScrollPosition(true);
+        const slug = currentWorkSlug || st.workSlug || '';
+        const targetUrl = slug
+          ? `./index.html#work/${encodeURIComponent(slug)}`
+          : './index.html#works';
+        try {
+          sessionStorage.setItem(RETURN_TRANSITION_KEY, '1');
+          if (slug) {
+            sessionStorage.setItem(RETURN_WORK_KEY, slug);
+          } else {
+            sessionStorage.removeItem(RETURN_WORK_KEY);
+          }
+        } catch (_) {}
+        window.location.replace(targetUrl);
       }
     });
 
@@ -1052,13 +1158,27 @@
             })()
           );
         }
-        window.location.replace(redirectTarget);
+        if (hasReturnSentinel) {
+          pendingSentinelReturn = true;
+          history.back();
+          setTimeout(() => {
+            if (pendingSentinelReturn) {
+              pendingSentinelReturn = false;
+              window.location.replace(redirectTarget);
+            }
+          }, 100);
+        } else {
+          window.location.replace(redirectTarget);
+        }
         return;
       }
 
       currentWorkSlug = baseWork.slug || baseWork.id || idOrSlug || '';
       currentWorkId = baseWork.id || currentWorkSlug;
       syncReturnLinks(currentWorkSlug);
+      if (!history.state || !history.state.articleOverlay) {
+        history.replaceState(articleNav.makeBaseState(currentWorkSlug), '', window.location.href);
+      }
 
       const savedScroll = readArticleScrollMemory();
       let restoreY = 0;

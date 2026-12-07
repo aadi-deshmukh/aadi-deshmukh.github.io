@@ -5769,6 +5769,8 @@
       if (disposed) return;
       disposed = true;
       suspend();
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('pointermove', onWindowPointerMove);
       window.removeEventListener('pointerup', onCanvasPointerUp);
       window.removeEventListener('pointercancel', onCanvasPointerCancel);
@@ -5799,7 +5801,26 @@
       }
     }
 
-    window.addEventListener('pagehide', dispose, { once: true });
+    function onPageHide(e) {
+      if (e && e.persisted) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        return;
+      }
+      dispose();
+    }
+
+    function onPageShow(e) {
+      if (e && e.persisted && !disposed && active && !suspended) {
+        syncLoop();
+        renderOneFrame();
+      }
+    }
+
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
 
     return {
       setWorksData,
@@ -5810,6 +5831,7 @@
       setModalPaused,
       goToStation: (st, instant = false) => flyToStation(st, instant),
       getCurrentStation: () => currentStation,
+      getCurrentShelf: () => clamp(Math.round(shelfState.target), 0, Math.max(0, getShelfCount(workEntries.length) - 1)),
       focusWorkById,
       whenBackdropReady,
       stepShelf,

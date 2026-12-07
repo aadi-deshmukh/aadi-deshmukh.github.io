@@ -3358,18 +3358,26 @@
       { passive: true }
     );
     document.addEventListener('visibilitychange', syncLoop);
-    window.addEventListener(
-      'pagehide',
-      () => {
-        if (rafId !== null) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-        if (webglBack) webglBack.dispose();
-        if (fgEngine) fgEngine.dispose();
-      },
-      { once: true }
-    );
+    function onPageHide(e) {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (e && e.persisted) return;
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
+      if (webglBack) webglBack.dispose();
+      if (fgEngine) fgEngine.dispose();
+    }
+
+    function onPageShow(e) {
+      if (e && e.persisted && !stageSuspended) {
+        syncLoop();
+      }
+    }
+
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
 
     if (prefersReducedMotion && typeof prefersReducedMotion.addEventListener === 'function') {
       prefersReducedMotion.addEventListener('change', syncLoop);
