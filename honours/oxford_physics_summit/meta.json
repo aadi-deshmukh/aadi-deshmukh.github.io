@@ -1,0 +1,38 @@
+{
+  "id": "oxford-physics-summit",
+  "slug": "oxford-physics-summit",
+  "title": "Founder & Host — Inaugural Oxford Physics Summit",
+  "shortTitle": "Oxford Physics Summit Host",
+  "category": "National Leadership",
+  "sublabel": "University of Oxford · OUPS",
+  "placardLabel": "Oxford Physics Summit · Founder",
+  "status": "Founder & Host",
+  "year": "2024",
+  "date": "2024",
+  "sortDate": "2024-04",
+  "venue": "University of Oxford · OUPS",
+  "motif": "oxford-summit-emblem",
+  "featured": true,
+  "previewOnly": true,
+  "hasFullArticle": false,
+  "abstractLabel": "RECOGNITION",
+  "summary": "Founded and hosted the inaugural nationwide Oxford Physics Summit, convening 300+ attendees across seven UK universities for national scientific collaboration. Featured keynote addresses by Sir Roger Penrose and Professor Alexander Lvovsky.",
+  "abstractPlain": "Founded and hosted the inaugural nationwide Oxford Physics Summit, convening 300+ attendees across seven UK universities for national scientific collaboration. Featured keynote addresses by Sir Roger Penrose and Professor Alexander Lvovsky.",
+  "abstract": "Founded and hosted the inaugural nationwide Oxford Physics Summit, convening 300+ attendees across seven UK universities for national scientific collaboration. Featured keynote addresses by Sir Roger Penrose and Professor Alexander Lvovsky.",
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "externalLinksLabel": "Press & Reflections",
+  "externalLinks": [
+    {
+      "label": "Christ Church Feature",
+      "shortLabel": "Christ Church Feature",
+      "url": "https://www.chch.ox.ac.uk/news/inaugural-oxford-physics-summit-ignites-national-collaboration-physics"
+    },
+    {
+      "label": "Summit Reflection",
+      "shortLabel": "Summit Reflection",
+      "url": "https://www.linkedin.com/posts/aadityadeshmukh_oxfordphysicssummit-physics-universityofoxford-ugcPost-7168228059496566784-3ozj/"
+    }
+  ]
+}

@@ -1593,6 +1593,7 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   inset: 0;
   pointer-events: auto;
   cursor: pointer;
+  touch-action: none;
   background: radial-gradient(
     circle at 50% 23%,
     rgba(255, 253, 249, 0.04) 0%,

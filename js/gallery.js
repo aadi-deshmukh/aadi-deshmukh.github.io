@@ -180,6 +180,7 @@
     let backdropLoaded = false;
     let backdropShelfCleaned = false;
     let backdropRightShelfCleaned = false;
+    let summitLogoLoaded = false;
     let backdropReadyResolve = null;
     const backdropReadyPromise = new Promise((resolve) => {
       backdropReadyResolve = resolve;
@@ -243,9 +244,29 @@
     const SHELF_WALL_OFFSET = 0.62;
     const SCULPTURE_REST_Y = 0.44;
     const MOTIF_KEYS = ['aero-pde', 'quantum-bifurcation', 'qec-lattice', 'trapped-ions', 'entangled-photons', 'dbr-cavity', 'spacetime-quanta'];
-    const HONOUR_MOTIF_KEYS = ['ukqhack26-trophy', 'fives-u18-trophy', 'chalice-prism', 'laurel-gimbal', 'keynote-spire', 'shield-monolith'];
+    const HONOUR_MOTIF_KEYS = [
+      'oxford-mphys-scroll',
+      'ukqhack26-trophy',
+      'osis-panel-crest',
+      'fives-efa-trophy',
+      'oxford-summit-emblem',
+      'oups-president-crest',
+      'fives-u18-trophy',
+      'chalice-prism',
+      'laurel-gimbal',
+      'keynote-spire',
+      'shield-monolith',
+    ];
+    const HONOUR_MOTIF_SCALE_MULT = {
+      'oxford-mphys-scroll': 1.24,
+    };
     const HONOUR_MOTIF_BASE_OFFSET = {
+      'oxford-mphys-scroll': 0.4300,
       'ukqhack26-trophy': 0.3680,
+      'osis-panel-crest': 0.3590,
+      'fives-efa-trophy': 0.4480,
+      'oxford-summit-emblem': 0.4050,
+      'oups-president-crest': 0.3680,
       'fives-u18-trophy': 0.4200,
       'chalice-prism': 0.3514,
       'laurel-gimbal': 0.3606,
@@ -253,9 +274,19 @@
       'shield-monolith': 0.3606,
     };
     const HONOUR_MOTIF_GEOM_BOTTOM = {
+      'oxford-mphys-scroll': 0.3150,
+      'osis-panel-crest': 0.2438,
+      'fives-efa-trophy': 0.3358,
+      'oxford-summit-emblem': 0.2900,
+      'oups-president-crest': 0.2530,
       'fives-u18-trophy': 0.3036,
     };
     const HONOUR_MOTIF_LEVITATION = {
+      'oxford-mphys-scroll': { bobAmp: 0.019, bobFreq: 1.08 },
+      'osis-panel-crest': { bobAmp: 0.020, bobFreq: 1.16 },
+      'fives-efa-trophy': { bobAmp: 0.021, bobFreq: 1.18 },
+      'oxford-summit-emblem': { bobAmp: 0.019, bobFreq: 1.12 },
+      'oups-president-crest': { bobAmp: 0.020, bobFreq: 1.22 },
       'fives-u18-trophy': { bobAmp: 0.022, bobFreq: 1.15 },
     };
 
@@ -447,6 +478,24 @@
       startY: 0,
       moved: false,
       suppressClickUntil: 0,
+    };
+
+    const MOTIF_DRAG_THRESHOLD_PX = 5.5;
+    const motifDrag = {
+      active: false,
+      engaged: false,
+      pendingWorksDisambig: false,
+      inPreview: false,
+      kind: null, // 'work' | 'honour' | 'contact'
+      id: null,
+      target: null,
+      pointerId: null,
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      lastY: 0,
+      lastMoveMs: 0,
+      moveDist: 0,
     };
 
     function track(resource) {
@@ -933,6 +982,193 @@
       };
     }
 
+    function createSummitLogoCrestTexture() {
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+
+      const paintCrestGround = (targetCtx, sz) => {
+        const half = sz * 0.5;
+        targetCtx.clearRect(0, 0, sz, sz);
+        targetCtx.save();
+        targetCtx.beginPath();
+        targetCtx.arc(half, half, half - 2, 0, Math.PI * 2);
+        targetCtx.clip();
+
+        const bgGrad = targetCtx.createRadialGradient(half * 0.86, half * 0.72, sz * 0.06, half, half, half);
+        bgGrad.addColorStop(0.0, '#123980');
+        bgGrad.addColorStop(0.56, '#092252');
+        bgGrad.addColorStop(1.0, '#04112C');
+        targetCtx.fillStyle = bgGrad;
+        targetCtx.fillRect(0, 0, sz, sz);
+
+        const sheenGrad = targetCtx.createLinearGradient(0, 0, sz, sz);
+        sheenGrad.addColorStop(0.0, 'rgba(218, 236, 255, 0.14)');
+        sheenGrad.addColorStop(0.45, 'rgba(218, 236, 255, 0.04)');
+        sheenGrad.addColorStop(1.0, 'rgba(10, 24, 58, 0.18)');
+        targetCtx.fillStyle = sheenGrad;
+        targetCtx.fillRect(0, 0, sz, sz);
+        targetCtx.restore();
+
+        const ringGrad = targetCtx.createLinearGradient(0, 0, sz, sz);
+        ringGrad.addColorStop(0.0, '#FFF1C2');
+        ringGrad.addColorStop(0.48, '#E6C26E');
+        ringGrad.addColorStop(1.0, '#C7953B');
+
+        targetCtx.strokeStyle = ringGrad;
+        targetCtx.lineWidth = 6;
+        targetCtx.beginPath();
+        targetCtx.arc(half, half, 247, 0, Math.PI * 2);
+        targetCtx.stroke();
+
+        targetCtx.strokeStyle = 'rgba(230, 194, 110, 0.82)';
+        targetCtx.lineWidth = 2.2;
+        targetCtx.beginPath();
+        targetCtx.arc(half, half, 236, 0, Math.PI * 2);
+        targetCtx.stroke();
+      };
+
+      const paintGlossOverlay = (targetCtx, sz) => {
+        const half = sz * 0.5;
+        targetCtx.save();
+        targetCtx.beginPath();
+        targetCtx.arc(half, half, 234, 0, Math.PI * 2);
+        targetCtx.clip();
+        const glossGrad = targetCtx.createLinearGradient(40, 20, 310, 290);
+        glossGrad.addColorStop(0.0, 'rgba(255, 252, 240, 0.16)');
+        glossGrad.addColorStop(0.55, 'rgba(255, 252, 240, 0.04)');
+        glossGrad.addColorStop(1.0, 'rgba(255, 252, 240, 0.0)');
+        targetCtx.fillStyle = glossGrad;
+        targetCtx.beginPath();
+        targetCtx.ellipse(half * 0.78, half * 0.52, half * 0.76, half * 0.44, -0.45, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+      };
+
+      // Immediate procedural fallback prior to offscreen PNG decode
+      paintCrestGround(ctx, size);
+      ctx.save();
+      ctx.strokeStyle = '#E6C26E';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(256, 256, 176, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(224, 242, 46, Math.PI, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(124, 336);
+      ctx.lineTo(192, 268);
+      ctx.lineTo(246, 314);
+      ctx.lineTo(308, 264);
+      ctx.lineTo(388, 336);
+      ctx.stroke();
+      ctx.restore();
+      paintGlossOverlay(ctx, size);
+
+      const maxAniso = renderer && renderer.capabilities ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+      const tex = track(new THREE.CanvasTexture(c));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (disposed) return;
+        const srcCanvas = document.createElement('canvas');
+        srcCanvas.width = size;
+        srcCanvas.height = size;
+        const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+        sCtx.fillStyle = '#FFFFFF';
+        sCtx.fillRect(0, 0, size, size);
+        sCtx.drawImage(img, 22, 22, size - 44, size - 44);
+        const srcData = sCtx.getImageData(0, 0, size, size).data;
+
+        const goldCanvas = document.createElement('canvas');
+        goldCanvas.width = size;
+        goldCanvas.height = size;
+        const gCtx = goldCanvas.getContext('2d');
+        const gImg = gCtx.createImageData(size, size);
+        const gData = gImg.data;
+
+        const shadowCanvas = document.createElement('canvas');
+        shadowCanvas.width = size;
+        shadowCanvas.height = size;
+        const shCtx = shadowCanvas.getContext('2d');
+        const shImg = shCtx.createImageData(size, size);
+        const shData = shImg.data;
+
+        for (let y = 0; y < size; y += 1) {
+          const brushGrain = Math.sin(y * 1.15) * 5;
+          for (let x = 0; x < size; x += 1) {
+            const idx = (y * size + x) * 4;
+            const r = srcData[idx];
+            const g = srcData[idx + 1];
+            const alphaFactor = srcData[idx + 3] / 255;
+            const rg = 0.55 * r + 0.45 * g;
+            const rawInk = clamp01((246 - rg) / 192);
+            const ink = rawInk > 0.04 ? clamp01(Math.pow(rawInk, 0.78) * 1.18) * alphaFactor : 0;
+            if (ink <= 0.004) continue;
+
+            const tGrad = clamp01((x * 0.58 + y * 0.42) / size);
+            let gr;
+            let gg;
+            let gb;
+            if (tGrad < 0.5) {
+              const k = tGrad * 2;
+              gr = 255 + (231 - 255) * k;
+              gg = 241 + (192 - 241) * k;
+              gb = 194 + (101 - 194) * k;
+            } else {
+              const k = (tGrad - 0.5) * 2;
+              gr = 231 + (199 - 231) * k;
+              gg = 192 + (149 - 192) * k;
+              gb = 101 + (59 - 101) * k;
+            }
+
+            gData[idx] = clamp(Math.round(gr + brushGrain), 0, 255);
+            gData[idx + 1] = clamp(Math.round(gg + brushGrain * 0.8), 0, 255);
+            gData[idx + 2] = clamp(Math.round(gb + brushGrain * 0.4), 0, 255);
+            gData[idx + 3] = clamp(Math.round(ink * 255), 0, 255);
+
+            shData[idx] = 3;
+            shData[idx + 1] = 10;
+            shData[idx + 2] = 28;
+            shData[idx + 3] = clamp(Math.round(ink * 185), 0, 255);
+          }
+        }
+
+        gCtx.putImageData(gImg, 0, 0);
+        shCtx.putImageData(shImg, 0, 0);
+
+        paintCrestGround(ctx, size);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(size * 0.5, size * 0.5, 234, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(shadowCanvas, 0, 2);
+        ctx.drawImage(goldCanvas, 0, 0);
+        ctx.restore();
+        paintGlossOverlay(ctx, size);
+
+        tex.needsUpdate = true;
+        summitLogoLoaded = true;
+        if (initialized && active && !suspended) {
+          renderOneFrame();
+        }
+      };
+      img.onerror = () => {
+        // Keep clean procedural crest fallback silently
+      };
+      img.src = './honours/oups/summit_logo_png.png';
+      return tex;
+    }
+
     function createHonoursMaterials(mats) {
       const cloneUnclipped = (mat) => {
         const cloned = mat.clone();
@@ -940,6 +1176,7 @@
         track(cloned);
         return cloned;
       };
+      const summitCrestTex = createSummitLogoCrestTexture();
       return {
         shelfContactShadow: cloneUnclipped(mats.shelfContactShadow),
         opticalClearCrystal: cloneUnclipped(mats.opticalClearCrystal),
@@ -948,6 +1185,117 @@
         opticalFrostedSatin: cloneUnclipped(mats.opticalFrostedSatin),
         iridescentPearlCore: cloneUnclipped(mats.iridescentPearlCore),
         brushedChampagneGold: cloneUnclipped(mats.brushedChampagneGold),
+        etherealIridescentCrystal: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF5F8FF,
+          transmission: 0.86,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.62,
+          thickness: 1.40,
+          roughness: 0.035,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          specularIntensity: 1.0,
+          iridescence: 1.0,
+          iridescenceIOR: 1.46,
+          iridescenceThicknessRange: [280, 760],
+          sheen: 0.65,
+          sheenRoughness: 0.18,
+          sheenColor: new THREE.Color(0xC6B8FF),
+          attenuationColor: new THREE.Color(0x88C8FF),
+          attenuationDistance: 1.25,
+          envMapIntensity: 2.95,
+        })),
+        etherealPrismBevel: track(new THREE.MeshPhysicalMaterial({
+          color: 0xEEF5FF,
+          transmission: 0.88,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.72,
+          thickness: 1.55,
+          roughness: 0.025,
+          metalness: 0.06,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.015,
+          specularIntensity: 1.0,
+          iridescence: 1.0,
+          iridescenceIOR: 1.56,
+          iridescenceThicknessRange: [320, 860],
+          sheen: 0.90,
+          sheenRoughness: 0.14,
+          sheenColor: new THREE.Color(0xFFE3A8),
+          attenuationColor: new THREE.Color(0x6BA8FF),
+          attenuationDistance: 1.05,
+          envMapIntensity: 3.15,
+        })),
+        iridescentOpalescentGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0xDDEAFF,
+          transmission: 0.72,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.68,
+          thickness: 1.15,
+          roughness: 0.06,
+          metalness: 0.12,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.03,
+          iridescence: 1.0,
+          iridescenceIOR: 1.52,
+          iridescenceThicknessRange: [340, 820],
+          emissive: new THREE.Color(0x3B5CA8),
+          emissiveIntensity: 0.14,
+          attenuationColor: new THREE.Color(0x7468D8),
+          attenuationDistance: 0.95,
+          envMapIntensity: 2.85,
+        })),
+        luminousPearlGlow: track(new THREE.MeshPhysicalMaterial({
+          color: 0xFFFDF7,
+          metalness: 0.14,
+          roughness: 0.10,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          iridescence: 1.0,
+          iridescenceIOR: 1.45,
+          iridescenceThicknessRange: [300, 720],
+          emissive: new THREE.Color(0xE8D8FF),
+          emissiveIntensity: 0.24,
+          sheen: 0.95,
+          sheenRoughness: 0.16,
+          sheenColor: new THREE.Color(0x9CE2FF),
+          envMapIntensity: 2.45,
+        })),
+        etherealDegreeVellum: track(new THREE.MeshPhysicalMaterial({
+          color: 0xFDF9F1,
+          metalness: 0.10,
+          roughness: 0.12,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          iridescence: 1.0,
+          iridescenceIOR: 1.48,
+          iridescenceThicknessRange: [260, 780],
+          sheen: 1.0,
+          sheenRoughness: 0.14,
+          sheenColor: new THREE.Color(0xC8DCFF),
+          emissive: new THREE.Color(0xECE2FF),
+          emissiveIntensity: 0.12,
+          envMapIntensity: 2.45,
+        })),
+        summitCrestPlaque: track(new THREE.MeshPhysicalMaterial({
+          map: summitCrestTex,
+          color: 0xFFFFFF,
+          metalness: 0.34,
+          roughness: 0.24,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05,
+          iridescence: 0.42,
+          iridescenceIOR: 1.38,
+          iridescenceThicknessRange: [220, 520],
+          emissive: new THREE.Color(0xD8B468),
+          emissiveMap: summitCrestTex,
+          emissiveIntensity: 0.16,
+          envMapIntensity: 1.65,
+        })),
         trophyShelfAlabaster: track(new THREE.MeshPhysicalMaterial({
           color: 0xF7F2E8,
           roughness: 0.30,
@@ -3827,7 +4175,743 @@
       const fivesPlaqueLineWide = track(new THREE.BoxGeometry(0.132, 0.0045, 0.0022));
       const fivesPlaqueLineShort = track(new THREE.BoxGeometry(0.078, 0.0040, 0.0022));
 
+      // Trophy 7: oxford-mphys-scroll — Modern Ethereal Degree Diploma / Folio Tablet
+      const makeChamferedRectShape = (w, h, c) => {
+        const hw = w * 0.5;
+        const hh = h * 0.5;
+        const s = new THREE.Shape();
+        s.moveTo(-hw + c, -hh);
+        s.lineTo(hw - c, -hh);
+        s.lineTo(hw, -hh + c);
+        s.lineTo(hw, hh - c);
+        s.lineTo(hw - c, hh);
+        s.lineTo(-hw + c, hh);
+        s.lineTo(-hw, hh - c);
+        s.lineTo(-hw, -hh + c);
+        s.closePath();
+        return s;
+      };
+      const makeChamferedFrameGeo = (ow, oh, oc, iw, ih, ic, depth, bevel = 0.002) => {
+        const outer = makeChamferedRectShape(ow, oh, oc);
+        const hw = iw * 0.5;
+        const hh = ih * 0.5;
+        const hole = new THREE.Path();
+        hole.moveTo(-hw + ic, -hh);
+        hole.lineTo(-hw, -hh + ic);
+        hole.lineTo(-hw, hh - ic);
+        hole.lineTo(-hw + ic, hh);
+        hole.lineTo(hw - ic, hh);
+        hole.lineTo(hw, hh - ic);
+        hole.lineTo(hw, -hh + ic);
+        hole.lineTo(hw - ic, -hh);
+        hole.closePath();
+        outer.holes.push(hole);
+        const geo = new THREE.ExtrudeGeometry(outer, {
+          depth,
+          bevelEnabled: bevel > 0,
+          bevelThickness: bevel,
+          bevelSize: bevel,
+          bevelSegments: 2,
+        });
+        geo.translate(0, 0, -depth * 0.5);
+        geo.computeVertexNormals();
+        return track(geo);
+      };
+      const makeNonIndexedOcta = (radius, sx, sy, sz) => {
+        const tmp = new THREE.OctahedronGeometry(radius, 0);
+        const geo = tmp.toNonIndexed();
+        tmp.dispose();
+        geo.scale(sx, sy, sz);
+        geo.computeVertexNormals();
+        return track(geo);
+      };
+
+      const mphysDegreeOuterSlab = makeChamferedFrameGeo(0.422, 0.546, 0.032, 0.320, 0.442, 0.014, 0.028, 0.009);
+      const mphysDegreePrismHalo = makeChamferedFrameGeo(0.464, 0.588, 0.042, 0.436, 0.560, 0.034, 0.024, 0.011);
+      const mphysDegreeBackCrystal = track(new THREE.ExtrudeGeometry(makeChamferedRectShape(0.382, 0.506, 0.026), {
+        depth: 0.012,
+        bevelEnabled: true,
+        bevelThickness: 0.004,
+        bevelSize: 0.004,
+        bevelSegments: 2,
+      }));
+      mphysDegreeBackCrystal.translate(0, 0, -0.006);
+      mphysDegreeBackCrystal.computeVertexNormals();
+
+      const mphysDegreeSapphireMat = makeChamferedFrameGeo(0.354, 0.478, 0.020, 0.312, 0.436, 0.012, 0.032, 0.002);
+      const mphysDegreePearlSheet = track(new THREE.ExtrudeGeometry(makeChamferedRectShape(0.318, 0.440, 0.012), {
+        depth: 0.036,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 2,
+      }));
+      mphysDegreePearlSheet.translate(0, 0, -0.018);
+      mphysDegreePearlSheet.computeVertexNormals();
+
+      const mphysDegreeGoldFrame = makeChamferedFrameGeo(0.444, 0.568, 0.036, 0.414, 0.538, 0.030, 0.042, 0.003);
+      const mphysDegreeGoldFillet = makeChamferedFrameGeo(0.296, 0.418, 0.010, 0.286, 0.408, 0.008, 0.003, 0.001);
+      const mphysSidePrismFin = makeNonIndexedOcta(0.022, 0.45, 7.6, 0.72);
+      const mphysCornerPearl = track(new THREE.SphereGeometry(0.0085, 12, 10));
+      const mphysCrownWingFacet = makeNonIndexedOcta(0.016, 1.35, 0.72, 0.58);
+      const mphysSealHaloRing = track(new THREE.TorusGeometry(0.054, 0.0036, 10, 32));
+
+      const mphysClaspShape = new THREE.Shape();
+      mphysClaspShape.moveTo(-0.048, 0.000);
+      mphysClaspShape.lineTo(0.000, 0.000);
+      mphysClaspShape.lineTo(0.028, -0.028);
+      mphysClaspShape.lineTo(0.028, -0.072);
+      mphysClaspShape.lineTo(0.014, -0.072);
+      mphysClaspShape.lineTo(0.014, -0.034);
+      mphysClaspShape.lineTo(-0.008, -0.012);
+      mphysClaspShape.lineTo(-0.048, -0.012);
+      mphysClaspShape.closePath();
+      const mphysDegreeCornerClasp = track(new THREE.ExtrudeGeometry(mphysClaspShape, {
+        depth: 0.048,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 2,
+      }));
+      mphysDegreeCornerClasp.translate(0, 0, -0.024);
+      mphysDegreeCornerClasp.computeVertexNormals();
+
+      const mphysDegreeTopBar = track(new THREE.BoxGeometry(0.146, 0.012, 0.048));
+      const mphysDegreeCrownGem = makeNonIndexedOcta(0.030, 0.86, 1.32, 0.64);
+      const mphysDegreeCrownCollar = track(new THREE.TorusGeometry(0.028, 0.0055, 10, 22));
+      mphysDegreeCrownCollar.rotateX(Math.PI * 0.5);
+
+      const mphysHeaderRule = track(new THREE.BoxGeometry(0.052, 0.0042, 0.0035));
+      const mphysTitleBar = track(new THREE.BoxGeometry(0.196, 0.0115, 0.0042));
+      const mphysSubBar = track(new THREE.BoxGeometry(0.132, 0.0068, 0.0038));
+      const mphysLineA = track(new THREE.BoxGeometry(0.228, 0.0052, 0.0035));
+      const mphysLineB = track(new THREE.BoxGeometry(0.196, 0.0052, 0.0035));
+      const mphysLineC = track(new THREE.BoxGeometry(0.156, 0.0052, 0.0035));
+      const mphysSigRule = track(new THREE.BoxGeometry(0.104, 0.0032, 0.003));
+      const mphysSignatureCurve = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.048, 0.002, 0),
+        new THREE.Vector3(-0.036, 0.012, 0),
+        new THREE.Vector3(-0.022, -0.003, 0),
+        new THREE.Vector3(-0.006, 0.010, 0),
+        new THREE.Vector3(0.010, -0.002, 0),
+        new THREE.Vector3(0.028, 0.006, 0),
+        new THREE.Vector3(0.046, 0.000, 0),
+      ]), 28, 0.0030, 8, false));
+
+      const mphysRosetteShape = new THREE.Shape();
+      const ROSETTE_LOBES = 16;
+      for (let i = 0; i <= ROSETTE_LOBES * 4; i += 1) {
+        const th = (i / (ROSETTE_LOBES * 4)) * Math.PI * 2;
+        const r = 0.048 + 0.0055 * Math.cos(ROSETTE_LOBES * th);
+        const px = Math.cos(th) * r;
+        const py = Math.sin(th) * r;
+        if (i === 0) mphysRosetteShape.moveTo(px, py);
+        else mphysRosetteShape.lineTo(px, py);
+      }
+      mphysRosetteShape.closePath();
+      const mphysSealRosette = track(new THREE.ExtrudeGeometry(mphysRosetteShape, {
+        depth: 0.006,
+        bevelEnabled: true,
+        bevelThickness: 0.0018,
+        bevelSize: 0.0015,
+        bevelSegments: 2,
+      }));
+      mphysSealRosette.translate(0, 0, -0.003);
+      mphysSealRosette.computeVertexNormals();
+
+      const mphysSealBelt = track(new THREE.TorusGeometry(0.045, 0.0052, 12, 32));
+      const mphysSealDisk = track(new THREE.CylinderGeometry(0.041, 0.041, 0.006, 28));
+      mphysSealDisk.rotateX(Math.PI * 0.5);
+      const mphysBookLeaf = track(new THREE.BoxGeometry(0.017, 0.020, 0.0035));
+      const mphysBookSpine = track(new THREE.BoxGeometry(0.004, 0.022, 0.0042));
+      const mphysCrownBead = track(new THREE.SphereGeometry(0.0045, 10, 8));
+
+      const makeRibbonTailGeo = (topX, botX, botY, halfW, notchDepth, depth) => {
+        const s = new THREE.Shape();
+        const dx = botX - topX;
+        const dy = botY;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        s.moveTo(topX - nx * halfW, ny * halfW);
+        s.lineTo(topX + nx * halfW, -ny * halfW);
+        s.lineTo(botX + nx * halfW, botY - ny * halfW);
+        s.lineTo(botX - (dx / len) * notchDepth, botY - (dy / len) * notchDepth);
+        s.lineTo(botX - nx * halfW, botY + ny * halfW);
+        s.closePath();
+        const geo = new THREE.ExtrudeGeometry(s, {
+          depth,
+          bevelEnabled: true,
+          bevelThickness: 0.0012,
+          bevelSize: 0.0010,
+          bevelSegments: 2,
+        });
+        geo.translate(0, 0, -depth * 0.5);
+        geo.computeVertexNormals();
+        return track(geo);
+      };
+      const mphysRibbonTailLeft = makeRibbonTailGeo(-0.010, -0.034, -0.176, 0.0135, 0.020, 0.0044);
+      const mphysRibbonTailRight = makeRibbonTailGeo(0.010, 0.034, -0.176, 0.0135, 0.020, 0.0044);
+
+      // Trophy 8: fives-efa-trophy — Closer Stylised 1-to-1 Eton Fives Association Cup (fives_efa_trophy_reference.png, levitating)
+      const efaBasePlinth = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.001, -0.365),
+        new THREE.Vector2(0.172, -0.365),
+        new THREE.Vector2(0.172, -0.354),
+        new THREE.Vector2(0.160, -0.344),
+        new THREE.Vector2(0.146, -0.330),
+        new THREE.Vector2(0.140, -0.316),
+        new THREE.Vector2(0.001, -0.316),
+      ], 44));
+      efaBasePlinth.computeVertexNormals();
+      const efaBaseHairline = track(new THREE.TorusGeometry(0.166, 0.0068, 12, 44));
+      efaBaseHairline.rotateX(Math.PI * 0.5);
+
+      const efaPlinthDrum = track(new THREE.CylinderGeometry(0.124, 0.124, 0.092, 44));
+      const efaDrumRing = track(new THREE.TorusGeometry(0.127, 0.0075, 12, 44));
+      efaDrumRing.rotateX(Math.PI * 0.5);
+      const efaFootPlaque = track(new THREE.BoxGeometry(0.102, 0.040, 0.007));
+
+      const efaStem = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.106, -0.224),
+        new THREE.Vector2(0.088, -0.214),
+        new THREE.Vector2(0.052, -0.190),
+        new THREE.Vector2(0.032, -0.160),
+        new THREE.Vector2(0.028, -0.132),
+        new THREE.Vector2(0.056, -0.116),
+        new THREE.Vector2(0.028, -0.100),
+        new THREE.Vector2(0.030, -0.054),
+        new THREE.Vector2(0.044, -0.022),
+        new THREE.Vector2(0.056, -0.015),
+      ], 40));
+      efaStem.computeVertexNormals();
+      const efaKnopPearlRing = track(new THREE.TorusGeometry(0.057, 0.0072, 12, 36));
+      efaKnopPearlRing.rotateX(Math.PI * 0.5);
+
+      const efaBowlOuter = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.001, -0.018),
+        new THREE.Vector2(0.054, -0.016),
+        new THREE.Vector2(0.102, 0.008),
+        new THREE.Vector2(0.124, 0.038),
+        new THREE.Vector2(0.138, 0.086),
+        new THREE.Vector2(0.150, 0.165),
+        new THREE.Vector2(0.162, 0.258),
+        new THREE.Vector2(0.170, 0.326),
+        new THREE.Vector2(0.174, 0.340),
+        new THREE.Vector2(0.160, 0.340),
+        new THREE.Vector2(0.152, 0.292),
+        new THREE.Vector2(0.138, 0.185),
+        new THREE.Vector2(0.122, 0.084),
+        new THREE.Vector2(0.094, 0.030),
+        new THREE.Vector2(0.044, 0.006),
+        new THREE.Vector2(0.001, 0.004),
+      ], 44));
+      efaBowlOuter.computeVertexNormals();
+
+      const efaInnerCup = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.001, 0.012),
+        new THREE.Vector2(0.054, 0.020),
+        new THREE.Vector2(0.100, 0.052),
+        new THREE.Vector2(0.124, 0.115),
+        new THREE.Vector2(0.140, 0.220),
+        new THREE.Vector2(0.146, 0.298),
+        new THREE.Vector2(0.138, 0.298),
+        new THREE.Vector2(0.112, 0.130),
+        new THREE.Vector2(0.082, 0.054),
+        new THREE.Vector2(0.001, 0.026),
+      ], 40));
+      efaInnerCup.computeVertexNormals();
+
+      const efaBowlRim = track(new THREE.TorusGeometry(0.167, 0.0095, 14, 48));
+      efaBowlRim.rotateX(Math.PI * 0.5);
+      const efaRimCollar = track(new THREE.TorusGeometry(0.164, 0.0052, 10, 44));
+      efaRimCollar.rotateX(Math.PI * 0.5);
+      const efaWaistRing = track(new THREE.TorusGeometry(0.134, 0.0065, 10, 40));
+      efaWaistRing.rotateX(Math.PI * 0.5);
+      const efaCoreOrb = track(new THREE.SphereGeometry(0.052, 26, 20));
+      const efaCrestRing = track(new THREE.TorusGeometry(0.036, 0.0052, 10, 28));
+      const efaCrestPearl = track(new THREE.SphereGeometry(0.029, 18, 14));
+      efaCrestPearl.scale(1, 1, 0.38);
+
+      const efaHandleCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.165, 0.312, 0),
+        new THREE.Vector3(0.224, 0.374, 0),
+        new THREE.Vector3(0.308, 0.380, 0),
+        new THREE.Vector3(0.328, 0.342, 0),
+        new THREE.Vector3(0.302, 0.192, 0),
+        new THREE.Vector3(0.224, 0.070, 0),
+        new THREE.Vector3(0.116, 0.008, 0),
+      ]);
+      const efaHandle = track(new THREE.TubeGeometry(efaHandleCurve, 40, 0.0135, 12, false));
+
+      // Trophy 9: oxford-summit-emblem — Grand Architectural Summit Convocation Hall With Formatted Summit Logo Crest
+      const createTaperedCurveGeo = (curve, pathSegs, rStart, rEnd, radialSegs = 12) => {
+        const frames = curve.computeFrenetFrames(pathSegs, false);
+        const pts = curve.getSpacedPoints(pathSegs);
+        const positions = [];
+        const normals = [];
+        const indices = [];
+        for (let i = 0; i <= pathSegs; i += 1) {
+          const t = i / pathSegs;
+          const p = pts[i];
+          const N = frames.normals[i];
+          const B = frames.binormals[i];
+          const r = rStart + (rEnd - rStart) * Math.pow(t, 1.35);
+          for (let j = 0; j <= radialSegs; j += 1) {
+            const theta = (j / radialSegs) * Math.PI * 2;
+            const cosT = Math.cos(theta);
+            const sinT = Math.sin(theta);
+            const nx = cosT * N.x + sinT * B.x;
+            const ny = cosT * N.y + sinT * B.y;
+            const nz = cosT * N.z + sinT * B.z;
+            positions.push(p.x + r * nx, p.y + r * ny, p.z + r * nz);
+            normals.push(nx, ny, nz);
+          }
+        }
+        const stride = radialSegs + 1;
+        for (let i = 0; i < pathSegs; i += 1) {
+          for (let j = 0; j < radialSegs; j += 1) {
+            const a = i * stride + j;
+            const b = a + stride;
+            const c = a + stride + 1;
+            const d = a + 1;
+            indices.push(a, b, d, b, c, d);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return track(geo);
+      };
+
+      // Stepped stylobate & ceremonial entry steps (y in [-0.290, -0.190])
+      const summitUnderSlabShape = makeChamferedRectShape(0.606, 0.396, 0.028);
+      const summitUnderSlab = track(new THREE.ExtrudeGeometry(summitUnderSlabShape, {
+        depth: 0.016,
+        bevelEnabled: true,
+        bevelThickness: 0.004,
+        bevelSize: 0.004,
+        bevelSegments: 2,
+      }));
+      summitUnderSlab.translate(0, 0, -0.008);
+      summitUnderSlab.rotateX(Math.PI * 0.5);
+      summitUnderSlab.computeVertexNormals();
+
+      const summitStep1 = track(new THREE.BoxGeometry(0.584, 0.022, 0.376));
+      const summitStep1Trim = track(new THREE.BoxGeometry(0.592, 0.0055, 0.384));
+      const summitStep2 = track(new THREE.BoxGeometry(0.544, 0.024, 0.340));
+      const summitStep2Trim = track(new THREE.BoxGeometry(0.552, 0.0050, 0.348));
+      const summitStep3 = track(new THREE.BoxGeometry(0.504, 0.026, 0.306));
+      const summitStep3Trim = track(new THREE.BoxGeometry(0.514, 0.0065, 0.316));
+      const summitStair1 = track(new THREE.BoxGeometry(0.236, 0.018, 0.052));
+      const summitStair2 = track(new THREE.BoxGeometry(0.214, 0.018, 0.044));
+      const summitStair3 = track(new THREE.BoxGeometry(0.192, 0.018, 0.036));
+
+      // Luminous interior atrium & optical-crystal facade walls
+      const summitInteriorGlow = track(new THREE.BoxGeometry(0.312, 0.250, 0.162));
+      const summitSapphirePier = track(new THREE.BoxGeometry(0.028, 0.270, 0.028));
+      const summitCrystalHall = track(new THREE.BoxGeometry(0.388, 0.278, 0.212));
+      const summitHallSpandrel = track(new THREE.BoxGeometry(0.398, 0.008, 0.220));
+      const summitSideMullion = track(new THREE.BoxGeometry(0.008, 0.246, 0.010));
+
+      // Peristyle brushed champagne-gold colonnade
+      const summitColBase = track(new THREE.CylinderGeometry(0.0175, 0.0205, 0.016, 12));
+      const summitColShaft = track(new THREE.CylinderGeometry(0.0112, 0.0136, 0.252, 12));
+      const summitColNeck = track(new THREE.TorusGeometry(0.0124, 0.0028, 8, 16));
+      summitColNeck.rotateX(Math.PI * 0.5);
+      const summitColEchinus = track(new THREE.CylinderGeometry(0.019, 0.012, 0.012, 12));
+      const summitColCap = track(new THREE.BoxGeometry(0.036, 0.014, 0.036));
+
+      // Entablature, classical-modern pediment & pitched roof
+      const summitArchitrave = track(new THREE.BoxGeometry(0.518, 0.016, 0.310));
+      const summitFrieze = track(new THREE.BoxGeometry(0.498, 0.024, 0.294));
+      const summitDentil = track(new THREE.BoxGeometry(0.010, 0.016, 0.008));
+      const summitCornice = track(new THREE.BoxGeometry(0.550, 0.016, 0.336));
+
+      const summitPedShape = new THREE.Shape();
+      summitPedShape.moveTo(-0.262, 0);
+      summitPedShape.lineTo(0.262, 0);
+      summitPedShape.lineTo(0, 0.104);
+      summitPedShape.closePath();
+      const summitPedimentRoof = track(new THREE.ExtrudeGeometry(summitPedShape, {
+        depth: 0.308,
+        bevelEnabled: true,
+        bevelThickness: 0.004,
+        bevelSize: 0.004,
+        bevelSegments: 2,
+      }));
+      summitPedimentRoof.translate(0, 0, -0.154);
+      summitPedimentRoof.computeVertexNormals();
+
+      const summitPedInnerShape = new THREE.Shape();
+      summitPedInnerShape.moveTo(-0.228, 0.006);
+      summitPedInnerShape.lineTo(0.228, 0.006);
+      summitPedInnerShape.lineTo(0, 0.088);
+      summitPedInnerShape.closePath();
+      const summitPedimentInner = track(new THREE.ExtrudeGeometry(summitPedInnerShape, {
+        depth: 0.316,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 1,
+      }));
+      summitPedimentInner.translate(0, 0, -0.158);
+      summitPedimentInner.computeVertexNormals();
+
+      const summitRakingEave = track(new THREE.BoxGeometry(0.290, 0.011, 0.342));
+      const summitRidgeBeam = track(new THREE.BoxGeometry(0.018, 0.014, 0.346));
+      const summitAcroterion = makeNonIndexedOcta(0.014, 0.72, 1.35, 0.72);
+
+      // Oxford ribbed cupola crown
+      const summitCupolaBase = track(new THREE.CylinderGeometry(0.082, 0.088, 0.018, 28));
+      const summitCupolaDrum = track(new THREE.CylinderGeometry(0.072, 0.074, 0.032, 24));
+      const summitCupolaCol = track(new THREE.CylinderGeometry(0.0038, 0.0044, 0.032, 8));
+      const summitCupolaDome = track(new THREE.SphereGeometry(0.064, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52));
+      summitCupolaDome.scale(1, 0.78, 1);
+      const summitCupolaVault = track(new THREE.SphereGeometry(0.048, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5));
+      summitCupolaVault.scale(1, 0.74, 1);
+      const summitCupolaRib = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.065, 0.0, 0),
+        new THREE.Vector3(0.048, 0.034, 0),
+        new THREE.Vector3(0.012, 0.051, 0),
+      ]), 12, 0.0026, 8, false));
+      const summitCupolaSpire = track(new THREE.ConeGeometry(0.009, 0.026, 8));
+      const summitCupolaPearl = track(new THREE.SphereGeometry(0.0085, 14, 10));
+
+      // Formatted Summit Logo architectural crest medallion (front +Z & rear -Z)
+      const summitCrestBack = track(new THREE.CylinderGeometry(0.114, 0.116, 0.016, 48));
+      summitCrestBack.rotateX(Math.PI * 0.5);
+      const summitCrestBezel = track(new THREE.TorusGeometry(0.112, 0.0095, 14, 48));
+      const summitCrestOuterRing = track(new THREE.TorusGeometry(0.122, 0.0042, 10, 48));
+      const summitCrestFace = track(new THREE.CircleGeometry(0.106, 48));
+      const summitCrestLug = makeNonIndexedOcta(0.011, 0.9, 1.3, 0.6);
+
+      // Trophy 10: oups-president-crest — Modern Brushed-Gold & Sapphire Presidential Crown / Sovereign Diadem (OUPS_secondary_graphic.png & OUPS Logo.png)
+      const oupsLowerCrystalCollar = track(new THREE.TorusGeometry(0.168, 0.016, 14, 48));
+      oupsLowerCrystalCollar.rotateX(Math.PI * 0.5);
+      const oupsLowerFillet = track(new THREE.TorusGeometry(0.154, 0.0055, 10, 44));
+      oupsLowerFillet.rotateX(Math.PI * 0.5);
+
+      const oupsCrownBand = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.158, -0.236),
+        new THREE.Vector2(0.186, -0.236),
+        new THREE.Vector2(0.204, -0.122),
+        new THREE.Vector2(0.174, -0.122),
+        new THREE.Vector2(0.158, -0.236),
+      ], 40));
+      oupsCrownBand.computeVertexNormals();
+      const oupsBandLowerRim = track(new THREE.TorusGeometry(0.192, 0.010, 12, 48));
+      oupsBandLowerRim.rotateX(Math.PI * 0.5);
+      const oupsBandUpperRim = track(new THREE.TorusGeometry(0.208, 0.010, 12, 48));
+      oupsBandUpperRim.rotateX(Math.PI * 0.5);
+      const oupsBandPearl = track(new THREE.SphereGeometry(0.0105, 12, 10));
+
+      const oupsPrimaryArchStrut = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.062, -0.124, 0.204),
+        new THREE.Vector3(0.048, 0.045, 0.194),
+        new THREE.Vector3(0.000, 0.235, 0.168),
+      ]), 22, 0.0092, 8, false));
+      const oupsSideArchStrut = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.056, -0.124, 0.204),
+        new THREE.Vector3(0.042, 0.020, 0.196),
+        new THREE.Vector3(0.000, 0.165, 0.172),
+      ]), 20, 0.0084, 8, false));
+      const oupsPrimaryLancet = makeNonIndexedOcta(0.052, 0.62, 1.95, 0.34);
+      const oupsSideLancet = makeNonIndexedOcta(0.044, 0.58, 1.65, 0.32);
+      const oupsPrimaryOrb = track(new THREE.SphereGeometry(0.015, 14, 12));
+      const oupsSideOrb = track(new THREE.SphereGeometry(0.013, 14, 12));
+
+      const oupsDiagDiamond = makeNonIndexedOcta(0.034, 0.68, 1.75, 0.42);
+      const oupsDiagChevronStrut = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.036, -0.124, 0.202),
+        new THREE.Vector3(0.022, -0.020, 0.198),
+        new THREE.Vector3(0.000, 0.092, 0.190),
+      ]), 14, 0.0068, 8, false));
+      const oupsDiagBead = track(new THREE.SphereGeometry(0.010, 12, 10));
+
+      const wavePtsOuter = [];
+      const wavePtsInner = [];
+      const WAVE_SAMPLES = 72;
+      for (let i = 0; i < WAVE_SAMPLES; i += 1) {
+        const theta = (i / WAVE_SAMPLES) * Math.PI * 2;
+        const s4 = Math.sin(4 * theta);
+        wavePtsOuter.push(new THREE.Vector3(Math.cos(theta) * 0.215, -0.177 + 0.027 * s4, Math.sin(theta) * 0.215));
+        wavePtsInner.push(new THREE.Vector3(Math.cos(theta) * 0.210, -0.177 - 0.024 * s4, Math.sin(theta) * 0.210));
+      }
+      const oupsWaveOuter = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavePtsOuter, true), 96, 0.0062, 8, true));
+      const oupsWaveInner = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavePtsInner, true), 96, 0.0046, 8, true));
+
+      const oupsSweepArc = createTaperedCurveGeo(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.265, -0.055, 0.095),
+        new THREE.Vector3(-0.140, -0.072, 0.222),
+        new THREE.Vector3(0.000, -0.068, 0.242),
+        new THREE.Vector3(0.145, -0.048, 0.206),
+        new THREE.Vector3(0.248, -0.024, 0.088),
+      ]), 34, 0.006, 0.020, 12);
+      const oupsOrb = track(new THREE.SphereGeometry(0.040, 24, 18));
+      const oupsOrbHalo = track(new THREE.TorusGeometry(0.060, 0.0072, 12, 34));
+
+      const oupsCoreCrystal = makeNonIndexedOcta(0.068, 0.92, 1.35, 0.92);
+      const oupsCorePearl = track(new THREE.SphereGeometry(0.036, 20, 16));
+      const oupsCoreRing = track(new THREE.TorusGeometry(0.092, 0.0068, 12, 40));
+
+      // Trophy 11: osis-panel-crest — Levitating Liquid Glass & Brushed Champagne-Gold Panel Roundtable + OSIS Orbital Motif
+      const osisTableTopSlab = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.000, -0.146),
+        new THREE.Vector2(0.154, -0.146),
+        new THREE.Vector2(0.162, -0.152),
+        new THREE.Vector2(0.162, -0.162),
+        new THREE.Vector2(0.148, -0.172),
+        new THREE.Vector2(0.000, -0.172),
+      ], 40));
+      osisTableTopSlab.computeVertexNormals();
+      const osisTableSapphireInlay = track(new THREE.CylinderGeometry(0.110, 0.106, 0.011, 36));
+      const osisTablePearlRing = track(new THREE.TorusGeometry(0.113, 0.0042, 10, 44));
+      osisTablePearlRing.rotateX(Math.PI * 0.5);
+      const osisTableOuterBezel = track(new THREE.TorusGeometry(0.162, 0.0076, 14, 52));
+      osisTableOuterBezel.rotateX(Math.PI * 0.5);
+      const osisTableUnderTrim = track(new THREE.TorusGeometry(0.130, 0.0052, 10, 44));
+      osisTableUnderTrim.rotateX(Math.PI * 0.5);
+      const osisKeelPrism = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.128, -0.172),
+        new THREE.Vector2(0.088, -0.206),
+        new THREE.Vector2(0.034, -0.244),
+        new THREE.Vector2(0.000, -0.265),
+      ], 12));
+      osisKeelPrism.computeVertexNormals();
+      const osisKeelCollar = track(new THREE.TorusGeometry(0.072, 0.0046, 10, 32));
+      osisKeelCollar.rotateX(Math.PI * 0.5);
+
+      const createCurvedSeatBackGeo = (radius, arcHalf, height, thickness) => {
+        const rIn = radius - thickness * 0.5;
+        const rOut = radius + thickness * 0.5;
+        const segs = 14;
+        const shape = new THREE.Shape();
+        for (let i = 0; i <= segs; i += 1) {
+          const th = -arcHalf + (2 * arcHalf * i) / segs;
+          const x = Math.sin(th) * rOut;
+          const y = Math.cos(th) * rOut;
+          if (i === 0) shape.moveTo(x, y);
+          else shape.lineTo(x, y);
+        }
+        for (let i = segs; i >= 0; i -= 1) {
+          const th = -arcHalf + (2 * arcHalf * i) / segs;
+          shape.lineTo(Math.sin(th) * rIn, Math.cos(th) * rIn);
+        }
+        shape.closePath();
+        const geo = track(new THREE.ExtrudeGeometry(shape, {
+          depth: height,
+          bevelEnabled: true,
+          bevelThickness: 0.0020,
+          bevelSize: 0.0018,
+          bevelSegments: 2,
+          curveSegments: 12,
+        }));
+        geo.rotateX(-Math.PI * 0.5);
+        geo.translate(0, 0, 0.015);
+        geo.computeVertexNormals();
+        return geo;
+      };
+      const createCurvedSeatRimGeo = (radius, arcHalf, yHeight) => {
+        const pts = [];
+        for (let i = 0; i <= 8; i += 1) {
+          const th = -arcHalf + (2 * arcHalf * i) / 8;
+          pts.push(new THREE.Vector3(Math.sin(th) * radius, yHeight, -Math.cos(th) * radius + 0.015));
+        }
+        return track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.0040, 8, false));
+      };
+      const osisSeatCushion = track(new THREE.CylinderGeometry(0.027, 0.023, 0.010, 18));
+      const osisSeatRim = track(new THREE.TorusGeometry(0.027, 0.0036, 10, 26));
+      osisSeatRim.rotateX(Math.PI * 0.5);
+      const osisSeatCantilever = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, -0.004, 0.004),
+        new THREE.Vector3(0, -0.022, 0.028),
+        new THREE.Vector3(0, -0.036, 0.072),
+      ]), 14, 0.0044, 8, false));
+      const osisSeatBackPanel = createCurvedSeatBackGeo(0.028, 1.02, 0.056, 0.0072);
+      const osisSeatBackRim = createCurvedSeatRimGeo(0.028, 1.02, 0.059);
+      const osisHostBackPanel = createCurvedSeatBackGeo(0.031, 1.08, 0.074, 0.0080);
+      const osisHostBackRim = createCurvedSeatRimGeo(0.031, 1.08, 0.077);
+      const osisHostCrownPearl = track(new THREE.SphereGeometry(0.0085, 12, 10));
+
+      const osisFocalOuterPrism = makeNonIndexedOcta(0.048, 0.90, 1.38, 0.90);
+      const osisFocalInnerPrism = makeNonIndexedOcta(0.029, 0.88, 1.35, 0.88);
+      const osisFocalHeart = track(new THREE.SphereGeometry(0.016, 18, 14));
+      const osisFocalRing = track(new THREE.TorusGeometry(0.068, 0.0045, 10, 40));
+
+      const osisMainRing = track(new THREE.TorusGeometry(0.214, 0.0130, 18, 72));
+      const osisCrystalHaloRing = track(new THREE.TorusGeometry(0.224, 0.0076, 14, 72));
+      const osisSapphireInnerRing = track(new THREE.TorusGeometry(0.201, 0.0056, 12, 68));
+
+      const osisSweepArc = createTaperedCurveGeo(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.278, 0.044, 0.004),
+        new THREE.Vector3(-0.140, 0.014, 0.046),
+        new THREE.Vector3(0.000, 0.004, 0.062),
+        new THREE.Vector3(0.140, 0.016, 0.042),
+        new THREE.Vector3(0.246, 0.040, 0.008),
+      ]), 40, 0.0032, 0.0102, 12);
+      const osisSweepGlassArc = createTaperedCurveGeo(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.268, 0.034, 0.008),
+        new THREE.Vector3(-0.135, 0.004, 0.050),
+        new THREE.Vector3(0.000, -0.006, 0.066),
+        new THREE.Vector3(0.135, 0.006, 0.046),
+        new THREE.Vector3(0.238, 0.030, 0.012),
+      ]), 36, 0.0022, 0.0058, 10);
+      const osisRearHarmonicArc = createTaperedCurveGeo(new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.214, 0.040, 0.000),
+        new THREE.Vector3(-0.110, 0.022, -0.048),
+        new THREE.Vector3(0.000, 0.016, -0.062),
+        new THREE.Vector3(0.110, 0.022, -0.048),
+        new THREE.Vector3(0.214, 0.040, 0.000),
+      ]), 32, 0.0044, 0.0044, 10);
+
+      const osisOrbitalNode = track(new THREE.SphereGeometry(0.024, 22, 18));
+      const osisOrbitalNodeRing = track(new THREE.TorusGeometry(0.036, 0.0046, 10, 32));
+      const osisOrbitalNodeCore = track(new THREE.SphereGeometry(0.009, 12, 10));
+
       honourMotifGeoCache = {
+        mphysDegreeOuterSlab,
+        mphysDegreePrismHalo,
+        mphysDegreeBackCrystal,
+        mphysDegreeSapphireMat,
+        mphysDegreePearlSheet,
+        mphysDegreeGoldFrame,
+        mphysDegreeGoldFillet,
+        mphysSidePrismFin,
+        mphysCornerPearl,
+        mphysCrownWingFacet,
+        mphysSealHaloRing,
+        mphysDegreeCornerClasp,
+        mphysDegreeTopBar,
+        mphysDegreeCrownGem,
+        mphysDegreeCrownCollar,
+        mphysHeaderRule,
+        mphysTitleBar,
+        mphysSubBar,
+        mphysLineA,
+        mphysLineB,
+        mphysLineC,
+        mphysSigRule,
+        mphysSignatureCurve,
+        mphysSealRosette,
+        mphysSealBelt,
+        mphysSealDisk,
+        mphysBookLeaf,
+        mphysBookSpine,
+        mphysCrownBead,
+        mphysRibbonTailLeft,
+        mphysRibbonTailRight,
+        efaBasePlinth,
+        efaBaseHairline,
+        efaPlinthDrum,
+        efaDrumRing,
+        efaFootPlaque,
+        efaStem,
+        efaKnopPearlRing,
+        efaBowlOuter,
+        efaInnerCup,
+        efaBowlRim,
+        efaRimCollar,
+        efaWaistRing,
+        efaCoreOrb,
+        efaCrestRing,
+        efaCrestPearl,
+        efaHandle,
+        summitUnderSlab,
+        summitStep1,
+        summitStep1Trim,
+        summitStep2,
+        summitStep2Trim,
+        summitStep3,
+        summitStep3Trim,
+        summitStair1,
+        summitStair2,
+        summitStair3,
+        summitInteriorGlow,
+        summitSapphirePier,
+        summitCrystalHall,
+        summitHallSpandrel,
+        summitSideMullion,
+        summitColBase,
+        summitColShaft,
+        summitColNeck,
+        summitColEchinus,
+        summitColCap,
+        summitArchitrave,
+        summitFrieze,
+        summitDentil,
+        summitCornice,
+        summitPedimentRoof,
+        summitPedimentInner,
+        summitRakingEave,
+        summitRidgeBeam,
+        summitAcroterion,
+        summitCupolaBase,
+        summitCupolaDrum,
+        summitCupolaCol,
+        summitCupolaDome,
+        summitCupolaVault,
+        summitCupolaRib,
+        summitCupolaSpire,
+        summitCupolaPearl,
+        summitCrestBack,
+        summitCrestBezel,
+        summitCrestOuterRing,
+        summitCrestFace,
+        summitCrestLug,
+        oupsLowerCrystalCollar,
+        oupsLowerFillet,
+        oupsCrownBand,
+        oupsBandLowerRim,
+        oupsBandUpperRim,
+        oupsBandPearl,
+        oupsPrimaryArchStrut,
+        oupsSideArchStrut,
+        oupsPrimaryLancet,
+        oupsSideLancet,
+        oupsPrimaryOrb,
+        oupsSideOrb,
+        oupsDiagDiamond,
+        oupsDiagChevronStrut,
+        oupsDiagBead,
+        oupsWaveOuter,
+        oupsWaveInner,
+        oupsSweepArc,
+        oupsOrb,
+        oupsOrbHalo,
+        oupsCoreCrystal,
+        oupsCorePearl,
+        oupsCoreRing,
+        osisTableTopSlab,
+        osisTableSapphireInlay,
+        osisTablePearlRing,
+        osisTableOuterBezel,
+        osisTableUnderTrim,
+        osisKeelPrism,
+        osisKeelCollar,
+        osisSeatCushion,
+        osisSeatRim,
+        osisSeatCantilever,
+        osisSeatBackPanel,
+        osisSeatBackRim,
+        osisHostBackPanel,
+        osisHostBackRim,
+        osisHostCrownPearl,
+        osisFocalOuterPrism,
+        osisFocalInnerPrism,
+        osisFocalHeart,
+        osisFocalRing,
+        osisMainRing,
+        osisCrystalHaloRing,
+        osisSapphireInnerRing,
+        osisSweepArc,
+        osisSweepGlassArc,
+        osisRearHarmonicArc,
+        osisOrbitalNode,
+        osisOrbitalNodeRing,
+        osisOrbitalNodeCore,
         ukqhackPlinth,
         ukqhackPlinthTrim,
         ukqhackPlaque,
@@ -4215,6 +5299,664 @@
         const foot = new THREE.Mesh(cache.shieldFoot, hMats.brushedChampagneGold);
         foot.position.y = -0.365;
         root.add(foot);
+      } else if (motif === 'oxford-mphys-scroll') {
+        // Modern Ethereal Degree Diploma / Folio Tablet (multi-layered iridescent crystal + champagne-gold frame + 100% front/back seal & twin ribbons)
+        root.add(new THREE.Mesh(cache.mphysDegreePrismHalo, hMats.etherealPrismBevel));
+        root.add(new THREE.Mesh(cache.mphysDegreeOuterSlab, hMats.etherealIridescentCrystal));
+        root.add(new THREE.Mesh(cache.mphysDegreeBackCrystal, hMats.iridescentOpalescentGlass));
+        root.add(new THREE.Mesh(cache.mphysDegreeSapphireMat, hMats.opticalSapphireCore));
+        root.add(new THREE.Mesh(cache.mphysDegreePearlSheet, hMats.etherealDegreeVellum));
+        root.add(new THREE.Mesh(cache.mphysDegreeGoldFrame, hMats.brushedChampagneGold));
+
+        // Flanking iridescent crystal prism fins
+        [-1, 1].forEach((sideSign) => {
+          const fin = new THREE.Mesh(cache.mphysSidePrismFin, hMats.iridescentOpalescentGlass);
+          fin.position.set(sideSign * 0.234, 0, 0);
+          root.add(fin);
+        });
+
+        // 4 architectural champagne-gold chamfered corner clasps + luminous pearl accents
+        [
+          { x: -0.194, y: 0.256, sx: -1, sy: 1 },
+          { x: 0.194, y: 0.256, sx: 1, sy: 1 },
+          { x: 0.194, y: -0.256, sx: 1, sy: -1 },
+          { x: -0.194, y: -0.256, sx: -1, sy: -1 },
+        ].forEach((cCfg) => {
+          const clasp = new THREE.Mesh(cache.mphysDegreeCornerClasp, hMats.brushedChampagneGold);
+          clasp.position.set(cCfg.x, cCfg.y, 0);
+          clasp.scale.set(cCfg.sx, cCfg.sy, 1);
+          root.add(clasp);
+
+          const cPearl = new THREE.Mesh(cache.mphysCornerPearl, hMats.luminousPearlGlow);
+          cPearl.position.set(cCfg.x + cCfg.sx * 0.016, cCfg.y + cCfg.sy * 0.016, 0);
+          root.add(cPearl);
+        });
+
+        // Top crown bar, flanking opalescent wing facets & luminous sapphire apex jewel
+        const topBar = new THREE.Mesh(cache.mphysDegreeTopBar, hMats.brushedChampagneGold);
+        topBar.position.set(0, 0.286, 0);
+        root.add(topBar);
+
+        const crownCollar = new THREE.Mesh(cache.mphysDegreeCrownCollar, hMats.brushedChampagneGold);
+        crownCollar.position.set(0, 0.296, 0);
+        root.add(crownCollar);
+
+        const crownGem = new THREE.Mesh(cache.mphysDegreeCrownGem, hMats.opticalSapphireCrystal);
+        crownGem.position.set(0, 0.314, 0);
+        root.add(crownGem);
+
+        [-1, 1].forEach((sideSign) => {
+          const wing = new THREE.Mesh(cache.mphysCrownWingFacet, hMats.iridescentOpalescentGlass);
+          wing.position.set(sideSign * 0.044, 0.298, 0);
+          wing.rotation.z = -sideSign * 0.28;
+          root.add(wing);
+        });
+
+        // 100% symmetrical dual-sided diploma typography layout, centered Oxford wax seal rosette & twin satin-gold & sapphire ribbons
+        [1, -1].forEach((faceSign) => {
+          const face = new THREE.Group();
+          if (faceSign < 0) face.rotation.y = Math.PI;
+          root.add(face);
+
+          const fillet = new THREE.Mesh(cache.mphysDegreeGoldFillet, hMats.brushedChampagneGold);
+          fillet.position.z = 0.021;
+          face.add(fillet);
+
+          // Top Oxford crest book + 3 crown beads + flanking rules
+          const headerGroup = new THREE.Group();
+          headerGroup.position.set(0, 0.168, 0.023);
+          face.add(headerGroup);
+
+          headerGroup.add(new THREE.Mesh(cache.mphysBookSpine, hMats.brushedChampagneGold));
+          [-1, 1].forEach((side) => {
+            const leaf = new THREE.Mesh(cache.mphysBookLeaf, hMats.opticalSapphireCore);
+            leaf.position.set(side * 0.0095, 0, 0.001);
+            leaf.rotation.y = -side * 0.18;
+            headerGroup.add(leaf);
+
+            const rule = new THREE.Mesh(cache.mphysHeaderRule, hMats.brushedChampagneGold);
+            rule.position.set(side * 0.066, 0, 0);
+            headerGroup.add(rule);
+          });
+          [
+            [-0.011, 0.017],
+            [0.011, 0.017],
+            [0, -0.019],
+          ].forEach(([bx, by]) => {
+            const bead = new THREE.Mesh(cache.mphysCrownBead, hMats.brushedChampagneGold);
+            bead.position.set(bx, by, 0.0015);
+            headerGroup.add(bead);
+          });
+
+          // Refined abstract diploma heading & citation bars
+          const titleBar = new THREE.Mesh(cache.mphysTitleBar, hMats.brushedChampagneGold);
+          titleBar.position.set(0, 0.114, 0.023);
+          face.add(titleBar);
+
+          const subBar = new THREE.Mesh(cache.mphysSubBar, hMats.opticalSapphireCore);
+          subBar.position.set(0, 0.082, 0.023);
+          face.add(subBar);
+
+          const lineA = new THREE.Mesh(cache.mphysLineA, hMats.opticalSapphireCore);
+          lineA.position.set(0, 0.044, 0.023);
+          face.add(lineA);
+
+          const lineB = new THREE.Mesh(cache.mphysLineB, hMats.opticalSapphireCore);
+          lineB.position.set(0, 0.016, 0.023);
+          face.add(lineB);
+
+          const lineC = new THREE.Mesh(cache.mphysLineC, hMats.brushedChampagneGold);
+          lineC.position.set(0, -0.012, 0.023);
+          face.add(lineC);
+
+          // Centered calligraphic signature flourish & baseline above the centered seal
+          const sigWave = new THREE.Mesh(cache.mphysSignatureCurve, hMats.opticalSapphireCore);
+          sigWave.position.set(0, -0.048, 0.0235);
+          face.add(sigWave);
+
+          const sigRule = new THREE.Mesh(cache.mphysSigRule, hMats.brushedChampagneGold);
+          sigRule.position.set(0, -0.064, 0.023);
+          face.add(sigRule);
+
+          // Twin notched satin-gold & sapphire ribbon tails mounted identically on BOTH front (+Z) and back (-Z) faces
+          const ribbonGold = new THREE.Mesh(cache.mphysRibbonTailLeft, hMats.brushedChampagneGold);
+          ribbonGold.position.set(0, -0.136, 0.0275);
+          face.add(ribbonGold);
+
+          const ribbonSapphire = new THREE.Mesh(cache.mphysRibbonTailRight, hMats.opticalSapphireCore);
+          ribbonSapphire.position.set(0, -0.136, 0.0260);
+          face.add(ribbonSapphire);
+
+          // Centered circular Oxford degree wax seal rosette on BOTH faces
+          const sealGroup = new THREE.Group();
+          sealGroup.position.set(0, -0.132, 0.032);
+          face.add(sealGroup);
+
+          const sealHalo = new THREE.Mesh(cache.mphysSealHaloRing, hMats.luminousPearlGlow);
+          sealHalo.position.z = -0.001;
+          sealGroup.add(sealHalo);
+
+          sealGroup.add(new THREE.Mesh(cache.mphysSealRosette, hMats.brushedChampagneGold));
+          const sealBelt = new THREE.Mesh(cache.mphysSealBelt, hMats.brushedChampagneGold);
+          sealBelt.position.z = 0.0025;
+          sealGroup.add(sealBelt);
+
+          const sealDisk = new THREE.Mesh(cache.mphysSealDisk, hMats.opticalSapphireCore);
+          sealDisk.position.z = 0.0020;
+          sealGroup.add(sealDisk);
+
+          const sealBookSpine = new THREE.Mesh(cache.mphysBookSpine, hMats.brushedChampagneGold);
+          sealBookSpine.position.set(0, 0, 0.0065);
+          sealGroup.add(sealBookSpine);
+
+          [-1, 1].forEach((leafSide) => {
+            const leaf = new THREE.Mesh(cache.mphysBookLeaf, hMats.luminousPearlGlow);
+            leaf.position.set(leafSide * 0.0095, 0, 0.0072);
+            leaf.rotation.y = -leafSide * 0.22;
+            sealGroup.add(leaf);
+          });
+
+          [
+            [-0.011, 0.017],
+            [0.011, 0.017],
+            [0, -0.019],
+          ].forEach(([bx, by]) => {
+            const bead = new THREE.Mesh(cache.mphysCrownBead, hMats.brushedChampagneGold);
+            bead.position.set(bx, by, 0.0072);
+            sealGroup.add(bead);
+          });
+        });
+      } else if (motif === 'fives-efa-trophy') {
+        // Levitating two-handled Eton Fives Association Cup (closer 1-to-1 silhouette from fives_efa_trophy_reference.png)
+        root.add(new THREE.Mesh(cache.efaBasePlinth, hMats.opticalSapphireCore));
+
+        const baseHairline = new THREE.Mesh(cache.efaBaseHairline, hMats.brushedChampagneGold);
+        baseHairline.position.y = -0.352;
+        root.add(baseHairline);
+
+        const drum = new THREE.Mesh(cache.efaPlinthDrum, hMats.opticalFrostedSatin);
+        drum.position.y = -0.270;
+        root.add(drum);
+
+        const drumBotRing = new THREE.Mesh(cache.efaDrumRing, hMats.brushedChampagneGold);
+        drumBotRing.position.y = -0.314;
+        root.add(drumBotRing);
+
+        const drumTopRing = new THREE.Mesh(cache.efaDrumRing, hMats.brushedChampagneGold);
+        drumTopRing.position.y = -0.226;
+        root.add(drumTopRing);
+
+        const footPlaque = new THREE.Mesh(cache.efaFootPlaque, hMats.brushedChampagneGold);
+        footPlaque.position.set(0, -0.270, 0.126);
+        root.add(footPlaque);
+
+        root.add(new THREE.Mesh(cache.efaStem, hMats.brushedChampagneGold));
+
+        const knopPearl = new THREE.Mesh(cache.efaKnopPearlRing, hMats.iridescentPearlCore);
+        knopPearl.position.y = -0.116;
+        root.add(knopPearl);
+
+        root.add(new THREE.Mesh(cache.efaBowlOuter, hMats.opticalClearCrystal));
+        root.add(new THREE.Mesh(cache.efaInnerCup, hMats.opticalSapphireCrystal));
+
+        const rim = new THREE.Mesh(cache.efaBowlRim, hMats.brushedChampagneGold);
+        rim.position.y = 0.338;
+        root.add(rim);
+
+        const rimCollar = new THREE.Mesh(cache.efaRimCollar, hMats.brushedChampagneGold);
+        rimCollar.position.y = 0.314;
+        root.add(rimCollar);
+
+        const waistRing = new THREE.Mesh(cache.efaWaistRing, hMats.brushedChampagneGold);
+        waistRing.position.y = 0.068;
+        root.add(waistRing);
+
+        const coreOrb = new THREE.Mesh(cache.efaCoreOrb, hMats.iridescentPearlCore);
+        coreOrb.position.y = 0.176;
+        root.add(coreOrb);
+
+        [1, -1].forEach((sideSign) => {
+          const crestRing = new THREE.Mesh(cache.efaCrestRing, hMats.brushedChampagneGold);
+          crestRing.position.set(0, 0.176, sideSign * 0.152);
+          root.add(crestRing);
+
+          const crestPearl = new THREE.Mesh(cache.efaCrestPearl, hMats.iridescentPearlCore);
+          crestPearl.position.set(0, 0.176, sideSign * 0.150);
+          root.add(crestPearl);
+
+          const handle = new THREE.Mesh(cache.efaHandle, hMats.brushedChampagneGold);
+          if (sideSign < 0) handle.scale.x = -1;
+          root.add(handle);
+        });
+      } else if (motif === 'oxford-summit-emblem') {
+        // Grand Modern-Futurist Architectural Summit Convocation Hall With Formatted Summit Logo Crest (levitating)
+        const underSlab = new THREE.Mesh(cache.summitUnderSlab, hMats.etherealPrismBevel);
+        underSlab.position.y = -0.278;
+        root.add(underSlab);
+
+        const step1 = new THREE.Mesh(cache.summitStep1, hMats.opticalSapphireCore);
+        step1.position.y = -0.255;
+        root.add(step1);
+        const step1Trim = new THREE.Mesh(cache.summitStep1Trim, hMats.brushedChampagneGold);
+        step1Trim.position.y = -0.244;
+        root.add(step1Trim);
+
+        const step2 = new THREE.Mesh(cache.summitStep2, hMats.opticalFrostedSatin);
+        step2.position.y = -0.232;
+        root.add(step2);
+        const step2Trim = new THREE.Mesh(cache.summitStep2Trim, hMats.brushedChampagneGold);
+        step2Trim.position.y = -0.220;
+        root.add(step2Trim);
+
+        const step3 = new THREE.Mesh(cache.summitStep3, hMats.etherealIridescentCrystal);
+        step3.position.y = -0.207;
+        root.add(step3);
+        const step3Trim = new THREE.Mesh(cache.summitStep3Trim, hMats.brushedChampagneGold);
+        step3Trim.position.y = -0.194;
+        root.add(step3Trim);
+
+        // Ceremonial front & rear entry steps
+        [1, -1].forEach((zSign) => {
+          const st1 = new THREE.Mesh(cache.summitStair1, hMats.opticalSapphireCore);
+          st1.position.set(0, -0.254, zSign * 0.184);
+          root.add(st1);
+          const st2 = new THREE.Mesh(cache.summitStair2, hMats.opticalFrostedSatin);
+          st2.position.set(0, -0.232, zSign * 0.168);
+          root.add(st2);
+          const st3 = new THREE.Mesh(cache.summitStair3, hMats.brushedChampagneGold);
+          st3.position.set(0, -0.208, zSign * 0.152);
+          root.add(st3);
+        });
+
+        // Warm interior pearl illumination + sapphire structural corner piers + optical-crystal facade shell
+        const interior = new THREE.Mesh(cache.summitInteriorGlow, hMats.luminousPearlGlow);
+        interior.position.y = -0.044;
+        root.add(interior);
+
+        [
+          [-0.172, -0.084],
+          [0.172, -0.084],
+          [-0.172, 0.084],
+          [0.172, 0.084],
+        ].forEach(([px, pz]) => {
+          const pier = new THREE.Mesh(cache.summitSapphirePier, hMats.opticalSapphireCore);
+          pier.position.set(px, -0.046, pz);
+          root.add(pier);
+        });
+
+        const crystalHall = new THREE.Mesh(cache.summitCrystalHall, hMats.etherealIridescentCrystal);
+        crystalHall.position.y = -0.046;
+        root.add(crystalHall);
+
+        [-0.176, -0.046, 0.088].forEach((sy) => {
+          const spandrel = new THREE.Mesh(cache.summitHallSpandrel, hMats.brushedChampagneGold);
+          spandrel.position.y = sy;
+          root.add(spandrel);
+        });
+
+        [-1, 1].forEach((xSign) => {
+          [-0.068, -0.022, 0.022, 0.068].forEach((mz) => {
+            const mullion = new THREE.Mesh(cache.summitSideMullion, hMats.brushedChampagneGold);
+            mullion.position.set(xSign * 0.195, -0.046, mz);
+            root.add(mullion);
+          });
+        });
+
+        // 18-column fluted brushed champagne-gold peristyle colonnade (wide central bays clear for facade crest)
+        const colPositions = [];
+        [-0.228, -0.174, -0.120, 0.120, 0.174, 0.228].forEach((cx) => {
+          colPositions.push([cx, 0.132]);
+          colPositions.push([cx, -0.132]);
+        });
+        [-0.066, 0, 0.066].forEach((cz) => {
+          colPositions.push([-0.228, cz]);
+          colPositions.push([0.228, cz]);
+        });
+
+        colPositions.forEach(([cx, cz]) => {
+          const colGroup = new THREE.Group();
+          colGroup.position.set(cx, 0, cz);
+          root.add(colGroup);
+
+          const cBase = new THREE.Mesh(cache.summitColBase, hMats.brushedChampagneGold);
+          cBase.position.y = -0.182;
+          colGroup.add(cBase);
+
+          const cShaft = new THREE.Mesh(cache.summitColShaft, hMats.brushedChampagneGold);
+          cShaft.position.y = -0.048;
+          colGroup.add(cShaft);
+
+          const cNeck = new THREE.Mesh(cache.summitColNeck, hMats.opticalSapphireCore);
+          cNeck.position.y = 0.078;
+          colGroup.add(cNeck);
+
+          const cEchinus = new THREE.Mesh(cache.summitColEchinus, hMats.brushedChampagneGold);
+          cEchinus.position.y = 0.084;
+          colGroup.add(cEchinus);
+
+          const cCap = new THREE.Mesh(cache.summitColCap, hMats.brushedChampagneGold);
+          cCap.position.y = 0.097;
+          colGroup.add(cCap);
+        });
+
+        // Entablature (architrave, sapphire frieze with gold dentils, projecting cornice)
+        const architrave = new THREE.Mesh(cache.summitArchitrave, hMats.brushedChampagneGold);
+        architrave.position.y = 0.112;
+        root.add(architrave);
+
+        const frieze = new THREE.Mesh(cache.summitFrieze, hMats.opticalSapphireCore);
+        frieze.position.y = 0.132;
+        root.add(frieze);
+
+        [1, -1].forEach((zSign) => {
+          for (let d = -5; d <= 5; d += 1) {
+            const dentil = new THREE.Mesh(cache.summitDentil, hMats.brushedChampagneGold);
+            dentil.position.set(d * 0.042, 0.132, zSign * 0.149);
+            root.add(dentil);
+          }
+        });
+
+        const cornice = new THREE.Mesh(cache.summitCornice, hMats.brushedChampagneGold);
+        cornice.position.y = 0.152;
+        root.add(cornice);
+
+        // Pitched optical-sapphire pediment roof, opalescent tympanum, raking gold eaves & corner acroteria
+        const pedRoof = new THREE.Mesh(cache.summitPedimentRoof, hMats.opticalSapphireCrystal);
+        pedRoof.position.y = 0.160;
+        root.add(pedRoof);
+
+        const pedInner = new THREE.Mesh(cache.summitPedimentInner, hMats.iridescentOpalescentGlass);
+        pedInner.position.y = 0.160;
+        root.add(pedInner);
+
+        const eaveAngle = Math.atan2(0.104, 0.262);
+        [-1, 1].forEach((xSign) => {
+          const eave = new THREE.Mesh(cache.summitRakingEave, hMats.brushedChampagneGold);
+          eave.position.set(xSign * 0.131, 0.216, 0);
+          eave.rotation.z = -xSign * eaveAngle;
+          root.add(eave);
+
+          [1, -1].forEach((zSign) => {
+            const acro = new THREE.Mesh(cache.summitAcroterion, hMats.brushedChampagneGold);
+            acro.position.set(xSign * 0.260, 0.172, zSign * 0.156);
+            root.add(acro);
+          });
+        });
+
+        const ridgeBeam = new THREE.Mesh(cache.summitRidgeBeam, hMats.brushedChampagneGold);
+        ridgeBeam.position.y = 0.266;
+        root.add(ridgeBeam);
+
+        // Central Oxford ribbed cupola lantern & golden finial
+        const cupola = new THREE.Group();
+        cupola.position.y = 0.264;
+        root.add(cupola);
+
+        cupola.add(new THREE.Mesh(cache.summitCupolaBase, hMats.brushedChampagneGold));
+
+        const cupDrum = new THREE.Mesh(cache.summitCupolaDrum, hMats.etherealIridescentCrystal);
+        cupDrum.position.y = 0.025;
+        cupola.add(cupDrum);
+
+        for (let c = 0; c < 8; c += 1) {
+          const th = (c / 8) * Math.PI * 2;
+          const cCol = new THREE.Mesh(cache.summitCupolaCol, hMats.brushedChampagneGold);
+          cCol.position.set(Math.cos(th) * 0.075, 0.025, Math.sin(th) * 0.075);
+          cupola.add(cCol);
+        }
+
+        const cupDome = new THREE.Mesh(cache.summitCupolaDome, hMats.opticalSapphireCrystal);
+        cupDome.position.y = 0.041;
+        cupola.add(cupDome);
+
+        const cupVault = new THREE.Mesh(cache.summitCupolaVault, hMats.luminousPearlGlow);
+        cupVault.position.y = 0.041;
+        cupola.add(cupVault);
+
+        for (let r = 0; r < 8; r += 1) {
+          const rib = new THREE.Mesh(cache.summitCupolaRib, hMats.brushedChampagneGold);
+          rib.position.y = 0.041;
+          rib.rotation.y = (r / 8) * Math.PI * 2;
+          cupola.add(rib);
+        }
+
+        const cupSpire = new THREE.Mesh(cache.summitCupolaSpire, hMats.brushedChampagneGold);
+        cupSpire.position.y = 0.100;
+        cupola.add(cupSpire);
+
+        const cupPearl = new THREE.Mesh(cache.summitCupolaPearl, hMats.luminousPearlGlow);
+        cupPearl.position.y = 0.115;
+        cupola.add(cupPearl);
+
+        // Formatted Summit Logo architectural crest plaque mounted upright on BOTH front (+Z) and rear (-Z) portico bays
+        [1, -1].forEach((faceSign) => {
+          const crest = new THREE.Group();
+          crest.position.set(0, -0.028, faceSign * 0.126);
+          if (faceSign < 0) crest.rotation.y = Math.PI;
+          root.add(crest);
+
+          crest.add(new THREE.Mesh(cache.summitCrestBack, hMats.opticalSapphireCore));
+
+          const crestFace = new THREE.Mesh(cache.summitCrestFace, hMats.summitCrestPlaque);
+          crestFace.position.z = 0.009;
+          crest.add(crestFace);
+
+          const crestBezel = new THREE.Mesh(cache.summitCrestBezel, hMats.brushedChampagneGold);
+          crestBezel.position.z = 0.006;
+          crest.add(crestBezel);
+
+          const crestOuter = new THREE.Mesh(cache.summitCrestOuterRing, hMats.etherealPrismBevel);
+          crestOuter.position.z = 0.004;
+          crest.add(crestOuter);
+
+          [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach((ang) => {
+            const lug = new THREE.Mesh(cache.summitCrestLug, hMats.brushedChampagneGold);
+            lug.position.set(Math.cos(ang) * 0.118, Math.sin(ang) * 0.118, 0.006);
+            lug.rotation.z = ang - Math.PI * 0.5;
+            crest.add(lug);
+          });
+        });
+      } else if (motif === 'oups-president-crest') {
+        // Modern Brushed-Gold & Sapphire Presidential Crown / Sovereign Diadem (OUPS_secondary_graphic.png & OUPS Logo.png)
+        const lowerCrystalCollar = new THREE.Mesh(cache.oupsLowerCrystalCollar, hMats.opticalClearCrystal);
+        lowerCrystalCollar.position.y = -0.258;
+        root.add(lowerCrystalCollar);
+
+        const lowerFillet = new THREE.Mesh(cache.oupsLowerFillet, hMats.brushedChampagneGold);
+        lowerFillet.position.y = -0.256;
+        root.add(lowerFillet);
+
+        root.add(new THREE.Mesh(cache.oupsCrownBand, hMats.opticalSapphireCore));
+
+        const lowerRim = new THREE.Mesh(cache.oupsBandLowerRim, hMats.brushedChampagneGold);
+        lowerRim.position.y = -0.232;
+        root.add(lowerRim);
+
+        const upperRim = new THREE.Mesh(cache.oupsBandUpperRim, hMats.brushedChampagneGold);
+        upperRim.position.y = -0.124;
+        root.add(upperRim);
+
+        for (let i = 0; i < 24; i += 1) {
+          const theta = (i / 24) * Math.PI * 2;
+          const pearl = new THREE.Mesh(cache.oupsBandPearl, hMats.luminousPearlGlow);
+          pearl.position.set(Math.cos(theta) * 0.200, -0.178, Math.sin(theta) * 0.200);
+          root.add(pearl);
+        }
+
+        // 4 Cardinal Gothic-Oxford Arched Spires (0, 90, 180, 270 deg)
+        [0, 1, 2, 3].forEach((idx) => {
+          const isPrimary = idx % 2 === 0;
+          const spireArm = new THREE.Group();
+          spireArm.rotation.y = idx * Math.PI * 0.5;
+          root.add(spireArm);
+
+          const strutGeo = isPrimary ? cache.oupsPrimaryArchStrut : cache.oupsSideArchStrut;
+          [-1, 1].forEach((side) => {
+            const strut = new THREE.Mesh(strutGeo, hMats.brushedChampagneGold);
+            if (side < 0) strut.scale.x = -1;
+            spireArm.add(strut);
+          });
+
+          const lancet = new THREE.Mesh(
+            isPrimary ? cache.oupsPrimaryLancet : cache.oupsSideLancet,
+            isPrimary ? hMats.etherealIridescentCrystal : hMats.iridescentOpalescentGlass
+          );
+          lancet.position.set(0, isPrimary ? 0.055 : 0.022, isPrimary ? 0.184 : 0.186);
+          lancet.rotation.x = -0.14;
+          spireArm.add(lancet);
+
+          const sovereignOrb = new THREE.Mesh(
+            isPrimary ? cache.oupsPrimaryOrb : cache.oupsSideOrb,
+            hMats.luminousPearlGlow
+          );
+          sovereignOrb.position.set(0, isPrimary ? 0.248 : 0.178, isPrimary ? 0.168 : 0.172);
+          spireArm.add(sovereignOrb);
+        });
+
+        // 4 Intermediate Diagonal Fleur-Crystal Peaks (45, 135, 225, 315 deg)
+        for (let d = 0; d < 4; d += 1) {
+          const diagArm = new THREE.Group();
+          diagArm.rotation.y = (d + 0.5) * Math.PI * 0.5;
+          root.add(diagArm);
+
+          [-1, 1].forEach((side) => {
+            const chev = new THREE.Mesh(cache.oupsDiagChevronStrut, hMats.brushedChampagneGold);
+            if (side < 0) chev.scale.x = -1;
+            diagArm.add(chev);
+          });
+
+          const tipCrystal = new THREE.Mesh(cache.oupsDiagDiamond, hMats.opticalSapphireCrystal);
+          tipCrystal.position.set(0, -0.008, 0.194);
+          tipCrystal.rotation.x = -0.10;
+          diagArm.add(tipCrystal);
+
+          const diagBead = new THREE.Mesh(cache.oupsDiagBead, hMats.brushedChampagneGold);
+          diagBead.position.set(0, 0.096, 0.190);
+          diagArm.add(diagBead);
+        }
+
+        // Quantum wavefunction standing-wave crown filigree (OUPS_secondary_graphic.png Psi wave motif)
+        root.add(new THREE.Mesh(cache.oupsWaveOuter, hMats.brushedChampagneGold));
+        root.add(new THREE.Mesh(cache.oupsWaveInner, hMats.iridescentOpalescentGlass));
+
+        // Iconic OUPS tapered orbital trajectory sweep & pearl node (OUPS Logo.png)
+        root.add(new THREE.Mesh(cache.oupsSweepArc, hMats.brushedChampagneGold));
+
+        const orb = new THREE.Mesh(cache.oupsOrb, hMats.luminousPearlGlow);
+        orb.position.set(0.250, -0.024, 0.088);
+        root.add(orb);
+
+        const orbHalo = new THREE.Mesh(cache.oupsOrbHalo, hMats.brushedChampagneGold);
+        orbHalo.position.set(0.250, -0.024, 0.088);
+        orbHalo.rotation.set(0.55, 0.35, 0.25);
+        root.add(orbHalo);
+
+        // Suspended sovereign crystal core inside the crown
+        const coreGroup = new THREE.Group();
+        coreGroup.position.set(0, -0.005, 0);
+        root.add(coreGroup);
+
+        coreGroup.add(new THREE.Mesh(cache.oupsCoreCrystal, hMats.iridescentOpalescentGlass));
+        coreGroup.add(new THREE.Mesh(cache.oupsCorePearl, hMats.luminousPearlGlow));
+
+        const coreRing = new THREE.Mesh(cache.oupsCoreRing, hMats.brushedChampagneGold);
+        coreRing.rotation.set(0.95, 0.28, -0.35);
+        coreGroup.add(coreRing);
+      } else if (motif === 'osis-panel-crest') {
+        // Ethereal Liquid Glass & Brushed Champagne-Gold Panel Roundtable + OSIS Orbital Ring & Arc/Node Motif
+        root.add(new THREE.Mesh(cache.osisTableTopSlab, hMats.etherealIridescentCrystal));
+
+        const tableInlay = new THREE.Mesh(cache.osisTableSapphireInlay, hMats.opticalSapphireCore);
+        tableInlay.position.y = -0.145;
+        root.add(tableInlay);
+
+        const tablePearlRing = new THREE.Mesh(cache.osisTablePearlRing, hMats.luminousPearlGlow);
+        tablePearlRing.position.y = -0.142;
+        root.add(tablePearlRing);
+
+        const tableOuterBezel = new THREE.Mesh(cache.osisTableOuterBezel, hMats.brushedChampagneGold);
+        tableOuterBezel.position.y = -0.156;
+        root.add(tableOuterBezel);
+
+        const tableUnderTrim = new THREE.Mesh(cache.osisTableUnderTrim, hMats.brushedChampagneGold);
+        tableUnderTrim.position.y = -0.174;
+        root.add(tableUnderTrim);
+
+        root.add(new THREE.Mesh(cache.osisKeelPrism, hMats.etherealPrismBevel));
+
+        const keelCollar = new THREE.Mesh(cache.osisKeelCollar, hMats.brushedChampagneGold);
+        keelCollar.position.y = -0.214;
+        root.add(keelCollar);
+
+        // Poised open arc of 5 sculptural panel seats arranged around the rear semi-circle (center = Panel Host)
+        const seatAngles = [-1.24, -0.62, 0, 0.62, 1.24];
+        const seatRadius = 0.198;
+        seatAngles.forEach((ang, idx) => {
+          const isHost = idx === 2;
+          const seatGroup = new THREE.Group();
+          seatGroup.position.set(Math.sin(ang) * seatRadius, -0.146, -Math.cos(ang) * seatRadius);
+          seatGroup.rotation.y = -ang;
+          root.add(seatGroup);
+
+          seatGroup.add(new THREE.Mesh(
+            cache.osisSeatCushion,
+            isHost ? hMats.luminousPearlGlow : hMats.opticalFrostedSatin
+          ));
+          seatGroup.add(new THREE.Mesh(cache.osisSeatRim, hMats.brushedChampagneGold));
+          seatGroup.add(new THREE.Mesh(cache.osisSeatCantilever, hMats.brushedChampagneGold));
+
+          const backMesh = new THREE.Mesh(
+            isHost ? cache.osisHostBackPanel : cache.osisSeatBackPanel,
+            isHost ? hMats.iridescentOpalescentGlass : (idx % 2 === 0 ? hMats.etherealIridescentCrystal : hMats.opticalSapphireCrystal)
+          );
+          seatGroup.add(backMesh);
+
+          seatGroup.add(new THREE.Mesh(
+            isHost ? cache.osisHostBackRim : cache.osisSeatBackRim,
+            hMats.brushedChampagneGold
+          ));
+
+          if (isHost) {
+            const hostPearl = new THREE.Mesh(cache.osisHostCrownPearl, hMats.luminousPearlGlow);
+            hostPearl.position.set(0, 0.088, -0.016);
+            seatGroup.add(hostPearl);
+          }
+        });
+
+        // Focal innovation prism hovering above the roundtable center
+        const focalGroup = new THREE.Group();
+        focalGroup.position.set(0, -0.078, 0);
+        root.add(focalGroup);
+        focalGroup.add(new THREE.Mesh(cache.osisFocalOuterPrism, hMats.etherealIridescentCrystal));
+        focalGroup.add(new THREE.Mesh(cache.osisFocalInnerPrism, hMats.opticalSapphireCrystal));
+        focalGroup.add(new THREE.Mesh(cache.osisFocalHeart, hMats.luminousPearlGlow));
+        const focalRing = new THREE.Mesh(cache.osisFocalRing, hMats.brushedChampagneGold);
+        focalRing.rotation.set(1.02, 0.34, -0.28);
+        focalGroup.add(focalRing);
+
+        // OSIS Circular Orbital Ring (center y = +0.064, locking cleanly into roundtable at y = -0.150)
+        const ringGroup = new THREE.Group();
+        ringGroup.position.set(0, 0.064, 0);
+        root.add(ringGroup);
+        ringGroup.add(new THREE.Mesh(cache.osisMainRing, hMats.brushedChampagneGold));
+        ringGroup.add(new THREE.Mesh(cache.osisCrystalHaloRing, hMats.etherealPrismBevel));
+        ringGroup.add(new THREE.Mesh(cache.osisSapphireInnerRing, hMats.opticalSapphireCrystal));
+
+        // Sweeping OSIS curved orbital trajectory line & poised right orbital node
+        root.add(new THREE.Mesh(cache.osisSweepArc, hMats.brushedChampagneGold));
+        root.add(new THREE.Mesh(cache.osisSweepGlassArc, hMats.iridescentOpalescentGlass));
+        root.add(new THREE.Mesh(cache.osisRearHarmonicArc, hMats.etherealIridescentCrystal));
+
+        const nodeGroup = new THREE.Group();
+        nodeGroup.position.set(0.252, 0.041, 0.008);
+        root.add(nodeGroup);
+        nodeGroup.add(new THREE.Mesh(cache.osisOrbitalNode, hMats.luminousPearlGlow));
+        const nodeRing = new THREE.Mesh(cache.osisOrbitalNodeRing, hMats.brushedChampagneGold);
+        nodeRing.rotation.set(0.64, -0.38, 0.22);
+        nodeGroup.add(nodeRing);
+        const nodeCore = new THREE.Mesh(cache.osisOrbitalNodeCore, hMats.opticalSapphireCrystal);
+        nodeCore.position.set(0.022, 0.024, 0.008);
+        nodeGroup.add(nodeCore);
       } else {
         // Default: chalice-prism
         const stem = new THREE.Mesh(cache.chaliceStem, hMats.brushedChampagneGold);
@@ -5059,6 +6801,8 @@
           labelAnchor: labelPos,
           labelEl: null,
           hoverEnergy: 0,
+          spinAngle: 0,
+          spinVelY: 0,
         });
       });
 
@@ -5095,9 +6839,14 @@
       return EXACT_HONOURS_SHELF_TOP_Y;
     }
 
-    function computeHonoursShelfLayout(count, mobile, shelfSpan) {
+    function computeHonoursShelfLayout(count, mobile, shelfSpan, slabWidth = 0, entries = null) {
+      const hasSlab = slabWidth > 0;
+      const maxUsable = hasSlab
+        ? slabWidth * (mobile ? 0.84 : 0.81)
+        : Math.max(0.60, shelfSpan - 2 * (mobile ? 0.14 : 0.22));
       const edgePad = mobile ? 0.14 : 0.22;
-      const usableSpan = Math.max(0.60, shelfSpan - 2 * edgePad);
+      const baseSpan = Math.max(0.60, shelfSpan - 2 * edgePad);
+      const usableSpan = count >= 5 && hasSlab ? Math.max(baseSpan, maxUsable) : baseSpan;
       const usableHalf = usableSpan * 0.5;
       const offsets = [];
       let pitch = usableSpan;
@@ -5111,8 +6860,28 @@
         offsets.push(-usableHalf * 0.86, 0, usableHalf * 0.86);
         pitch = usableHalf * 0.86;
       } else if (count >= 4) {
-        for (let i = 0; i < count; i += 1) {
-          offsets.push(-usableHalf + (usableSpan * i) / (count - 1));
+        if (Array.isArray(entries) && entries.length === count) {
+          const itemWeights = entries.map((e) => {
+            const mult = HONOUR_MOTIF_SCALE_MULT[e?.honour?.motif] || 1.0;
+            return 1 + (mult - 1.0) * 0.42;
+          });
+          const segWeights = [];
+          let sumSegW = 0;
+          for (let i = 0; i < count - 1; i += 1) {
+            const segW = (itemWeights[i] + itemWeights[i + 1]) * 0.5;
+            segWeights.push(segW);
+            sumSegW += segW;
+          }
+          let acc = 0;
+          offsets.push(-usableHalf);
+          for (let i = 0; i < count - 1; i += 1) {
+            acc += (segWeights[i] / Math.max(sumSegW, 1e-5)) * usableSpan;
+            offsets.push(-usableHalf + acc);
+          }
+        } else {
+          for (let i = 0; i < count; i += 1) {
+            offsets.push(-usableHalf + (usableSpan * i) / (count - 1));
+          }
         }
         pitch = usableSpan / (count - 1);
       }
@@ -5245,7 +7014,7 @@
       honoursShelfFrame.uEnd = uRightEnd;
       honoursShelfFrame.mobile = mobile;
 
-      const hLayout = computeHonoursShelfLayout(honourEntries.length, mobile, rightSpan);
+      const hLayout = computeHonoursShelfLayout(honourEntries.length, mobile, rightSpan, hSlabWidth, honourEntries);
       honoursShelfFrame.itemScale = hLayout.itemScale;
       honoursShelfFrame.pitch = hLayout.pitch;
 
@@ -5539,7 +7308,11 @@
       }
       const emailCs = contactStations.find((c) => c.key === 'email');
       if (emailCs) {
-        if (next) emailCs.pulseTime = 0;
+        if (next) {
+          emailCs.spinAngle = Math.atan2(Math.sin(emailCs.spinAngle || 0), Math.cos(emailCs.spinAngle || 0));
+          emailCs.spinVelY = 0;
+          emailCs.pulseTime = 0;
+        }
         if (emailCs.labelEl) emailCs.labelEl.classList.toggle('is-active', next);
       }
       if (typeof onEmailEnvelopeChange === 'function') {
@@ -5563,6 +7336,9 @@
       if (changed) {
         hoveredKey = null;
         focusedHonourId = null;
+        if (motifDrag.active) {
+          finishMotifDrag(null, true);
+        }
       }
 
       if (valid !== 'contact' && envelopeState.targetOpen) {
@@ -6287,7 +8063,8 @@
 
       const mobile = isMobile();
       const shelfSpan = honoursShelfFrame.spanX || (mobile ? 1.64 : 3.30);
-      const layout = computeHonoursShelfLayout(total, mobile, shelfSpan);
+      const slabWidth = honoursShelfFrame.slabWidth || (shelfSpan + (mobile ? 0.72 : 1.22));
+      const layout = computeHonoursShelfLayout(total, mobile, shelfSpan, slabWidth, honourEntries);
       honoursShelfFrame.itemScale = layout.itemScale;
       honoursShelfFrame.pitch = layout.pitch;
 
@@ -6317,8 +8094,9 @@
       if (honoursTrophyShelfState && Array.isArray(honoursTrophyShelfState.coasters)) {
         honoursTrophyShelfState.coasters.forEach((cm, cIdx) => {
           if (cIdx < total && layout.offsets[cIdx] !== undefined) {
+            const cMult = Math.min(HONOUR_MOTIF_SCALE_MULT[honourEntries[cIdx]?.honour?.motif] || 1.0, 1.15);
             cm.position.set(layout.offsets[cIdx], EXACT_HONOURS_SHELF_TOP_Y + 0.0012, 0);
-            cm.scale.setScalar(clamp(scRest * 1.04, 0.45, 1.15));
+            cm.scale.setScalar(clamp(scRest * cMult * 1.04, 0.45, 1.25));
             cm.visible = true;
           } else {
             cm.visible = false;
@@ -6334,19 +8112,21 @@
         const localX = baseLocalX + (slot.nudgeX || 0);
         const surfaceY = getHonoursShelfSurfaceY(localX);
         const baseOffset = HONOUR_MOTIF_BASE_OFFSET[slot.activeMotif] || 0.3606;
+        const motifScaleMult = HONOUR_MOTIF_SCALE_MULT[slot.activeMotif] || 1.0;
+        const slotScale = scRest * motifScaleMult;
 
         slot.shelfIndex = 0;
         slot.slotInShelf = idx;
         slot.countInShelf = total;
         slot.baseLocalX = baseLocalX;
-        slot.baseScale = scRest;
+        slot.baseScale = slotScale;
         slot.baseOffset = baseOffset;
         slot.depthFade = 1.0;
         slot.shadowFade = 1.0;
         slot.labelAlpha = honoursViewWeight;
 
         tmpWorkVec.tFloor.set(localX, surfaceY + 0.0018, 0);
-        tmpWorkVec.tFloat.set(localX, surfaceY + baseOffset * scRest, 0);
+        tmpWorkVec.tFloat.set(localX, surfaceY + baseOffset * slotScale, 0);
         tmpWorkVec.tLabel.set(localX, surfaceY - 0.25, 0.54);
 
         if (honoursShelfRoot) {
@@ -6361,18 +8141,18 @@
 
         slot.contactShadow.position.copy(slot.shelfPos);
         slot.contactShadow.rotation.z = 0;
-        slot.contactShadow.scale.setScalar(scRest * (1 + (slot.magnifyEnergy || 0) * 0.14));
+        slot.contactShadow.scale.setScalar(slotScale * (1 + (slot.magnifyEnergy || 0) * 0.14));
         slot.contactShadow.visible = true;
 
         slot.causticDisc.position.copy(slot.shelfPos);
         slot.causticDisc.position.y += 0.0017;
         slot.causticDisc.rotation.z = 0;
-        slot.causticDisc.scale.setScalar(scRest * (1 + (slot.magnifyEnergy || 0) * 0.14));
+        slot.causticDisc.scale.setScalar(slotScale * (1 + (slot.magnifyEnergy || 0) * 0.14));
         slot.causticDisc.visible = true;
 
         if (slot.collider) {
           slot.collider.position.copy(slot.pos);
-          slot.collider.scale.setScalar(clamp(scRest * (1 + (slot.magnifyEnergy || 0) * 0.12), 0.42, 1.25));
+          slot.collider.scale.setScalar(clamp(slotScale * (1 + (slot.magnifyEnergy || 0) * 0.12), 0.42, 1.45));
         }
 
         const isActivePreview =
@@ -6787,7 +8567,11 @@
         if (slot.hoverAuraMesh) slot.hoverAuraMesh.visible = false;
         if (slot.hoverAuraUniforms) slot.hoverAuraUniforms.uIntensity.value = 0;
         const restSc = slot.baseScale || 0.96;
-        const targetSc = mobile ? Math.max(0.88, restSc * 1.28) : Math.max(1.22, restSc * 1.48);
+        const motifScaleMult = HONOUR_MOTIF_SCALE_MULT[slot.activeMotif] || 1.0;
+        const previewMult = Math.min(motifScaleMult, 1.24);
+        const targetSc = mobile
+          ? Math.max(0.88 * previewMult, restSc * 1.28)
+          : Math.max(1.22 * previewMult, restSc * 1.48);
         slot.root.scale.setScalar(THREE.MathUtils.lerp(restSc, targetSc, e));
       });
 
@@ -6930,6 +8714,9 @@
     }
 
     function closeWorkPreview(instant = false) {
+      if (motifDrag.active && motifDrag.inPreview) {
+        finishMotifDrag(null, true);
+      }
       if (!workPreviewState.targetOpen && workPreviewState.progress <= 0.001 && !workPreviewState.animating) return;
       workPreviewState.targetOpen = false;
       if (instant || isReduced() || !initialized || !active || suspended) {
@@ -7086,7 +8873,9 @@
         workPreviewState.progress < 0.05;
       let activeHonourId = null;
       if (canMagnifyHonours) {
-        if (hoveredKey && hoveredKey.startsWith('honour:')) {
+        if (motifDrag.active && motifDrag.kind === 'honour' && motifDrag.id) {
+          activeHonourId = motifDrag.id;
+        } else if (hoveredKey && hoveredKey.startsWith('honour:')) {
           activeHonourId = hoveredKey.slice(7);
         } else if (focusedHonourId) {
           activeHonourId = focusedHonourId;
@@ -7098,7 +8887,8 @@
       }
 
       const magBoost = getHonoursMagnifyBoost(activeHonourCount);
-      const slabHalfLimit = (honoursShelfFrame.halfSpanX || 1.65) - Math.max(0.10, (honoursShelfFrame.itemScale || 0.96) * 0.18);
+      const slabW = honoursShelfFrame.slabWidth || ((honoursShelfFrame.halfSpanX || 1.65) * 2 + (isMobile() ? 0.72 : 1.22));
+      const slabHalfLimit = slabW * 0.5 * (isMobile() ? 0.86 : 0.84);
 
       for (let i = 0; i < honourSlots.length; i += 1) {
         const slot = honourSlots[i];
@@ -7140,11 +8930,14 @@
         const previewDim = (workPreviewState.progress > 0.001 && !isFocusedPreview) ? (1 - workPreviewState.progress * 0.72) : 1;
         const shadowFadeAlpha = (slot.shadowFade !== undefined ? slot.shadowFade : slot.depthFade) * previewDim;
 
+        const isDraggingThis = motifDrag.active && motifDrag.kind === 'work' && motifDrag.id === entry.work.id && motifDrag.engaged;
         const spinSpeed = isFocusedPreview ? 0.52 : (0.24 + entry.hoverEnergy * 0.38);
-        if (!isReduced() && dt > 0) {
-          entry.spinAngle += dt * spinSpeed;
+        if (!isReduced() && dt > 0 && !isDraggingThis) {
+          entry.spinAngle += dt * (spinSpeed + (entry.spinVelY || 0));
+          entry.spinVelY = (entry.spinVelY || 0) * Math.exp(-dt * 2.6);
+          if (Math.abs(entry.spinVelY) < 0.002) entry.spinVelY = 0;
         }
-        slot.motifGroup.rotation.y = entry.spinAngle;
+        slot.motifGroup.rotation.set(0, entry.spinAngle, 0);
 
         const bobY = isReduced() ? 0 : Math.sin(elapsedTime * 1.1 + entry.index * 1.15) * 0.024;
         const hoverLift = entry.hoverEnergy * 0.095;
@@ -7178,11 +8971,14 @@
         const previewDim = (workPreviewState.progress > 0.001 && !isFocusedPreview) ? (1 - workPreviewState.progress * 0.72) : 1;
         const shadowFadeAlpha = (slot.shadowFade !== undefined ? slot.shadowFade : slot.depthFade) * previewDim;
 
+        const isDraggingThis = motifDrag.active && motifDrag.kind === 'honour' && motifDrag.id === entry.honour.id && motifDrag.engaged;
         const spinSpeed = isFocusedPreview ? 0.52 : (0.22 + Math.max(entry.hoverEnergy, slot.magnifyEnergy) * 0.38);
-        if (!isReduced() && dt > 0) {
-          entry.spinAngle += dt * spinSpeed;
+        if (!isReduced() && dt > 0 && !isDraggingThis) {
+          entry.spinAngle += dt * (spinSpeed + (entry.spinVelY || 0));
+          entry.spinVelY = (entry.spinVelY || 0) * Math.exp(-dt * 2.6);
+          if (Math.abs(entry.spinVelY) < 0.002) entry.spinVelY = 0;
         }
-        slot.motifGroup.rotation.y = entry.spinAngle;
+        slot.motifGroup.rotation.set(0, entry.spinAngle, 0);
 
         const magBoost = getHonoursMagnifyBoost(activeHonourCount);
         const baseOffset = slot.baseOffset || HONOUR_MOTIF_BASE_OFFSET[slot.activeMotif] || 0.3606;
@@ -7256,10 +9052,17 @@
         const isHovered = hoveredKey === `contact:${cs.key}` || (currentStation === 'overview' && hoveredKey === 'station:contact');
         cs.hoverEnergy += ((isHovered ? 1 : 0) - cs.hoverEnergy) * Math.min(1, dt * 8);
 
+        const isDraggingThis = motifDrag.active && motifDrag.kind === 'contact' && motifDrag.id === cs.key && motifDrag.engaged;
         const tLoc = elapsedTime + i * 1.4;
         const rotDamp = cs.key === 'email' ? (1 - envelopeState.progress) : 1;
-        cs.emblemGroup.position.y = Math.sin(tLoc * 1.25) * 0.038 * rotDamp + cs.hoverEnergy * 0.035 * rotDamp;
-        cs.emblemGroup.rotation.y = Math.sin(tLoc * 0.55) * 0.24 * rotDamp;
+        if (!isReduced() && dt > 0 && !isDraggingThis && !(cs.key === 'email' && envelopeState.targetOpen)) {
+          cs.spinAngle = (cs.spinAngle || 0) + dt * (cs.spinVelY || 0);
+          cs.spinVelY = (cs.spinVelY || 0) * Math.exp(-dt * 2.6);
+          if (Math.abs(cs.spinVelY) < 0.002) cs.spinVelY = 0;
+        }
+        const idleOsc = isReduced() ? 0 : Math.sin(tLoc * 0.55) * 0.24;
+        cs.emblemGroup.position.y = (isReduced() ? 0 : Math.sin(tLoc * 1.25) * 0.038 * rotDamp) + cs.hoverEnergy * 0.035 * rotDamp;
+        cs.emblemGroup.rotation.set(0, (idleOsc + (cs.spinAngle || 0)) * rotDamp, 0);
         if (cs.key !== 'email') {
           const baseSc = cs.baseScale || 0.86;
           const sc = baseSc * (1 + cs.hoverEnergy * 0.06);
@@ -7396,7 +9199,11 @@
       const isBlendingWorks =
         Math.abs((currentStation === 'works' ? 1 : 0) - worksViewWeight) > 0.005 ||
         Math.abs((currentStation === 'honours' ? 1 : 0) - honoursViewWeight) > 0.005;
-      const minInterval = (workPreviewState.animating || isCyclingShelf || isMagnifyingHonour || isBlendingWorks)
+      const isSpinningMotif = motifDrag.active ||
+        workEntries.some((e) => Math.abs(e.spinVelY || 0) > 0.01) ||
+        honourEntries.some((e) => Math.abs(e.spinVelY || 0) > 0.01) ||
+        contactStations.some((c) => Math.abs(c.spinVelY || 0) > 0.01);
+      const minInterval = (workPreviewState.animating || isCyclingShelf || isMagnifyingHonour || isBlendingWorks || isSpinningMotif)
         ? 0
         : ((camState.flightT < 1 || portalTransit.active) ? 16 : 24);
       if (lastDrawMs === 0 || frameNow - lastDrawMs >= minInterval) {
@@ -7487,8 +9294,120 @@
       return Boolean(workPreviewState.targetOpen || workPreviewState.progress > 0.05);
     }
 
+    function getActivePreviewSlot() {
+      if (!workPreviewState.activeWorkId) return null;
+      return workPreviewState.activeKind === 'honour'
+        ? findHonourSlotById(workPreviewState.activeWorkId)
+        : findSlotByWorkId(workPreviewState.activeWorkId);
+    }
+
+    function hitTestPreviewSculpture(clientX, clientY) {
+      if (!initialized || !raycaster || !camera || !active || suspended) return false;
+      if (!workPreviewState.targetOpen || workPreviewState.progress <= 0.25) return false;
+      const slot = getActivePreviewSlot();
+      if (!slot || !slot.active || !slot.motifGroup) return false;
+
+      const ndc = new THREE.Vector2(
+        (clientX / Math.max(viewW, 1)) * 2 - 1,
+        -(clientY / Math.max(viewH, 1)) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, camera);
+      if (raycaster.intersectObject(slot.motifGroup, true).length > 0) {
+        return true;
+      }
+      if (workPreviewState.focusPos) {
+        const radius = isMobile() ? 0.62 : 0.72;
+        return raycaster.ray.distanceToPoint(workPreviewState.focusPos) <= radius;
+      }
+      return false;
+    }
+
+    function startMotifDrag(kind, id, target, e, { inPreview = false, pendingWorksDisambig = false } = {}) {
+      if (!target) return false;
+      motifDrag.active = true;
+      motifDrag.engaged = false;
+      motifDrag.pendingWorksDisambig = Boolean(pendingWorksDisambig);
+      motifDrag.inPreview = Boolean(inPreview);
+      motifDrag.kind = kind;
+      motifDrag.id = id;
+      motifDrag.target = target;
+      motifDrag.pointerId = e && e.pointerId !== undefined ? e.pointerId : null;
+      motifDrag.startX = e ? e.clientX : 0;
+      motifDrag.startY = e ? e.clientY : 0;
+      motifDrag.lastX = motifDrag.startX;
+      motifDrag.lastY = motifDrag.startY;
+      motifDrag.lastMoveMs = performance.now();
+      motifDrag.moveDist = 0;
+      target.spinVelY = (target.spinVelY || 0) * 0.2;
+      if (!inPreview && typeof canvas.setPointerCapture === 'function' && e && e.pointerId !== undefined) {
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (_) {
+          // Synthetic CDP/non-captured events may omit active pointer ids
+        }
+      }
+      return true;
+    }
+
+    function beginPreviewSculptureDrag(e) {
+      if (!e || !hitTestPreviewSculpture(e.clientX, e.clientY)) return false;
+      const slot = getActivePreviewSlot();
+      if (!slot || !slot.entry) return false;
+      const kind = workPreviewState.activeKind === 'honour' ? 'honour' : 'work';
+      const id = kind === 'honour' ? slot.entry.honour.id : slot.entry.work.id;
+      return startMotifDrag(kind, id, slot.entry, e, { inPreview: true, pendingWorksDisambig: false });
+    }
+
+    function finishMotifDrag(e, cancelled = false) {
+      if (!motifDrag.active) return;
+      const wasEngaged = motifDrag.engaged;
+      const wasInPreview = motifDrag.inPreview;
+      const target = motifDrag.target;
+      const lastMoveMs = motifDrag.lastMoveMs;
+      const pointerId = motifDrag.pointerId;
+
+      if (!wasInPreview && typeof canvas.releasePointerCapture === 'function' && pointerId !== null) {
+        try {
+          if (!canvas.hasPointerCapture || canvas.hasPointerCapture(pointerId)) {
+            canvas.releasePointerCapture(pointerId);
+          }
+        } catch (_) {
+          // Ignore release mismatch
+        }
+      }
+
+      motifDrag.active = false;
+      motifDrag.engaged = false;
+      motifDrag.pendingWorksDisambig = false;
+      motifDrag.inPreview = false;
+      motifDrag.kind = null;
+      motifDrag.id = null;
+      motifDrag.target = null;
+      motifDrag.pointerId = null;
+      document.body.style.cursor = '';
+
+      if (target) {
+        if (cancelled || isReduced()) {
+          target.spinVelY = 0;
+        } else if (wasEngaged) {
+          swipeState.suppressClickUntil = performance.now() + 280;
+          if (performance.now() - lastMoveMs > 95) {
+            target.spinVelY = (target.spinVelY || 0) * 0.35;
+          }
+        }
+      }
+
+      if (!wasInPreview) {
+        if (e && typeof e.clientX === 'number') {
+          updateHoverFromPointer(e.clientX, e.clientY);
+        } else {
+          canvas.style.cursor = 'default';
+        }
+      }
+    }
+
     function updateHoverFromPointer(clientX, clientY) {
-      if (starPhysics.dragging) {
+      if (starPhysics.dragging || motifDrag.engaged) {
         canvas.style.cursor = 'grabbing';
         return;
       }
@@ -7517,13 +9436,13 @@
         canvas.style.cursor = 'pointer';
       } else if (hit.kind === 'work') {
         hoveredKey = `work:${hit.workId}`;
-        canvas.style.cursor = 'pointer';
+        canvas.style.cursor = 'grab';
       } else if (hit.kind === 'honour') {
         hoveredKey = `honour:${hit.honourId}`;
-        canvas.style.cursor = 'pointer';
+        canvas.style.cursor = 'grab';
       } else if (hit.kind === 'contact') {
         hoveredKey = `contact:${hit.contactKey}`;
-        canvas.style.cursor = 'pointer';
+        canvas.style.cursor = (hit.contactKey === 'email' && envelopeState.targetOpen) ? 'pointer' : 'grab';
       } else {
         hoveredKey = null;
         canvas.style.cursor = 'default';
@@ -7532,6 +9451,79 @@
 
     function onWindowPointerMove(e) {
       if (!active || suspended) return;
+      if (motifDrag.active) {
+        if (motifDrag.pointerId !== null && e.pointerId !== undefined && e.pointerId !== motifDrag.pointerId) {
+          return;
+        }
+        const dx = e.clientX - motifDrag.lastX;
+        const dy = e.clientY - motifDrag.lastY;
+        const totalDx = e.clientX - motifDrag.startX;
+        const totalDy = e.clientY - motifDrag.startY;
+        motifDrag.moveDist = Math.hypot(totalDx, totalDy);
+
+        if (!motifDrag.engaged) {
+          if (motifDrag.moveDist < MOTIF_DRAG_THRESHOLD_PX) {
+            motifDrag.lastX = e.clientX;
+            motifDrag.lastY = e.clientY;
+            return;
+          }
+          if (motifDrag.pendingWorksDisambig && Math.abs(totalDy) > Math.abs(totalDx) * 1.18) {
+            const pId = motifDrag.pointerId;
+            const sX = motifDrag.startX;
+            const sY = motifDrag.startY;
+            if (typeof canvas.releasePointerCapture === 'function' && pId !== null) {
+              try {
+                if (!canvas.hasPointerCapture || canvas.hasPointerCapture(pId)) {
+                  canvas.releasePointerCapture(pId);
+                }
+              } catch (_) {}
+            }
+            motifDrag.active = false;
+            motifDrag.engaged = false;
+            motifDrag.pendingWorksDisambig = false;
+            motifDrag.kind = null;
+            motifDrag.id = null;
+            motifDrag.target = null;
+            motifDrag.pointerId = null;
+
+            shelfState.dragging = true;
+            shelfState.pointerId = pId;
+            shelfState.startX = sX;
+            shelfState.startY = sY;
+            shelfState.lastX = sX;
+            shelfState.lastY = sY;
+            shelfState.lastMoveMs = performance.now();
+            shelfState.moveDist = 0;
+            shelfState.velocity = 0;
+            canvas.style.cursor = 'grabbing';
+          } else {
+            motifDrag.engaged = true;
+            motifDrag.pendingWorksDisambig = false;
+            motifDrag.lastMoveMs = performance.now();
+            if (!motifDrag.inPreview) canvas.style.cursor = 'grabbing';
+            document.body.style.cursor = 'grabbing';
+          }
+        }
+
+        if (motifDrag.active && motifDrag.engaged && motifDrag.target) {
+          const sens = isMobile() ? 0.0145 : 0.0125;
+          const dY = dx * sens;
+          motifDrag.target.spinAngle = (motifDrag.target.spinAngle || 0) + dY;
+          const nowMs = performance.now();
+          const segDt = Math.max((nowMs - motifDrag.lastMoveMs) / 1000, 0.008);
+          const instVelY = clamp(dY / segDt, -16, 16);
+          motifDrag.target.spinVelY = (motifDrag.target.spinVelY || 0) * 0.52 + instVelY * 0.48;
+          motifDrag.lastX = e.clientX;
+          motifDrag.lastY = e.clientY;
+          motifDrag.lastMoveMs = nowMs;
+          if (isReduced()) {
+            renderOneFrame();
+          } else {
+            syncLoop();
+          }
+          return;
+        }
+      }
       if (shelfState.dragging && currentStation === 'works') {
         if (shelfState.pointerId !== null && e.pointerId !== undefined && e.pointerId !== shelfState.pointerId) {
           return;
@@ -7598,7 +9590,7 @@
     }
 
     function onCanvasPointerMove(e) {
-      if (!active || suspended || starPhysics.dragging || shelfState.dragging) return;
+      if (!active || suspended || starPhysics.dragging || shelfState.dragging || motifDrag.active) return;
       if (swipeState.down && Math.abs(e.clientX - swipeState.startX) > 14) {
         swipeState.moved = true;
       }
@@ -7635,6 +9627,22 @@
         }
       }
       if (currentStation === 'works' && !isPreviewBlocking()) {
+        const hit = pickHit(e.clientX, e.clientY);
+        if (hit && hit.kind === 'work') {
+          const idx = findWorkIndex(hit.workId);
+          const entry = idx >= 0 ? workEntries[idx] : null;
+          if (entry) {
+            startMotifDrag('work', entry.work.id, entry, e, {
+              inPreview: false,
+              pendingWorksDisambig: shelfState.maxShelf > 0,
+            });
+            swipeState.down = true;
+            swipeState.startX = e.clientX;
+            swipeState.startY = e.clientY;
+            swipeState.moved = false;
+            return;
+          }
+        }
         shelfState.dragging = true;
         shelfState.pointerId = e.pointerId !== undefined ? e.pointerId : null;
         shelfState.startX = e.clientX;
@@ -7646,6 +9654,29 @@
         shelfState.velocity = 0;
         if (shelfState.maxShelf > 0) {
           canvas.style.cursor = 'grabbing';
+        }
+      }
+      if (currentStation === 'honours' && !isPreviewBlocking()) {
+        const hit = pickHit(e.clientX, e.clientY);
+        if (hit && hit.kind === 'honour') {
+          const idx = findHonourIndex(hit.honourId);
+          const entry = idx >= 0 ? honourEntries[idx] : null;
+          if (entry) {
+            e.preventDefault();
+            startMotifDrag('honour', entry.honour.id, entry, e, { inPreview: false });
+            return;
+          }
+        }
+      }
+      if (currentStation === 'contact') {
+        const hit = pickHit(e.clientX, e.clientY);
+        if (hit && hit.kind === 'contact' && !(hit.contactKey === 'email' && envelopeState.targetOpen)) {
+          const cs = contactStations.find((c) => c.key === hit.contactKey);
+          if (cs) {
+            e.preventDefault();
+            startMotifDrag('contact', cs.key, cs, e, { inPreview: false });
+            return;
+          }
         }
       }
       swipeState.down = true;
@@ -7709,6 +9740,18 @@
         finishStarDrag(e, false);
         return;
       }
+      if (motifDrag.active) {
+        const wasEngaged = motifDrag.engaged;
+        const dx = e.clientX - motifDrag.startX;
+        const dy = e.clientY - motifDrag.startY;
+        finishMotifDrag(e, false);
+        if (!wasEngaged && isMobile() && currentStation === 'works' && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          swipeState.suppressClickUntil = performance.now() + 260;
+          stepShelf(dx < 0 ? 1 : -1);
+        }
+        swipeState.down = false;
+        return;
+      }
       if (shelfState.dragging) {
         const dx = e.clientX - shelfState.startX;
         const dy = e.clientY - shelfState.startY;
@@ -7745,6 +9788,9 @@
     function onCanvasPointerCancel(e) {
       if (starPhysics.dragging) {
         finishStarDrag(e, true);
+      }
+      if (motifDrag.active) {
+        finishMotifDrag(e, true);
       }
       if (shelfState.dragging && shelfState.maxShelf > 0) {
         goToShelf(Math.round(shelfState.target), false);
@@ -7849,7 +9895,7 @@
     window.addEventListener('keydown', onWorksKeyDown);
     canvas.addEventListener('click', onCanvasClick);
     canvas.addEventListener('pointerleave', () => {
-      if (!starPhysics.dragging && !shelfState.dragging) {
+      if (!starPhysics.dragging && !shelfState.dragging && !motifDrag.active) {
         starPhysics.hovering = false;
         hoveredKey = null;
         canvas.style.cursor = 'default';
@@ -7899,6 +9945,7 @@
           overviewScale: 1.0,
           hoverEnergy: 0,
           spinAngle: idx * 1.15,
+          spinVelY: 0,
         });
       });
 
@@ -7952,6 +9999,7 @@
           overviewScale: 0.96,
           hoverEnergy: 0,
           spinAngle: idx % 2 === 0 ? 0.08 : -0.18,
+          spinVelY: 0,
         });
       });
 
@@ -8044,6 +10092,9 @@
       starPhysics.dragging = false;
       starPhysics.hovering = false;
       starPhysics.pointerId = null;
+      if (motifDrag.active) {
+        finishMotifDrag(null, true);
+      }
       shelfState.dragging = false;
       shelfState.pointerId = null;
       document.body.style.cursor = '';
@@ -8164,6 +10215,10 @@
       openHonourPreview,
       closeWorkPreview,
       getPreviewWorkId: () => (workPreviewState.targetOpen ? workPreviewState.activeWorkId : null),
+      hitTestPreviewSculpture,
+      beginPreviewSculptureDrag,
+      wasRecentMotifDrag: () => performance.now() < swipeState.suppressClickUntil,
+      isMotifDragging: () => Boolean(motifDrag.engaged),
       setEmailParts: (parts) => {
         if (!Array.isArray(parts) || parts.length !== 4) return;
         activeEmailParts = parts.slice();
@@ -8227,14 +10282,36 @@
               screenY: Number(sy.toFixed(1)),
               normY: Number((sy / Math.max(viewH, 1)).toFixed(3)),
               worldY: Number(cs.pos.y.toFixed(3)),
+              spinAngle: Number((cs.spinAngle || 0).toFixed(4)),
+              spinVelY: Number((cs.spinVelY || 0).toFixed(4)),
+              rotX: Number(cs.emblemGroup.rotation.x.toFixed(4)),
+              rotZ: Number(cs.emblemGroup.rotation.z.toFixed(4)),
             };
           })
+          : [];
+        const worksScreenPositions = (camera && workSlots.length > 0)
+          ? workSlots
+            .filter((s) => s.active && s.root.visible && s.depthFade > 0.15)
+            .map((s) => {
+              const proj = s.root.position.clone().project(camera);
+              return {
+                id: s.entry ? s.entry.work.id : '',
+                screenX: Number(((proj.x * 0.5 + 0.5) * viewW).toFixed(1)),
+                screenY: Number(((-proj.y * 0.5 + 0.5) * viewH).toFixed(1)),
+                spinAngle: Number((s.entry ? s.entry.spinAngle : 0).toFixed(4)),
+                spinVelY: Number((s.entry ? (s.entry.spinVelY || 0) : 0).toFixed(4)),
+                rotX: Number(s.motifGroup.rotation.x.toFixed(4)),
+                rotZ: Number(s.motifGroup.rotation.z.toFixed(4)),
+                tiltRotX: Number((s.tiltGroup ? s.tiltGroup.rotation.x : 0).toFixed(4)),
+                tiltRotZ: Number((s.tiltGroup ? s.tiltGroup.rotation.z : 0).toFixed(4)),
+              };
+            })
           : [];
         const honoursScreenPositions = (camera && honourSlots.length > 0)
           ? honourSlots
             .filter((s) => s.active && s.root.visible)
             .map((s) => {
-              const proj = s.pos.clone().project(camera);
+              const proj = s.root.position.clone().project(camera);
               const baseOffset = s.baseOffset || HONOUR_MOTIF_BASE_OFFSET[s.activeMotif] || 0.3606;
               const geomBottom = HONOUR_MOTIF_GEOM_BOTTOM[s.activeMotif] || baseOffset;
               const rootSc = s.root.scale.x || s.baseScale || 0.8;
@@ -8251,6 +10328,12 @@
                 scale: Number(rootSc.toFixed(3)),
                 magnifyEnergy: Number((s.magnifyEnergy || 0).toFixed(3)),
                 nudgeX: Number((s.nudgeX || 0).toFixed(3)),
+                spinAngle: Number((s.entry ? s.entry.spinAngle : 0).toFixed(4)),
+                spinVelY: Number((s.entry ? (s.entry.spinVelY || 0) : 0).toFixed(4)),
+                rotX: Number(s.motifGroup.rotation.x.toFixed(4)),
+                rotZ: Number(s.motifGroup.rotation.z.toFixed(4)),
+                tiltRotX: Number((s.tiltGroup ? s.tiltGroup.rotation.x : 0).toFixed(4)),
+                tiltRotZ: Number((s.tiltGroup ? s.tiltGroup.rotation.z : 0).toFixed(4)),
               };
             })
           : [];
@@ -8266,6 +10349,7 @@
           backdropLoaded,
           backdropShelfCleaned,
           backdropRightShelfCleaned,
+          summitLogoLoaded,
           floorCutoutVisible: Boolean(floorCutoutGroup && floorCutoutGroup.visible),
           floorCutoutWorldY: Number(floorWorldY.toFixed(3)),
           honoursSingleShelf: true,
@@ -8295,7 +10379,9 @@
           honoursHoveredId: activeHonourHoverId || null,
           honoursViewWeight: Number(honoursViewWeight.toFixed(3)),
           contactScreenPositions,
+          worksScreenPositions,
           honoursScreenPositions,
+          motifDragging: Boolean(motifDrag.engaged),
           featuredCount: workEntries.filter((e) => Boolean(e.work && e.work.featured)).length,
           pavilionContinuous: Boolean(bgMeshRef && bgMeshRef.visible && leftWingMeshRef && leftWingMeshRef.visible),
           hasRibbonArtifacts: false,

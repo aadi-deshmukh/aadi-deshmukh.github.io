@@ -1370,7 +1370,38 @@
 
   function setupKeyboardAndPreviewEvents() {
     if (els.previewCloseBtn) els.previewCloseBtn.addEventListener('click', () => requestStepBack());
-    if (els.previewBackdrop) els.previewBackdrop.addEventListener('click', () => requestStepBack());
+    if (els.previewBackdrop) {
+      els.previewBackdrop.addEventListener('pointerdown', (e) => {
+        if (
+          state.galleryController &&
+          typeof state.galleryController.beginPreviewSculptureDrag === 'function' &&
+          state.galleryController.beginPreviewSculptureDrag(e)
+        ) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+      els.previewBackdrop.addEventListener('pointermove', (e) => {
+        const gc = state.galleryController;
+        if (!gc) return;
+        if (typeof gc.isMotifDragging === 'function' && gc.isMotifDragging()) {
+          els.previewBackdrop.style.cursor = 'grabbing';
+        } else if (typeof gc.hitTestPreviewSculpture === 'function' && gc.hitTestPreviewSculpture(e.clientX, e.clientY)) {
+          els.previewBackdrop.style.cursor = 'grab';
+        } else {
+          els.previewBackdrop.style.cursor = '';
+        }
+      }, { passive: true });
+      els.previewBackdrop.addEventListener('click', () => {
+        if (
+          state.galleryController &&
+          typeof state.galleryController.wasRecentMotifDrag === 'function' &&
+          state.galleryController.wasRecentMotifDrag()
+        ) {
+          return;
+        }
+        requestStepBack();
+      });
+    }
     if (els.previewReadBtn) els.previewReadBtn.addEventListener('click', launchEditorialReader);
 
     document.addEventListener('keydown', (e) => {

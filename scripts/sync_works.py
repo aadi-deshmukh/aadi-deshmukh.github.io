@@ -4834,13 +4834,25 @@ def extract_chrono_score(work: dict[str, Any]) -> int:
     return 0
 
 
-HONOUR_MOTIFS = ("ukqhack26-trophy", "fives-u18-trophy", "chalice-prism", "laurel-gimbal", "keynote-spire", "shield-monolith")
+HONOUR_MOTIFS = (
+    "oxford-mphys-scroll",
+    "ukqhack26-trophy",
+    "osis-panel-crest",
+    "fives-efa-trophy",
+    "oxford-summit-emblem",
+    "oups-president-crest",
+    "fives-u18-trophy",
+    "chalice-prism",
+    "laurel-gimbal",
+    "keynote-spire",
+    "shield-monolith",
+)
 TROPHY_PHOTO_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".heic")
 
 
 def sync_all_honours(content_data: dict[str, Any]) -> int:
     """
-    Catalog honours/<slug>/meta.json entries (and optional *trophy_reference* photos locally
+    Catalog honours/<slug>/meta.json entries (and optional local reference images
     without exposing raw trophy images in content.json), normalize year-only dates, and
     sort newest-first into content_data['honours'].
     """
@@ -4857,21 +4869,20 @@ def sync_all_honours(content_data: dict[str, Any]) -> int:
             ref_photos = sorted(
                 p for p in sub.iterdir()
                 if p.is_file()
-                and "trophy_reference" in p.stem.lower()
                 and p.suffix.lower() in TROPHY_PHOTO_EXTS
             )
             if not meta_path.exists():
                 if ref_photos:
                     print(
-                        f"Cataloged local trophy reference in honours/{slug}/ "
-                        f"({', '.join(p.name for p in ref_photos)}); add meta.json to publish entry."
+                        f"Cataloged local design reference(s) in honours/{slug}/ "
+                        f"({', '.join(p.name for p in ref_photos)}); kept local and never exposed in content.json."
                     )
                 continue
 
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
             if ref_photos:
                 print(
-                    f"Syncing honours/{slug}/ (cataloged local trophy reference: "
+                    f"Syncing honours/{slug}/ (cataloged local design reference: "
                     f"{', '.join(p.name for p in ref_photos)}; rendering stylised 3D motif)."
                 )
             else:
