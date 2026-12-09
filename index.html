@@ -205,10 +205,39 @@
 
       <!-- Works Zoomed-In UI -->
       <div id="works-ui" class="pavilion-station-ui works-ui" hidden>
-        <header class="works-topbar">
+        <header class="works-topbar works-topbar--segmented">
           <div class="works-topbar-row">
-            <div class="works-topbar-title">
-              <h2 id="exhibition-heading" class="works-heading">Works</h2>
+            <h2 id="exhibition-heading" class="sr-only">Works</h2>
+            <div
+              id="works-mode-toggle"
+              class="works-mode-toggle"
+              role="tablist"
+              aria-label="Works collection"
+              data-active-mode="research"
+            >
+              <span class="works-mode-pill-indicator" aria-hidden="true"></span>
+              <button
+                type="button"
+                id="works-tab-research"
+                class="works-mode-tab is-active"
+                role="tab"
+                data-works-mode="research"
+                aria-selected="true"
+                aria-controls="works-placards"
+              >
+                Professional Research
+              </button>
+              <button
+                type="button"
+                id="works-tab-fun"
+                class="works-mode-tab"
+                role="tab"
+                data-works-mode="fun"
+                aria-selected="false"
+                aria-controls="works-placards"
+              >
+                Fun Projects
+              </button>
             </div>
           </div>
         </header>
@@ -291,6 +320,18 @@
           <button type="button" id="contact-close-email-btn" class="contact-action-pill contact-action-pill--subtle" aria-label="Close email envelope">Close</button>
         </div>
       </div>
+
+      <!-- Bounded Pan / Zoom Reset View Pill -->
+      <button
+        type="button"
+        id="pavilion-reset-view-btn"
+        class="pavilion-reset-view-btn"
+        aria-label="Reset camera view"
+        hidden
+      >
+        <span class="reset-view-icon" aria-hidden="true">&#8634;</span>
+        <span>Reset View</span>
+      </button>
 
       <!-- Confirmation Toast -->
       <div id="pavilion-toast" class="pavilion-toast" role="status" aria-live="polite" hidden></div>

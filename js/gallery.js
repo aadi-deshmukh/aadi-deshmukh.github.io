@@ -85,6 +85,7 @@
       depthFillEl,
       prevBtnEl,
       nextBtnEl,
+      resetViewBtnEl,
       prefersReducedMotion,
       onStationChange,
       onOpenWork,
@@ -93,6 +94,7 @@
       onContactAction,
       onEmailEnvelopeChange,
       onStarInteract,
+      onViewStateChange,
       onWebGLFallback,
     } = options || {};
 
@@ -138,10 +140,54 @@
     let currentStation = 'overview'; // 'overview' | 'works' | 'about' | 'honours' | 'contact'
     let previousStation = 'overview';
     let worksData = [];
+    let researchWorksData = [];
+    let funWorksData = [];
+    let currentWorksMode = 'research'; // 'research' | 'fun'
     let honoursData = [];
     let mobileWorkIndex = 0;
     let hoveredKey = null; // 'station:works' | 'work:<id>' | 'honour:<id>' | 'contact:<key>' | 'star' | null
     let focusedHonourId = null;
+
+    const worksModeTransition = {
+      active: false,
+      phase: 'idle', // 'idle' | 'out' | 'in'
+      targetMode: 'research',
+      direction: 1,
+      startMs: 0,
+      outDurationMs: 220,
+      inDurationMs: 320,
+      slideOffsetX: 0,
+      fadeAlpha: 1,
+      jewelMix: 0,
+    };
+
+    const VIEW_ZOOM_MIN = 1.0;
+    const VIEW_ZOOM_MAX = 2.15;
+    const viewInspect = {
+      zoom: 1.0,
+      targetZoom: 1.0,
+      panX: 0,
+      panY: 0,
+      targetPanX: 0,
+      targetPanY: 0,
+      isModified: false,
+    };
+
+    const touchInspect = {
+      mode: 'none', // 'none' | 'pinch' | 'pan-pending' | 'pan'
+      startDist: 0,
+      startZoom: 1.0,
+      lastMidX: 0,
+      lastMidY: 0,
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      lastY: 0,
+      moveDist: 0,
+      lastTapMs: 0,
+      lastTapX: 0,
+      lastTapY: 0,
+    };
 
     let renderer = null;
     let scene = null;
@@ -243,7 +289,18 @@
     const HONOURS_SHELF_DEPTH = 0.86;
     const SHELF_WALL_OFFSET = 0.62;
     const SCULPTURE_REST_Y = 0.44;
-    const MOTIF_KEYS = ['aero-pde', 'quantum-bifurcation', 'qec-lattice', 'trapped-ions', 'entangled-photons', 'dbr-cavity', 'spacetime-quanta'];
+    const MOTIF_KEYS = [
+      'aero-pde',
+      'quantum-bifurcation',
+      'qec-lattice',
+      'trapped-ions',
+      'entangled-photons',
+      'dbr-cavity',
+      'spacetime-quanta',
+      'command-directive-prism',
+      'wardrobe-lens-lattice',
+      'finance-ledger-vault',
+    ];
     const HONOUR_MOTIF_KEYS = [
       'oxford-mphys-scroll',
       'ukqhack26-trophy',
@@ -692,6 +749,7 @@
         uHover: { value: 0 },
         uPhase: { value: phaseOffset },
         uFade: { value: 1.0 },
+        uJewelMix: { value: 0.0 },
         uFloorY: { value: floorWorldY },
         uUpperY: { value: upperWorldY },
       };
@@ -716,6 +774,7 @@
           uniform float uHover;
           uniform float uPhase;
           uniform float uFade;
+          uniform float uJewelMix;
           uniform float uFloorY;
           uniform float uUpperY;
           varying vec2 vUv;
@@ -734,14 +793,19 @@
 
             vec3 warmChampagne = vec3(0.98, 0.85, 0.58);
             vec3 softSapphire = vec3(0.54, 0.76, 0.98);
+            vec3 jewelCyan = vec3(0.16, 0.92, 0.98);
+            vec3 jewelEmerald = vec3(0.14, 0.94, 0.64);
+            vec3 jewelMagenta = vec3(0.96, 0.28, 0.64);
             vec3 ivoryLight = vec3(1.0, 0.98, 0.93);
 
             float wave = sin(a * 2.0 - uTime * 0.5 + uPhase) * 0.5 + 0.5;
-            vec3 col = mix(softSapphire, warmChampagne, 0.54 + 0.32 * wave + uHover * 0.20);
+            vec3 researchCol = mix(softSapphire, warmChampagne, 0.54 + 0.32 * wave + uHover * 0.20);
+            vec3 jewelMixCol = mix(jewelCyan, mix(jewelEmerald, jewelMagenta, 0.5 + 0.5 * cos(a * 2.0 + uPhase)), wave);
+            vec3 col = mix(researchCol, mix(warmChampagne, jewelMixCol, 0.72), clamp(uJewelMix, 0.0, 1.0));
             col = mix(col, ivoryLight, core * 0.42);
 
-            float intensity = (arc1 * 0.34 + arc2 * 0.26 + core * 0.28) * edgeFade * (0.28 + uHover * 0.38) * uFade;
-            gl_FragColor = vec4(col, clamp(intensity, 0.0, 0.68));
+            float intensity = (arc1 * 0.34 + arc2 * 0.26 + core * 0.28) * edgeFade * (0.28 + uHover * 0.38 + uJewelMix * 0.08) * uFade;
+            gl_FragColor = vec4(col, clamp(intensity, 0.0, 0.72));
           }
         `,
       }));
@@ -895,6 +959,90 @@
           clearcoat: 0.35,
           clearcoatRoughness: 0.18,
           envMapIntensity: 2.15,
+          clippingPlanes: worksClipPlanes,
+        })),
+        jewelCyanGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0x16E0F5,
+          transmission: 0.78,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.72,
+          thickness: 1.15,
+          roughness: 0.04,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.85,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [220, 640],
+          attenuationColor: new THREE.Color(0x00A8CC),
+          attenuationDistance: 0.68,
+          emissive: new THREE.Color(0x0088AA),
+          emissiveIntensity: 0.22,
+          envMapIntensity: 2.95,
+          clippingPlanes: worksClipPlanes,
+        })),
+        jewelEmeraldGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0x1AE69B,
+          transmission: 0.76,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.74,
+          thickness: 1.15,
+          roughness: 0.04,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.82,
+          iridescenceIOR: 1.40,
+          iridescenceThicknessRange: [240, 620],
+          attenuationColor: new THREE.Color(0x048A5B),
+          attenuationDistance: 0.65,
+          emissive: new THREE.Color(0x067A52),
+          emissiveIntensity: 0.22,
+          envMapIntensity: 2.90,
+          clippingPlanes: worksClipPlanes,
+        })),
+        jewelMagentaGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF53B96,
+          transmission: 0.76,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.76,
+          thickness: 1.15,
+          roughness: 0.04,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.90,
+          iridescenceIOR: 1.44,
+          iridescenceThicknessRange: [260, 680],
+          attenuationColor: new THREE.Color(0xA60D56),
+          attenuationDistance: 0.62,
+          emissive: new THREE.Color(0x9E145A),
+          emissiveIntensity: 0.24,
+          envMapIntensity: 2.95,
+          clippingPlanes: worksClipPlanes,
+        })),
+        jewelCobaltGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0x3B7BFF,
+          transmission: 0.78,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.75,
+          thickness: 1.15,
+          roughness: 0.04,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.85,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [240, 640],
+          attenuationColor: new THREE.Color(0x1638C4),
+          attenuationDistance: 0.66,
+          emissive: new THREE.Color(0x1B46C8),
+          emissiveIntensity: 0.22,
+          envMapIntensity: 2.90,
           clippingPlanes: worksClipPlanes,
         })),
         alabasterShelfDeck: track(new THREE.MeshPhysicalMaterial({
@@ -2601,6 +2749,335 @@
       const stGeodesicBand = track(new THREE.TorusGeometry(0.285, 0.024, 16, 56));
       const stBase = track(new THREE.CylinderGeometry(0.14, 0.185, 0.052, 24));
 
+      const makeTrackedNonIndexedOcta = (radius, sx = 1, sy = 1, sz = 1) => {
+        const tmp = new THREE.OctahedronGeometry(radius, 0);
+        const geo = tmp.toNonIndexed();
+        tmp.dispose();
+        geo.scale(sx, sy, sz);
+        geo.computeVertexNormals();
+        return track(geo);
+      };
+
+      const makeCenteredExtrude = (shape, opts) => {
+        const geo = new THREE.ExtrudeGeometry(shape, opts);
+        geo.translate(0, 0, -opts.depth * 0.5);
+        geo.computeVertexNormals();
+        return track(geo);
+      };
+
+      // Fun Motif H: Command Directive Prism (My Command Centre) — Executive Planner / Agenda Folio
+      const cdpCoverBoard = makeCenteredExtrude(createRoundedRectShape(0.36, 0.50, 0.028), {
+        depth: 0.016,
+        bevelEnabled: true,
+        bevelThickness: 0.004,
+        bevelSize: 0.004,
+        bevelSegments: 2,
+        curveSegments: 12,
+      });
+      const cdpPageBlock = makeCenteredExtrude(createRoundedRectShape(0.336, 0.468, 0.018), {
+        depth: 0.068,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 1,
+        curveSegments: 10,
+      });
+      const cdpInnerCore = track(new THREE.BoxGeometry(0.285, 0.41, 0.012));
+      const cdpPageEdgeGroove = track(new THREE.BoxGeometry(0.008, 0.435, 0.006));
+      const cdpSpineCylinder = track(new THREE.CylinderGeometry(0.056, 0.056, 0.506, 20));
+      const cdpSpineChannel = track(new THREE.CylinderGeometry(0.016, 0.016, 0.476, 14));
+      const cdpBindingRing = track(new THREE.TorusGeometry(0.064, 0.0085, 10, 28));
+      cdpBindingRing.rotateX(Math.PI * 0.5);
+      const cdpHeaderBar = track(new THREE.BoxGeometry(0.22, 0.022, 0.010));
+      const cdpHeaderDot = track(new THREE.SphereGeometry(0.015, 14, 12));
+      const cdpScheduleLine = track(new THREE.BoxGeometry(0.185, 0.009, 0.008));
+      const cdpCheckPill = track(new THREE.BoxGeometry(0.032, 0.018, 0.011));
+      const cdpBackFrameBarV = track(new THREE.BoxGeometry(0.010, 0.39, 0.008));
+      const cdpBackFrameBarH = track(new THREE.BoxGeometry(0.25, 0.010, 0.008));
+      const cdpClaspStrap = makeCenteredExtrude(createRoundedRectShape(0.11, 0.062, 0.016), {
+        depth: 0.118,
+        bevelEnabled: true,
+        bevelThickness: 0.003,
+        bevelSize: 0.003,
+        bevelSegments: 2,
+        curveSegments: 8,
+      });
+      const cdpClaspJewel = makeTrackedNonIndexedOcta(0.024, 1.15, 0.72, 0.45);
+      const cdpIndexTab = track(new THREE.BoxGeometry(0.036, 0.056, 0.016));
+      const cdpBookmarkRibbon = track(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.035, -0.225, 0.010),
+          new THREE.Vector3(0.055, -0.268, 0.032),
+          new THREE.Vector3(0.032, -0.304, 0.022),
+        ]),
+        20,
+        0.010,
+        10,
+        false
+      ));
+      const cdpRibbonTip = makeTrackedNonIndexedOcta(0.018, 0.9, 1.3, 0.35);
+      const cdpCradleStem = track(new THREE.CylinderGeometry(0.052, 0.088, 0.130, 16));
+      const cdpBaseRing = track(new THREE.TorusGeometry(0.152, 0.013, 12, 36));
+      cdpBaseRing.rotateX(Math.PI * 0.5);
+      const cdpBase = track(new THREE.CylinderGeometry(0.162, 0.202, 0.052, 24));
+
+      // Fun Motif I: Wardrobe Lens Lattice (Wardrobe Scout) — Sculptural Couturier Hanger & Tailored Lapel Silhouette
+      const wllHangerHook = track(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.185, 0),
+          new THREE.Vector3(0, 0.238, 0),
+          new THREE.Vector3(-0.044, 0.285, 0),
+          new THREE.Vector3(-0.028, 0.342, 0),
+          new THREE.Vector3(0.032, 0.352, 0),
+          new THREE.Vector3(0.066, 0.312, 0),
+          new THREE.Vector3(0.052, 0.272, 0),
+        ]),
+        36,
+        0.0135,
+        12,
+        false
+      ));
+      const wllHookFinial = track(new THREE.SphereGeometry(0.017, 16, 12));
+      const wllCollarRing = track(new THREE.TorusGeometry(0.046, 0.012, 12, 28));
+      wllCollarRing.rotateX(Math.PI * 0.5);
+      const wllShoulderYokeGlass = track(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.275, 0.088, 0.018),
+          new THREE.Vector3(-0.175, 0.148, 0.008),
+          new THREE.Vector3(-0.068, 0.176, 0),
+          new THREE.Vector3(0, 0.184, 0),
+          new THREE.Vector3(0.068, 0.176, 0),
+          new THREE.Vector3(0.175, 0.148, 0.008),
+          new THREE.Vector3(0.275, 0.088, 0.018),
+        ]),
+        44,
+        0.031,
+        14,
+        false
+      ));
+      wllShoulderYokeGlass.scale(1.0, 0.88, 1.18);
+      const wllShoulderRidgeGold = track(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.268, 0.114, 0.018),
+          new THREE.Vector3(-0.172, 0.174, 0.008),
+          new THREE.Vector3(-0.066, 0.202, 0),
+          new THREE.Vector3(0, 0.209, 0),
+          new THREE.Vector3(0.066, 0.202, 0),
+          new THREE.Vector3(0.172, 0.174, 0.008),
+          new THREE.Vector3(0.268, 0.114, 0.018),
+        ]),
+        40,
+        0.0085,
+        10,
+        false
+      ));
+      const wllShoulderEndCap = makeTrackedNonIndexedOcta(0.028, 0.85, 0.95, 0.95);
+
+      const coatShapeR = new THREE.Shape();
+      coatShapeR.moveTo(0.018, -0.205);
+      coatShapeR.lineTo(0.195, -0.205);
+      coatShapeR.lineTo(0.165, -0.065);
+      coatShapeR.lineTo(0.245, 0.095);
+      coatShapeR.lineTo(0.082, 0.155);
+      coatShapeR.lineTo(0.014, -0.045);
+      coatShapeR.closePath();
+      const wllCoatPanelR = makeCenteredExtrude(coatShapeR, {
+        depth: 0.038,
+        bevelEnabled: true,
+        bevelThickness: 0.006,
+        bevelSize: 0.005,
+        bevelSegments: 2,
+      });
+
+      const coatShapeL = new THREE.Shape();
+      coatShapeL.moveTo(-0.195, -0.205);
+      coatShapeL.lineTo(-0.018, -0.205);
+      coatShapeL.lineTo(-0.014, -0.045);
+      coatShapeL.lineTo(-0.082, 0.155);
+      coatShapeL.lineTo(-0.245, 0.095);
+      coatShapeL.lineTo(-0.165, -0.065);
+      coatShapeL.closePath();
+      const wllCoatPanelL = makeCenteredExtrude(coatShapeL, {
+        depth: 0.038,
+        bevelEnabled: true,
+        bevelThickness: 0.006,
+        bevelSize: 0.005,
+        bevelSegments: 2,
+      });
+
+      const lapelShapeR = new THREE.Shape();
+      lapelShapeR.moveTo(0.010, -0.048);
+      lapelShapeR.lineTo(0.088, 0.040);
+      lapelShapeR.lineTo(0.132, 0.072);
+      lapelShapeR.lineTo(0.072, 0.160);
+      lapelShapeR.lineTo(0.056, 0.148);
+      lapelShapeR.closePath();
+      const wllLapelBladeR = makeCenteredExtrude(lapelShapeR, {
+        depth: 0.016,
+        bevelEnabled: true,
+        bevelThickness: 0.003,
+        bevelSize: 0.003,
+        bevelSegments: 2,
+      });
+
+      const lapelShapeL = new THREE.Shape();
+      lapelShapeL.moveTo(-0.088, 0.040);
+      lapelShapeL.lineTo(-0.010, -0.048);
+      lapelShapeL.lineTo(-0.056, 0.148);
+      lapelShapeL.lineTo(-0.072, 0.160);
+      lapelShapeL.lineTo(-0.132, 0.072);
+      lapelShapeL.closePath();
+      const wllLapelBladeL = makeCenteredExtrude(lapelShapeL, {
+        depth: 0.016,
+        bevelEnabled: true,
+        bevelThickness: 0.003,
+        bevelSize: 0.003,
+        bevelSegments: 2,
+      });
+
+      const wllLapelPipeR = track(new THREE.TubeGeometry(
+        new THREE.LineCurve3(
+          new THREE.Vector3(0.066, 0.156, 0.044),
+          new THREE.Vector3(0.006, -0.048, 0.044)
+        ),
+        8,
+        0.0055,
+        8,
+        false
+      ));
+      const wllLapelPipeL = track(new THREE.TubeGeometry(
+        new THREE.LineCurve3(
+          new THREE.Vector3(-0.066, 0.156, 0.044),
+          new THREE.Vector3(-0.006, -0.048, 0.044)
+        ),
+        8,
+        0.0055,
+        8,
+        false
+      ));
+      const wllLapelPipeBackR = track(new THREE.TubeGeometry(
+        new THREE.LineCurve3(
+          new THREE.Vector3(0.072, 0.154, -0.028),
+          new THREE.Vector3(0.012, -0.038, -0.028)
+        ),
+        8,
+        0.005,
+        8,
+        false
+      ));
+      const wllLapelPipeBackL = track(new THREE.TubeGeometry(
+        new THREE.LineCurve3(
+          new THREE.Vector3(-0.072, 0.154, -0.028),
+          new THREE.Vector3(-0.012, -0.038, -0.028)
+        ),
+        8,
+        0.005,
+        8,
+        false
+      ));
+
+      const plastronShape = new THREE.Shape();
+      plastronShape.moveTo(-0.064, 0.155);
+      plastronShape.lineTo(0, -0.035);
+      plastronShape.lineTo(0.064, 0.155);
+      plastronShape.closePath();
+      const wllShirtPlastron = makeCenteredExtrude(plastronShape, {
+        depth: 0.026,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 1,
+      });
+
+      const wllBackCollar = makeCenteredExtrude(createRoundedRectShape(0.155, 0.030, 0.008), {
+        depth: 0.016,
+        bevelEnabled: true,
+        bevelThickness: 0.003,
+        bevelSize: 0.003,
+        bevelSegments: 2,
+      });
+      const wllPocketWelt = track(new THREE.BoxGeometry(0.060, 0.010, 0.010));
+      const pocketSqShape = new THREE.Shape();
+      pocketSqShape.moveTo(0, 0);
+      pocketSqShape.lineTo(0.048, 0);
+      pocketSqShape.lineTo(0.024, 0.038);
+      pocketSqShape.closePath();
+      const wllPocketSquare = makeCenteredExtrude(pocketSqShape, {
+        depth: 0.010,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 1,
+      });
+      const wllButtonPearl = track(new THREE.SphereGeometry(0.017, 14, 12));
+      const wllButtonBezel = track(new THREE.TorusGeometry(0.019, 0.0045, 10, 20));
+      const wllBackVentSeam = track(new THREE.BoxGeometry(0.009, 0.28, 0.008));
+      const wllCrossbarGold = track(new THREE.CylinderGeometry(0.011, 0.011, 0.41, 14));
+      wllCrossbarGold.rotateZ(Math.PI * 0.5);
+      const wllCrossbarSapphire = track(new THREE.CylinderGeometry(0.007, 0.007, 0.34, 12));
+      wllCrossbarSapphire.rotateZ(Math.PI * 0.5);
+      const wllFitHalo = track(new THREE.TorusGeometry(0.228, 0.0068, 12, 48));
+      const wllValetStem = track(new THREE.CylinderGeometry(0.016, 0.028, 0.125, 14));
+      const wllBaseRing = track(new THREE.TorusGeometry(0.148, 0.012, 12, 36));
+      wllBaseRing.rotateX(Math.PI * 0.5);
+      const wllBase = track(new THREE.CylinderGeometry(0.155, 0.195, 0.052, 24));
+
+      // Fun Motif J: Finance Ledger Vault (Finance Hub) — Circular Reserve Ring, Capital Bars & Double-Entry Ledger Beam
+      const flvReserveOuterRing = track(new THREE.TorusGeometry(0.268, 0.022, 16, 56));
+      const flvReserveGlassRing = track(new THREE.TorusGeometry(0.232, 0.017, 16, 52));
+      const flvMintTick = track(new THREE.BoxGeometry(0.010, 0.026, 0.028));
+      const flvBarHeights = [0.125, 0.195, 0.268, 0.340];
+      const flvBarGeos = flvBarHeights.map((h) => {
+        const g = makeCenteredExtrude(createRoundedRectShape(0.056, h, 0.008), {
+          depth: 0.056,
+          bevelEnabled: true,
+          bevelThickness: 0.004,
+          bevelSize: 0.004,
+          bevelSegments: 2,
+          curveSegments: 6,
+        });
+        g.translate(0, h * 0.5, 0);
+        return g;
+      });
+      const flvBarCoreGeos = flvBarHeights.map((h) => {
+        const ch = Math.max(0.06, h - 0.026);
+        const g = track(new THREE.BoxGeometry(0.028, ch, 0.028));
+        g.translate(0, ch * 0.5 + 0.010, 0);
+        return g;
+      });
+      const flvBarCap = track(new THREE.BoxGeometry(0.064, 0.014, 0.064));
+      const flvBarCrownBead = track(new THREE.SphereGeometry(0.016, 14, 12));
+      const flvTrendCurveFront = track(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.145, -0.015, 0.044),
+          new THREE.Vector3(-0.050, 0.055, 0.050),
+          new THREE.Vector3(0.045, 0.132, 0.048),
+          new THREE.Vector3(0.142, 0.215, 0.040),
+        ]),
+        32,
+        0.0085,
+        10,
+        false
+      ));
+      const flvBackVaultRing = track(new THREE.TorusGeometry(0.115, 0.007, 10, 32));
+      const flvTrendNode = makeTrackedNonIndexedOcta(0.024, 1, 1, 1);
+      const flvLedgerBeam = makeCenteredExtrude(createRoundedRectShape(0.385, 0.026, 0.006), {
+        depth: 0.088,
+        bevelEnabled: true,
+        bevelThickness: 0.003,
+        bevelSize: 0.003,
+        bevelSegments: 2,
+      });
+      const flvLedgerInlay = track(new THREE.BoxGeometry(0.32, 0.010, 0.098));
+      const flvEquilibNode = makeTrackedNonIndexedOcta(0.034, 0.88, 1.25, 0.88);
+      const flvCrownClasp = track(new THREE.CylinderGeometry(0.028, 0.040, 0.026, 12));
+      const flvCrownPearl = track(new THREE.SphereGeometry(0.020, 16, 14));
+      const flvFulcrumStem = track(new THREE.CylinderGeometry(0.036, 0.062, 0.115, 16));
+      const flvBaseReserveDisc = track(new THREE.CylinderGeometry(0.148, 0.162, 0.026, 28));
+      const flvBaseRing = track(new THREE.TorusGeometry(0.158, 0.013, 12, 36));
+      flvBaseRing.rotateX(Math.PI * 0.5);
+      const flvBase = track(new THREE.CylinderGeometry(0.165, 0.205, 0.052, 24));
+
       motifGeoCache = {
         prismOuter,
         prismInner,
@@ -2646,6 +3123,74 @@
         stRimCollar,
         stGeodesicBand,
         stBase,
+        cdpCoverBoard,
+        cdpPageBlock,
+        cdpInnerCore,
+        cdpPageEdgeGroove,
+        cdpSpineCylinder,
+        cdpSpineChannel,
+        cdpBindingRing,
+        cdpHeaderBar,
+        cdpHeaderDot,
+        cdpScheduleLine,
+        cdpCheckPill,
+        cdpBackFrameBarV,
+        cdpBackFrameBarH,
+        cdpClaspStrap,
+        cdpClaspJewel,
+        cdpIndexTab,
+        cdpBookmarkRibbon,
+        cdpRibbonTip,
+        cdpCradleStem,
+        cdpBaseRing,
+        cdpBase,
+        wllHangerHook,
+        wllHookFinial,
+        wllCollarRing,
+        wllShoulderYokeGlass,
+        wllShoulderRidgeGold,
+        wllShoulderEndCap,
+        wllCoatPanelR,
+        wllCoatPanelL,
+        wllLapelBladeR,
+        wllLapelBladeL,
+        wllLapelPipeR,
+        wllLapelPipeL,
+        wllLapelPipeBackR,
+        wllLapelPipeBackL,
+        wllShirtPlastron,
+        wllBackCollar,
+        wllPocketWelt,
+        wllPocketSquare,
+        wllButtonPearl,
+        wllButtonBezel,
+        wllBackVentSeam,
+        wllCrossbarGold,
+        wllCrossbarSapphire,
+        wllFitHalo,
+        wllValetStem,
+        wllBaseRing,
+        wllBase,
+        flvReserveOuterRing,
+        flvReserveGlassRing,
+        flvMintTick,
+        flvBarHeights,
+        flvBarGeos,
+        flvBarCoreGeos,
+        flvBarCap,
+        flvBarCrownBead,
+        flvTrendCurveFront,
+        flvBackVaultRing,
+        flvTrendNode,
+        flvLedgerBeam,
+        flvLedgerInlay,
+        flvEquilibNode,
+        flvCrownClasp,
+        flvCrownPearl,
+        flvFulcrumStem,
+        flvBaseReserveDisc,
+        flvBaseRing,
+        flvBase,
       };
       return motifGeoCache;
     }
@@ -2826,6 +3371,346 @@
 
         const base = new THREE.Mesh(cache.stBase, mats.brushedChampagneGold);
         base.position.y = -0.355;
+        root.add(base);
+      } else if (motif === 'command-directive-prism') {
+        // Fun Motif H: Command Directive Prism (My Command Centre) — Executive Planner / Agenda Folio
+        const folio = new THREE.Group();
+        folio.position.y = 0.045;
+        folio.rotation.set(-0.045, 0.26, 0);
+
+        // Bound frosted page stack + crystal front/back covers + recessed pearl inner plate
+        folio.add(new THREE.Mesh(cache.cdpPageBlock, mats.opticalFrostedSatin));
+
+        [-0.044, 0.044].forEach((zCov) => {
+          const cover = new THREE.Mesh(cache.cdpCoverBoard, mats.opticalClearCrystal);
+          cover.position.z = zCov;
+          folio.add(cover);
+        });
+
+        const innerPlate = new THREE.Mesh(cache.cdpInnerCore, mats.iridescentPearlCore);
+        innerPlate.position.z = 0.036;
+        folio.add(innerPlate);
+
+        // Sculpted champagne-gold spine, cyan inlay channel & 5 binding rings
+        const spine = new THREE.Mesh(cache.cdpSpineCylinder, mats.brushedChampagneGold);
+        spine.position.x = -0.182;
+        folio.add(spine);
+
+        const spineChannel = new THREE.Mesh(cache.cdpSpineChannel, mats.jewelCyanGlass);
+        spineChannel.position.x = -0.228;
+        folio.add(spineChannel);
+
+        [-0.17, -0.085, 0, 0.085, 0.17].forEach((ry) => {
+          const ring = new THREE.Mesh(cache.cdpBindingRing, mats.brushedChampagneGold);
+          ring.position.set(-0.182, ry, 0);
+          folio.add(ring);
+        });
+
+        // 3 gilt champagne-gold page-edge leaf dividers along the right fore-edge (+X)
+        [-0.020, 0, 0.020].forEach((gz) => {
+          const groove = new THREE.Mesh(cache.cdpPageEdgeGroove, mats.brushedChampagneGold);
+          groove.position.set(0.171, 0, gz);
+          folio.add(groove);
+        });
+
+        // Front agenda header bar, pearl focus dot & 4 structured schedule rows
+        const headerBar = new THREE.Mesh(cache.cdpHeaderBar, mats.jewelCyanGlass);
+        headerBar.position.set(0.020, 0.155, 0.056);
+        folio.add(headerBar);
+
+        const headerDot = new THREE.Mesh(cache.cdpHeaderDot, mats.iridescentPearlCore);
+        headerDot.position.set(-0.115, 0.155, 0.057);
+        folio.add(headerDot);
+
+        [
+          { y: 0.075, lineScale: 1.00, checkMat: mats.jewelCyanGlass },
+          { y: 0.005, lineScale: 0.86, checkMat: mats.jewelCobaltGlass },
+          { y: -0.065, lineScale: 0.94, checkMat: mats.jewelCyanGlass },
+          { y: -0.135, lineScale: 0.72, checkMat: mats.jewelCobaltGlass },
+        ].forEach((row) => {
+          const check = new THREE.Mesh(cache.cdpCheckPill, row.checkMat);
+          check.position.set(-0.105, row.y, 0.056);
+          folio.add(check);
+
+          const line = new THREE.Mesh(cache.cdpScheduleLine, mats.brushedChampagneGold);
+          line.scale.x = row.lineScale;
+          line.position.set(0.028 - (1 - row.lineScale) * 0.092, row.y, 0.056);
+          folio.add(line);
+        });
+
+        // Clean minimalist rear-cover framing & vertical cyan accent rule (-Z)
+        [-0.125, 0.125].forEach((bx) => {
+          const barV = new THREE.Mesh(cache.cdpBackFrameBarV, mats.brushedChampagneGold);
+          barV.position.set(bx, 0, -0.056);
+          folio.add(barV);
+        });
+        [-0.195, 0.195].forEach((by) => {
+          const barH = new THREE.Mesh(cache.cdpBackFrameBarH, mats.brushedChampagneGold);
+          barH.position.set(0, by, -0.056);
+          folio.add(barH);
+        });
+        const backSpineRule = new THREE.Mesh(cache.cdpBackFrameBarV, mats.jewelCyanGlass);
+        backSpineRule.scale.set(1.25, 0.82, 1.15);
+        backSpineRule.position.set(-0.088, 0, -0.056);
+        folio.add(backSpineRule);
+
+        // Fore-edge magnetic clasp strap & dual-sided cyan clasp jewels
+        const clasp = new THREE.Mesh(cache.cdpClaspStrap, mats.brushedChampagneGold);
+        clasp.position.set(0.155, 0, 0);
+        folio.add(clasp);
+
+        [-0.063, 0.063].forEach((jz) => {
+          const jewel = new THREE.Mesh(cache.cdpClaspJewel, mats.jewelCyanGlass);
+          jewel.position.set(0.165, 0, jz);
+          folio.add(jewel);
+        });
+
+        // 3 stepped section divider tabs along the fore-edge
+        [
+          { y: 0.155, mat: mats.jewelCyanGlass },
+          { y: 0.088, mat: mats.jewelCobaltGlass },
+          { y: -0.118, mat: mats.brushedChampagneGold },
+        ].forEach((tab) => {
+          const t = new THREE.Mesh(cache.cdpIndexTab, tab.mat);
+          t.position.set(0.182, tab.y, 0);
+          folio.add(t);
+        });
+
+        // Flowing bookmark ribbon & brushed-gold swallowtail ferrule
+        folio.add(new THREE.Mesh(cache.cdpBookmarkRibbon, mats.jewelCyanGlass));
+        const ribbonTip = new THREE.Mesh(cache.cdpRibbonTip, mats.brushedChampagneGold);
+        ribbonTip.position.set(0.032, -0.308, 0.022);
+        ribbonTip.rotation.z = 0.18;
+        folio.add(ribbonTip);
+
+        root.add(folio);
+
+        const cradleStem = new THREE.Mesh(cache.cdpCradleStem, mats.brushedChampagneGold);
+        cradleStem.position.y = -0.270;
+        root.add(cradleStem);
+
+        const baseRing = new THREE.Mesh(cache.cdpBaseRing, mats.jewelCyanGlass);
+        baseRing.position.y = -0.328;
+        root.add(baseRing);
+
+        const base = new THREE.Mesh(cache.cdpBase, mats.brushedChampagneGold);
+        base.position.y = -0.36;
+        root.add(base);
+      } else if (motif === 'wardrobe-lens-lattice') {
+        // Fun Motif I: Wardrobe Lens Lattice (Wardrobe Scout) — Sculptural Couturier Hanger & Tailored Lapel Silhouette
+        const tailorGroup = new THREE.Group();
+        tailorGroup.position.y = 0.0;
+        tailorGroup.rotation.y = 0.18;
+
+        // Designer hanger C-hook, pearl finial & emerald neck collar
+        tailorGroup.add(new THREE.Mesh(cache.wllHangerHook, mats.brushedChampagneGold));
+
+        const hookFinial = new THREE.Mesh(cache.wllHookFinial, mats.iridescentPearlCore);
+        hookFinial.position.set(0.052, 0.272, 0);
+        tailorGroup.add(hookFinial);
+
+        const collarRing = new THREE.Mesh(cache.wllCollarRing, mats.jewelEmeraldGlass);
+        collarRing.position.y = 0.192;
+        tailorGroup.add(collarRing);
+
+        // Contoured crystal shoulder yoke, gold tailoring ridge & emerald shoulder studs
+        tailorGroup.add(new THREE.Mesh(cache.wllShoulderYokeGlass, mats.opticalClearCrystal));
+        tailorGroup.add(new THREE.Mesh(cache.wllShoulderRidgeGold, mats.brushedChampagneGold));
+
+        [-0.282, 0.282].forEach((sx) => {
+          const cap = new THREE.Mesh(cache.wllShoulderEndCap, mats.jewelEmeraldGlass);
+          cap.position.set(sx, 0.084, 0.018);
+          tailorGroup.add(cap);
+        });
+
+        // Contoured tailored jacket panels (explicit positive-winding left/right crystal panels) & luminous pearl plastron
+        tailorGroup.add(new THREE.Mesh(cache.wllCoatPanelR, mats.opticalClearCrystal));
+        tailorGroup.add(new THREE.Mesh(cache.wllCoatPanelL, mats.opticalClearCrystal));
+        tailorGroup.add(new THREE.Mesh(cache.wllShirtPlastron, mats.iridescentPearlCore));
+
+        // Crisp emerald peak lapels clear in front of crystal (+Z), emerald rear collar stand (-Z) & brushed-gold piping
+        const lapelR = new THREE.Mesh(cache.wllLapelBladeR, mats.jewelEmeraldGlass);
+        lapelR.position.z = 0.036;
+        tailorGroup.add(lapelR);
+
+        const lapelL = new THREE.Mesh(cache.wllLapelBladeL, mats.jewelEmeraldGlass);
+        lapelL.position.z = 0.036;
+        tailorGroup.add(lapelL);
+
+        const backCollar = new THREE.Mesh(cache.wllBackCollar, mats.jewelEmeraldGlass);
+        backCollar.position.set(0, 0.156, -0.028);
+        tailorGroup.add(backCollar);
+
+        tailorGroup.add(new THREE.Mesh(cache.wllLapelPipeR, mats.brushedChampagneGold));
+        tailorGroup.add(new THREE.Mesh(cache.wllLapelPipeL, mats.brushedChampagneGold));
+        tailorGroup.add(new THREE.Mesh(cache.wllLapelPipeBackR, mats.brushedChampagneGold));
+        tailorGroup.add(new THREE.Mesh(cache.wllLapelPipeBackL, mats.brushedChampagneGold));
+
+        // Tailored chest pocket welt + emerald pocket square, twin pearl buttons & rear vent seam
+        const pocketWelt = new THREE.Mesh(cache.wllPocketWelt, mats.brushedChampagneGold);
+        pocketWelt.position.set(0.105, 0.016, 0.033);
+        pocketWelt.rotation.z = -0.10;
+        tailorGroup.add(pocketWelt);
+
+        const pocketSquare = new THREE.Mesh(cache.wllPocketSquare, mats.jewelEmeraldGlass);
+        pocketSquare.position.set(0.084, 0.020, 0.034);
+        pocketSquare.rotation.z = -0.10;
+        tailorGroup.add(pocketSquare);
+
+        [-0.062, -0.128].forEach((by) => {
+          const pearl = new THREE.Mesh(cache.wllButtonPearl, mats.iridescentPearlCore);
+          pearl.position.set(0, by, 0.032);
+          tailorGroup.add(pearl);
+
+          const bezel = new THREE.Mesh(cache.wllButtonBezel, mats.brushedChampagneGold);
+          bezel.position.set(0, by, 0.032);
+          tailorGroup.add(bezel);
+        });
+
+        const backVent = new THREE.Mesh(cache.wllBackVentSeam, mats.brushedChampagneGold);
+        backVent.position.set(0, -0.04, -0.026);
+        tailorGroup.add(backVent);
+
+        // Valet trouser crossbar, sapphire inset & refined cobalt fit-measurement orbit
+        const crossbarGold = new THREE.Mesh(cache.wllCrossbarGold, mats.brushedChampagneGold);
+        crossbarGold.position.y = -0.212;
+        tailorGroup.add(crossbarGold);
+
+        const crossbarSapphire = new THREE.Mesh(cache.wllCrossbarSapphire, mats.jewelCobaltGlass);
+        crossbarSapphire.position.y = -0.228;
+        tailorGroup.add(crossbarSapphire);
+
+        const fitHalo = new THREE.Mesh(cache.wllFitHalo, mats.jewelCobaltGlass);
+        fitHalo.position.y = -0.12;
+        fitHalo.rotation.set(Math.PI * 0.5 - 0.22, 0.14, -0.10);
+        tailorGroup.add(fitHalo);
+
+        root.add(tailorGroup);
+
+        const stem = new THREE.Mesh(cache.wllValetStem, mats.brushedChampagneGold);
+        stem.position.y = -0.280;
+        root.add(stem);
+
+        const baseRing = new THREE.Mesh(cache.wllBaseRing, mats.jewelEmeraldGlass);
+        baseRing.position.y = -0.328;
+        root.add(baseRing);
+
+        const base = new THREE.Mesh(cache.wllBase, mats.brushedChampagneGold);
+        base.position.y = -0.36;
+        root.add(base);
+      } else if (motif === 'finance-ledger-vault') {
+        // Fun Motif J: Finance Ledger Vault (Finance Hub) — Circular Reserve Ring, Capital Bars & Double-Entry Ledger Beam
+        const ledgerGroup = new THREE.Group();
+        ledgerGroup.position.y = 0.0;
+        ledgerGroup.rotation.y = 0.20;
+
+        // Concentric gold & optical-crystal circular reserve ring with radial mint ticks
+        const reserveRingCenterY = 0.035;
+        const outerReserve = new THREE.Mesh(cache.flvReserveOuterRing, mats.brushedChampagneGold);
+        outerReserve.position.y = reserveRingCenterY;
+        ledgerGroup.add(outerReserve);
+
+        const innerReserve = new THREE.Mesh(cache.flvReserveGlassRing, mats.opticalClearCrystal);
+        innerReserve.position.y = reserveRingCenterY;
+        ledgerGroup.add(innerReserve);
+
+        for (let k = 0; k < 12; k += 1) {
+          if (k % 3 === 0) continue; // Keep cardinal joints clean for clasps, crown & fulcrum stem
+          const angle = (k * Math.PI) / 6;
+          const tick = new THREE.Mesh(cache.flvMintTick, mats.brushedChampagneGold);
+          tick.position.set(
+            Math.cos(angle) * 0.284,
+            reserveRingCenterY + Math.sin(angle) * 0.284,
+            0
+          );
+          tick.rotation.z = angle - Math.PI * 0.5;
+          ledgerGroup.add(tick);
+        }
+
+        // Left cobalt & right magenta equilibrium clasps + top crown clasp & pearl
+        const eqLeft = new THREE.Mesh(cache.flvEquilibNode, mats.jewelCobaltGlass);
+        eqLeft.position.set(-0.268, reserveRingCenterY, 0);
+        ledgerGroup.add(eqLeft);
+
+        const eqRight = new THREE.Mesh(cache.flvEquilibNode, mats.jewelMagentaGlass);
+        eqRight.position.set(0.268, reserveRingCenterY, 0);
+        ledgerGroup.add(eqRight);
+
+        const crownClasp = new THREE.Mesh(cache.flvCrownClasp, mats.brushedChampagneGold);
+        crownClasp.position.set(0, 0.305, 0);
+        ledgerGroup.add(crownClasp);
+
+        const crownPearl = new THREE.Mesh(cache.flvCrownPearl, mats.iridescentPearlCore);
+        crownPearl.position.set(0, 0.328, 0);
+        ledgerGroup.add(crownPearl);
+
+        // Precision double-entry ledger baseline
+        const ledgerBeam = new THREE.Mesh(cache.flvLedgerBeam, mats.brushedChampagneGold);
+        ledgerBeam.position.y = -0.148;
+        ledgerGroup.add(ledgerBeam);
+
+        const ledgerInlay = new THREE.Mesh(cache.flvLedgerInlay, mats.opticalClearCrystal);
+        ledgerInlay.position.y = -0.148;
+        ledgerGroup.add(ledgerInlay);
+
+        // 4 rising stepped jewel-glass & crystal/pearl capital bars seated flush on the ledger beam
+        const barXs = [-0.114, -0.038, 0.038, 0.114];
+        const barSpecs = [
+          { shellMat: mats.jewelCobaltGlass, coreMat: mats.iridescentPearlCore },
+          { shellMat: mats.opticalClearCrystal, coreMat: mats.iridescentPearlCore },
+          { shellMat: mats.jewelMagentaGlass, coreMat: mats.iridescentPearlCore },
+          { shellMat: mats.jewelCobaltGlass, coreMat: mats.iridescentPearlCore },
+        ];
+        barSpecs.forEach((spec, idx) => {
+          const bx = barXs[idx];
+          const h = cache.flvBarHeights[idx];
+          const sleeve = new THREE.Mesh(cache.flvBarGeos[idx], spec.shellMat);
+          sleeve.position.set(bx, -0.135, 0);
+          ledgerGroup.add(sleeve);
+
+          const core = new THREE.Mesh(cache.flvBarCoreGeos[idx], spec.coreMat);
+          core.position.set(bx, -0.135, 0);
+          ledgerGroup.add(core);
+
+          const cap = new THREE.Mesh(cache.flvBarCap, mats.brushedChampagneGold);
+          cap.position.set(bx, -0.135 + h + 0.007, 0);
+          ledgerGroup.add(cap);
+
+          if (idx === barSpecs.length - 1) {
+            const crownBead = new THREE.Mesh(cache.flvBarCrownBead, mats.iridescentPearlCore);
+            crownBead.scale.setScalar(0.65);
+            crownBead.position.set(bx, -0.135 + h + 0.022, 0);
+            ledgerGroup.add(crownBead);
+          }
+        });
+
+        // Sweeping front (+Z) growth trendline tipped with magenta diamond + clean rear (-Z) reserve seal ring
+        ledgerGroup.add(new THREE.Mesh(cache.flvTrendCurveFront, mats.brushedChampagneGold));
+
+        const tipNode = new THREE.Mesh(cache.flvTrendNode, mats.jewelMagentaGlass);
+        tipNode.position.set(0.142, 0.215, 0.040);
+        ledgerGroup.add(tipNode);
+
+        const backVaultRing = new THREE.Mesh(cache.flvBackVaultRing, mats.brushedChampagneGold);
+        backVaultRing.position.set(0, 0.035, -0.042);
+        ledgerGroup.add(backVaultRing);
+
+        root.add(ledgerGroup);
+
+        const fulcrumStem = new THREE.Mesh(cache.flvFulcrumStem, mats.brushedChampagneGold);
+        fulcrumStem.position.y = -0.278;
+        root.add(fulcrumStem);
+
+        const baseReserveDisc = new THREE.Mesh(cache.flvBaseReserveDisc, mats.opticalClearCrystal);
+        baseReserveDisc.position.y = -0.320;
+        root.add(baseReserveDisc);
+
+        const baseRing = new THREE.Mesh(cache.flvBaseRing, mats.jewelMagentaGlass);
+        baseRing.position.y = -0.332;
+        root.add(baseRing);
+
+        const base = new THREE.Mesh(cache.flvBase, mats.brushedChampagneGold);
+        base.position.y = -0.36;
         root.add(base);
       } else {
         // Motif D: Optical Crystal Torus / Lens Assembly & Brushed-Gold Ribs
@@ -3504,11 +4389,34 @@
       return btn;
     }
 
+    const FUN_WORK_SLUG_MOTIFS = {
+      'my-command-centre': 'command-directive-prism',
+      'my_command_centre': 'command-directive-prism',
+      'wardrobe-scout': 'wardrobe-lens-lattice',
+      'wardrobe_scout': 'wardrobe-lens-lattice',
+      'shopping_scout': 'wardrobe-lens-lattice',
+      'finance-hub': 'finance-ledger-vault',
+      'finance_hub': 'finance-ledger-vault',
+    };
+
+    function resolveWorkMotif(work, fallbackIndex) {
+      if (work && MOTIF_KEYS.includes(work.motif)) {
+        return work.motif;
+      }
+      if (work) {
+        const key = String(work.slug || work.id || '').trim().toLowerCase();
+        if (FUN_WORK_SLUG_MOTIFS[key]) {
+          return FUN_WORK_SLUG_MOTIFS[key];
+        }
+      }
+      return MOTIF_KEYS[fallbackIndex % MOTIF_KEYS.length];
+    }
+
     function bindSlotToEntry(slot, entry) {
       slot.active = true;
       slot.entry = entry;
       const w = entry.work;
-      const motif = MOTIF_KEYS.includes(w.motif) ? w.motif : MOTIF_KEYS[entry.index % MOTIF_KEYS.length];
+      const motif = resolveWorkMotif(w, entry.index);
       if (slot.activeMotif !== motif || !slot.motifNodes[motif].visible) {
         MOTIF_KEYS.forEach((k) => {
           if (slot.motifNodes[k]) slot.motifNodes[k].visible = k === motif;
@@ -3528,7 +4436,7 @@
         el.setAttribute('aria-label', `Open preview for ${w.title}`);
         const titleEl = el.querySelector('.terrace-label-title');
         const yrEl = el.querySelector('.terrace-label-year');
-        if (titleEl) titleEl.textContent = w.title || '';
+        if (titleEl) titleEl.textContent = w.shortTitle || w.title || '';
         if (yrEl) yrEl.textContent = formatYearOnly(w.year, w.date);
       }
     }
@@ -7173,6 +8081,153 @@
       target.y += shiftY;
     }
 
+    function clampCameraToLeftWing(pos, target, fovDeg, aspect, margin = 0.96) {
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
+      const maxHalfH = WING_H * 0.5 * margin;
+      const sMinBound = 0.14;
+      const sMaxBound = WING_W - 0.18;
+      const allowedSpanS = Math.max(0.5, sMaxBound - sMinBound);
+
+      const worldUp = new THREE.Vector3(0, 1, 0);
+      const fwd = new THREE.Vector3();
+      const right = new THREE.Vector3();
+      const trueUp = new THREE.Vector3();
+      const ray = new THREE.Vector3();
+
+      function getFrustumWingBounds(p, t) {
+        fwd.subVectors(t, p);
+        if (fwd.lengthSq() < 1e-6) fwd.set(-WING_NX, 0, -WING_NZ);
+        else fwd.normalize();
+        right.crossVectors(fwd, worldUp);
+        if (right.lengthSq() < 1e-6) right.set(WING_TX, 0, WING_TZ);
+        else right.normalize();
+        trueUp.crossVectors(right, fwd);
+
+        let minS = Infinity;
+        let maxS = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        const planeNum = (WORKS_HINGE_X - p.x) * WING_NX + (Z_BACK - p.z) * WING_NZ;
+
+        for (let sx = -1; sx <= 1; sx += 2) {
+          for (let sy = -1; sy <= 1; sy += 2) {
+            ray
+              .copy(fwd)
+              .addScaledVector(right, sx * tanHalfFov * aspect)
+              .addScaledVector(trueUp, sy * tanHalfFov);
+            const denom = Math.min(ray.x * WING_NX + ray.z * WING_NZ, -0.05);
+            const hitT = planeNum / denom;
+            const hx = p.x + ray.x * hitT;
+            const hy = p.y + ray.y * hitT;
+            const hz = p.z + ray.z * hitT;
+            const s = (WORKS_HINGE_X - hx) * WING_TX + (Z_BACK - hz) * WING_TZ;
+            if (s < minS) minS = s;
+            if (s > maxS) maxS = s;
+            if (hy < minY) minY = hy;
+            if (hy > maxY) maxY = hy;
+          }
+        }
+        return { minS, maxS, minY, maxY };
+      }
+
+      for (let iter = 0; iter < 3; iter += 1) {
+        const b = getFrustumWingBounds(pos, target);
+        const spanS = Math.max(b.maxS - b.minS, 0.01);
+        const spanH = Math.max(b.maxY - b.minY, 0.01);
+        const scale = Math.min(1, allowedSpanS / spanS, (2 * maxHalfH) / spanH);
+        if (scale >= 0.999) break;
+        const vx = pos.x - target.x;
+        const vy = pos.y - target.y;
+        const vz = pos.z - target.z;
+        const dist = Math.hypot(vx, vy, vz);
+        if (dist * scale < 2.2) break;
+        pos.set(target.x + vx * scale, target.y + vy * scale, target.z + vz * scale);
+      }
+
+      const finalBounds = getFrustumWingBounds(pos, target);
+      let shiftS = 0;
+      if (finalBounds.minS < sMinBound && finalBounds.maxS > sMaxBound) {
+        shiftS = (sMinBound + sMaxBound) * 0.5 - (finalBounds.minS + finalBounds.maxS) * 0.5;
+      } else if (finalBounds.minS < sMinBound) {
+        shiftS = sMinBound - finalBounds.minS;
+      } else if (finalBounds.maxS > sMaxBound) {
+        shiftS = sMaxBound - finalBounds.maxS;
+      }
+
+      let shiftY = 0;
+      if (finalBounds.minY < -maxHalfH && finalBounds.maxY > maxHalfH) {
+        shiftY = -(finalBounds.minY + finalBounds.maxY) * 0.5;
+      } else if (finalBounds.minY < -maxHalfH) {
+        shiftY = -maxHalfH - finalBounds.minY;
+      } else if (finalBounds.maxY > maxHalfH) {
+        shiftY = maxHalfH - finalBounds.maxY;
+      }
+
+      pos.x -= shiftS * WING_TX;
+      target.x -= shiftS * WING_TX;
+      pos.z -= shiftS * WING_TZ;
+      target.z -= shiftS * WING_TZ;
+      pos.y += shiftY;
+      target.y += shiftY;
+    }
+
+    function syncResetViewButton() {
+      const canShow =
+        viewInspect.isModified &&
+        active &&
+        !suspended &&
+        !modalPaused &&
+        !isPreviewBlocking() &&
+        !(currentStation === 'contact' && envelopeState.targetOpen) &&
+        camState.flightT >= 0.85;
+      if (resetViewBtnEl) {
+        if (canShow) {
+          resetViewBtnEl.hidden = false;
+          resetViewBtnEl.classList.add('is-visible');
+        } else {
+          resetViewBtnEl.classList.remove('is-visible');
+          resetViewBtnEl.hidden = true;
+        }
+      }
+    }
+
+    function resetView(instant = false) {
+      const wasModified =
+        viewInspect.isModified ||
+        viewInspect.zoom > 1.005 ||
+        viewInspect.targetZoom > 1.005 ||
+        Math.hypot(viewInspect.panX, viewInspect.panY) > 0.005 ||
+        Math.hypot(viewInspect.targetPanX, viewInspect.targetPanY) > 0.005;
+      viewInspect.targetZoom = 1.0;
+      viewInspect.targetPanX = 0;
+      viewInspect.targetPanY = 0;
+      if (instant || isReduced()) {
+        viewInspect.zoom = 1.0;
+        viewInspect.panX = 0;
+        viewInspect.panY = 0;
+        viewInspect.isModified = false;
+        syncResetViewButton();
+        if (typeof onViewStateChange === 'function' && wasModified) {
+          onViewStateChange(getViewState());
+        }
+        if (initialized && active && !suspended && !instant) {
+          renderOneFrame();
+        }
+      } else if (wasModified) {
+        syncLoop();
+      }
+    }
+
+    function getViewState() {
+      return {
+        zoomFactor: Number(viewInspect.zoom.toFixed(3)),
+        targetZoom: Number(viewInspect.targetZoom.toFixed(3)),
+        panX: Number(viewInspect.panX.toFixed(3)),
+        panY: Number(viewInspect.panY.toFixed(3)),
+        isViewModified: viewInspect.isModified,
+      };
+    }
+
     function getBaseFov() {
       return isMobile() ? 46 : 40;
     }
@@ -7315,6 +8370,9 @@
         }
         if (emailCs.labelEl) emailCs.labelEl.classList.toggle('is-active', next);
       }
+      if (next) {
+        resetView(true);
+      }
       if (typeof onEmailEnvelopeChange === 'function') {
         onEmailEnvelopeChange(next);
       }
@@ -7339,6 +8397,7 @@
         if (motifDrag.active) {
           finishMotifDrag(null, true);
         }
+        resetView(instant);
       }
 
       if (valid !== 'contact' && envelopeState.targetOpen) {
@@ -7535,6 +8594,10 @@
       const mobile = isMobile();
 
       // Overview floating station pills
+      const inspectBlend = clamp01(Math.max(
+        (viewInspect.zoom - 1.01) / 0.14,
+        Math.hypot(viewInspect.panX, viewInspect.panY) / 0.25
+      ));
       const showStations = currentStation === 'overview' && active && !modalPaused;
       const mobileSlots = {
         works: { x: viewW * 0.19, y: viewH * 0.36 },
@@ -7562,11 +8625,13 @@
         let py = clamp(pt.y, 70, viewH - 40);
         if (mobile && mobileSlots[stKey]) {
           if (stKey === 'about') {
-            px = clamp(pt.x, viewW * 0.36, viewW * 0.56);
-            py = clamp(pt.y, 76, viewH * 0.35);
+            const basePx = clamp(pt.x, viewW * 0.36, viewW * 0.56);
+            const basePy = clamp(pt.y, 76, viewH * 0.35);
+            px = inspectBlend > 0.001 ? THREE.MathUtils.lerp(basePx, px, inspectBlend) : basePx;
+            py = inspectBlend > 0.001 ? THREE.MathUtils.lerp(basePy, py, inspectBlend) : basePy;
           } else {
-            px = mobileSlots[stKey].x;
-            py = mobileSlots[stKey].y;
+            px = inspectBlend > 0.001 ? THREE.MathUtils.lerp(mobileSlots[stKey].x, px, inspectBlend) : mobileSlots[stKey].x;
+            py = inspectBlend > 0.001 ? THREE.MathUtils.lerp(mobileSlots[stKey].y, py, inspectBlend) : mobileSlots[stKey].y;
           }
         }
         btn.style.opacity = '1';
@@ -7578,7 +8643,7 @@
       // Works projected shelf labels (decluttered Title + Year aligned below each shelf slot)
       const labelFade = clamp01(1 - workPreviewState.progress * 2.4);
       const showWorks = currentStation === 'works' && active && !modalPaused && labelFade > 0.01 && worksViewWeight > 0.45;
-      const labelsInteractive = showWorks && !workPreviewState.targetOpen && workPreviewState.progress < 0.05;
+      const labelsInteractive = showWorks && !workPreviewState.targetOpen && workPreviewState.progress < 0.05 && !worksModeTransition.active;
       const labelBlend = showWorks ? clamp01((worksViewWeight - 0.45) / 0.35) : 0;
 
       workSlots.forEach((slot) => {
@@ -7616,16 +8681,21 @@
 
         let padX;
         if (mobile) {
+          let basePadX;
           if (slot.countInShelf === 1) {
-            padX = viewW * 0.5;
+            basePadX = viewW * 0.5;
           } else if (slot.countInShelf === 2) {
-            padX = viewW * (slot.slotInShelf === 0 ? 0.27 : 0.73);
+            basePadX = viewW * (slot.slotInShelf === 0 ? 0.27 : 0.73);
           } else {
             const cols = [0.175, 0.50, 0.825];
-            padX = viewW * (cols[slot.slotInShelf] || 0.5);
+            basePadX = viewW * (cols[slot.slotInShelf] || 0.5);
           }
+          const follow = worksModeTransition.active ? 1.0 : inspectBlend;
+          padX = follow > 0.001
+            ? THREE.MathUtils.lerp(basePadX, clamp(pt.x, -viewW * 0.35, viewW * 1.35), follow)
+            : basePadX;
         } else {
-          padX = clamp(pt.x, 128, viewW - 128);
+          padX = worksModeTransition.active ? pt.x : clamp(pt.x, 128, viewW - 128);
         }
         const padY = rawY;
 
@@ -8174,7 +9244,8 @@
         slot.tiltGroup.rotation.set(0, 0, 0);
       }
       const visScale = slot.baseScale * (slot.depthFade < 0.08 ? clamp01(slot.depthFade / 0.08) : 1);
-      slot.root.scale.setScalar(Math.max(0.001, visScale));
+      const hoverMag = 1 + ((slot.entry && slot.entry.hoverEnergy) ? slot.entry.hoverEnergy * 0.14 : 0);
+      slot.root.scale.setScalar(Math.max(0.001, visScale * hoverMag));
     }
 
     function findWorkIndex(workIdOrSlug) {
@@ -8420,10 +9491,16 @@
         slot.countInShelf = countInShelf;
 
         const scRest = shelfScale;
+        const staggerFactor = worksModeTransition.active
+          ? (1 + (worksModeTransition.phase === 'out' ? slotInShelf : Math.max(0, countInShelf - 1 - slotInShelf)) * 0.08)
+          : 1;
+        const slideX = worksModeTransition.active ? worksModeTransition.slideOffsetX * staggerFactor : 0;
+        const slideFade = worksModeTransition.active ? worksModeTransition.fadeAlpha : 1;
+        const shiftedX = localX + slideX;
 
-        tmpWorkVec.tFloor.set(localX, meta.yOffset + 0.008, 0);
-        tmpWorkVec.tFloat.set(localX, meta.yOffset + SCULPTURE_REST_Y * scRest + 0.01, 0);
-        tmpWorkVec.tLabel.set(localX, meta.yOffset - 0.17, 0.45);
+        tmpWorkVec.tFloor.set(shiftedX, meta.yOffset + 0.008, 0);
+        tmpWorkVec.tFloat.set(shiftedX, meta.yOffset + SCULPTURE_REST_Y * scRest + 0.01, 0);
+        tmpWorkVec.tLabel.set(shiftedX, meta.yOffset - 0.17, 0.45);
 
         if (worksShelfRoot) {
           worksShelfRoot.localToWorld(tmpWorkVec.tFloor);
@@ -8435,16 +9512,16 @@
           slot.shelfPos.lerpVectors(entry.overviewShelfPos, tmpWorkVec.tFloor, worksViewWeight);
           slot.pos.lerpVectors(entry.overviewFloatPos, tmpWorkVec.tFloat, worksViewWeight);
           slot.baseScale = THREE.MathUtils.lerp(entry.overviewScale, scRest, worksViewWeight);
-          slot.depthFade = THREE.MathUtils.lerp(1.0, meta.slotFade, worksViewWeight);
-          slot.shadowFade = THREE.MathUtils.lerp(1.0, meta.shadowAlpha, worksViewWeight);
-          slot.labelAlpha = worksViewWeight * meta.labelAlpha;
+          slot.depthFade = THREE.MathUtils.lerp(1.0, meta.slotFade, worksViewWeight) * slideFade;
+          slot.shadowFade = THREE.MathUtils.lerp(1.0, meta.shadowAlpha, worksViewWeight) * slideFade;
+          slot.labelAlpha = worksViewWeight * meta.labelAlpha * slideFade;
         } else {
           slot.shelfPos.copy(tmpWorkVec.tFloor);
           slot.pos.copy(tmpWorkVec.tFloat);
           slot.baseScale = scRest;
-          slot.depthFade = clamp01(worksViewWeight * meta.slotFade);
-          slot.shadowFade = clamp01(worksViewWeight * meta.shadowAlpha);
-          slot.labelAlpha = meta.labelAlpha;
+          slot.depthFade = clamp01(worksViewWeight * meta.slotFade) * slideFade;
+          slot.shadowFade = clamp01(worksViewWeight * meta.shadowAlpha) * slideFade;
+          slot.labelAlpha = meta.labelAlpha * slideFade;
         }
 
         slot.labelAnchor.copy(tmpWorkVec.tLabel);
@@ -8617,6 +9694,7 @@
       workPreviewState.activeKind = 'work';
       workPreviewState.activeWorkId = canonicalId;
       workPreviewState.targetOpen = true;
+      resetView(true);
       syncVirtualizedWorkSlots();
       if (instant || isReduced() || !initialized || !active || suspended) {
         if (initialized && currentStation === 'works' && camState.pos && camState.target) {
@@ -8674,6 +9752,7 @@
       workPreviewState.activeKind = 'honour';
       workPreviewState.activeWorkId = canonicalId;
       workPreviewState.targetOpen = true;
+      resetView(true);
       syncSingleHonourShelf();
       if (instant || isReduced() || !initialized || !active || suspended) {
         if (initialized && currentStation === 'honours' && camState.pos && camState.target) {
@@ -8814,6 +9893,50 @@
 
       // Unified upward vertical conveyor with gentle idle magnetic detent & spring-inertia damping
       const nowMs = typeof frameNow === 'number' ? frameNow : performance.now();
+      const targetJewelMix = currentWorksMode === 'fun' ? 1.0 : 0.0;
+      if (isReduced() || dt === 0) {
+        worksModeTransition.jewelMix = targetJewelMix;
+      } else {
+        worksModeTransition.jewelMix += (targetJewelMix - worksModeTransition.jewelMix) * Math.min(1, dt * 7.5);
+        if (Math.abs(targetJewelMix - worksModeTransition.jewelMix) < 0.002) {
+          worksModeTransition.jewelMix = targetJewelMix;
+        }
+      }
+
+      if (worksModeTransition.active) {
+        const shiftDist = isMobile() ? 2.15 : 2.85;
+        if (isReduced()) {
+          applyWorksDatasetForMode(worksModeTransition.targetMode);
+          worksModeTransition.active = false;
+          worksModeTransition.phase = 'idle';
+          worksModeTransition.slideOffsetX = 0;
+          worksModeTransition.fadeAlpha = 1;
+        } else if (worksModeTransition.phase === 'out') {
+          const pOut = clamp01((nowMs - worksModeTransition.startMs) / worksModeTransition.outDurationMs);
+          const easeIn = pOut * pOut * pOut;
+          worksModeTransition.slideOffsetX = -worksModeTransition.direction * shiftDist * easeIn;
+          worksModeTransition.fadeAlpha = clamp01(1 - pOut * 1.15);
+          if (pOut >= 1) {
+            applyWorksDatasetForMode(worksModeTransition.targetMode);
+            worksModeTransition.phase = 'in';
+            worksModeTransition.startMs = nowMs;
+            worksModeTransition.slideOffsetX = worksModeTransition.direction * shiftDist;
+            worksModeTransition.fadeAlpha = 0;
+          }
+        } else if (worksModeTransition.phase === 'in') {
+          const pIn = clamp01((nowMs - worksModeTransition.startMs) / worksModeTransition.inDurationMs);
+          const easeOut = 1 - Math.pow(1 - pIn, 3);
+          worksModeTransition.slideOffsetX = worksModeTransition.direction * shiftDist * (1 - easeOut);
+          worksModeTransition.fadeAlpha = clamp01(pIn * 1.25);
+          if (pIn >= 1) {
+            worksModeTransition.active = false;
+            worksModeTransition.phase = 'idle';
+            worksModeTransition.slideOffsetX = 0;
+            worksModeTransition.fadeAlpha = 1;
+          }
+        }
+      }
+
       if (
         currentStation === 'works' &&
         shelfState.freeScrolling &&
@@ -8955,6 +10078,9 @@
 
         slot.causticMat.uniforms.uHover.value = entry.hoverEnergy;
         slot.causticMat.uniforms.uFade.value = shadowFadeAlpha;
+        if (slot.causticMat.uniforms.uJewelMix) {
+          slot.causticMat.uniforms.uJewelMix.value = worksModeTransition.jewelMix;
+        }
       }
 
       // Animate Honours trophy sculptures, magnification, shelf contact shadows & optical caustics
@@ -9109,6 +10235,7 @@
     }
 
     const tmpCamPos = new Array(2);
+    const tmpCamVec = { fwd: null, right: null, up: null, preClamp: null, delta: null };
     function updateCamera(dt) {
       if (!camera || !camState.pos) return;
 
@@ -9125,6 +10252,14 @@
           camState.pos.y += Math.sin(t * Math.PI) * 0.18;
         }
       }
+
+      const inspectDamp = (isReduced() || dt <= 0) ? 1 : Math.min(1, dt * 12);
+      viewInspect.zoom += (viewInspect.targetZoom - viewInspect.zoom) * inspectDamp;
+      viewInspect.panX += (viewInspect.targetPanX - viewInspect.panX) * inspectDamp;
+      viewInspect.panY += (viewInspect.targetPanY - viewInspect.panY) * inspectDamp;
+      if (Math.abs(viewInspect.targetZoom - viewInspect.zoom) < 0.0005) viewInspect.zoom = viewInspect.targetZoom;
+      if (Math.abs(viewInspect.targetPanX - viewInspect.panX) < 0.0005) viewInspect.panX = viewInspect.targetPanX;
+      if (Math.abs(viewInspect.targetPanY - viewInspect.panY) < 0.0005) viewInspect.panY = viewInspect.targetPanY;
 
       let transitZ = 0;
       let targetFov = getBaseFov();
@@ -9144,9 +10279,21 @@
         }
       }
 
+      const activeZoom = clamp(viewInspect.zoom, VIEW_ZOOM_MIN, VIEW_ZOOM_MAX);
+      const zoomedFov = activeZoom > 1.0005
+        ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(targetFov * 0.5)) / activeZoom))
+        : targetFov;
+
       if (!tmpCamPos[0]) {
         tmpCamPos[0] = new THREE.Vector3();
         tmpCamPos[1] = new THREE.Vector3();
+      }
+      if (!tmpCamVec.fwd) {
+        tmpCamVec.fwd = new THREE.Vector3();
+        tmpCamVec.right = new THREE.Vector3();
+        tmpCamVec.up = new THREE.Vector3();
+        tmpCamVec.preClamp = new THREE.Vector3();
+        tmpCamVec.delta = new THREE.Vector3();
       }
       const isWorksTurn = currentStation === 'works' || (camState.flightT < 1 && camState.useKnightMove);
 
@@ -9157,13 +10304,54 @@
       );
       const finalTarget = tmpCamPos[1].copy(camState.target);
 
-      const aspect = viewW / Math.max(viewH, 1);
-      if (!isWorksTurn) {
-        clampCameraToBackdrop(finalPos, finalTarget, targetFov, aspect, isMobile() ? 0.975 : OVERVIEW_MARGIN);
+      const hasInspectOffset = Math.abs(viewInspect.panX) > 0.0005 || Math.abs(viewInspect.panY) > 0.0005;
+      if (hasInspectOffset) {
+        tmpCamVec.fwd.subVectors(finalTarget, finalPos);
+        if (tmpCamVec.fwd.lengthSq() < 1e-6) tmpCamVec.fwd.set(0, 0, -1);
+        else tmpCamVec.fwd.normalize();
+        tmpCamVec.right.crossVectors(tmpCamVec.fwd, new THREE.Vector3(0, 1, 0)).normalize();
+        tmpCamVec.up.crossVectors(tmpCamVec.right, tmpCamVec.fwd).normalize();
+        finalPos.addScaledVector(tmpCamVec.right, viewInspect.panX).addScaledVector(tmpCamVec.up, viewInspect.panY);
+        finalTarget.addScaledVector(tmpCamVec.right, viewInspect.panX).addScaledVector(tmpCamVec.up, viewInspect.panY);
       }
 
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov = targetFov;
+      tmpCamVec.preClamp.copy(finalPos);
+      const aspect = viewW / Math.max(viewH, 1);
+      if (!isWorksTurn) {
+        clampCameraToBackdrop(finalPos, finalTarget, zoomedFov, aspect, isMobile() ? 0.975 : OVERVIEW_MARGIN);
+      } else if (currentStation === 'works' && camState.flightT >= 0.99) {
+        clampCameraToLeftWing(finalPos, finalTarget, zoomedFov, aspect, 0.97);
+      }
+
+      if (hasInspectOffset) {
+        tmpCamVec.delta.subVectors(finalPos, tmpCamVec.preClamp);
+        if (tmpCamVec.delta.lengthSq() > 1e-6) {
+          const corrX = tmpCamVec.delta.dot(tmpCamVec.right);
+          const corrY = tmpCamVec.delta.dot(tmpCamVec.up);
+          viewInspect.panX += corrX;
+          viewInspect.panY += corrY;
+          viewInspect.targetPanX = viewInspect.panX;
+          viewInspect.targetPanY = viewInspect.panY;
+        }
+      }
+
+      const nextModified =
+        viewInspect.zoom > 1.03 ||
+        viewInspect.targetZoom > 1.03 ||
+        Math.hypot(viewInspect.panX, viewInspect.panY) > 0.06 ||
+        Math.hypot(viewInspect.targetPanX, viewInspect.targetPanY) > 0.06;
+      if (nextModified !== viewInspect.isModified) {
+        viewInspect.isModified = nextModified;
+        syncResetViewButton();
+        if (typeof onViewStateChange === 'function') {
+          onViewStateChange(getViewState());
+        }
+      } else {
+        syncResetViewButton();
+      }
+
+      if (Math.abs(camera.fov - zoomedFov) > 0.02) {
+        camera.fov = zoomedFov;
         camera.updateProjectionMatrix();
       }
 
@@ -9199,11 +10387,25 @@
       const isBlendingWorks =
         Math.abs((currentStation === 'works' ? 1 : 0) - worksViewWeight) > 0.005 ||
         Math.abs((currentStation === 'honours' ? 1 : 0) - honoursViewWeight) > 0.005;
+      const isInspectingView =
+        touchInspect.mode === 'pinch' ||
+        touchInspect.mode === 'pan' ||
+        Math.abs(viewInspect.targetZoom - viewInspect.zoom) > 0.002 ||
+        Math.abs(viewInspect.targetPanX - viewInspect.panX) > 0.002 ||
+        Math.abs(viewInspect.targetPanY - viewInspect.panY) > 0.002;
       const isSpinningMotif = motifDrag.active ||
         workEntries.some((e) => Math.abs(e.spinVelY || 0) > 0.01) ||
         honourEntries.some((e) => Math.abs(e.spinVelY || 0) > 0.01) ||
         contactStations.some((c) => Math.abs(c.spinVelY || 0) > 0.01);
-      const minInterval = (workPreviewState.animating || isCyclingShelf || isMagnifyingHonour || isBlendingWorks || isSpinningMotif)
+      const minInterval = (
+        workPreviewState.animating ||
+        worksModeTransition.active ||
+        isInspectingView ||
+        isCyclingShelf ||
+        isMagnifyingHonour ||
+        isBlendingWorks ||
+        isSpinningMotif
+      )
         ? 0
         : ((camState.flightT < 1 || portalTransit.active) ? 16 : 24);
       if (lastDrawMs === 0 || frameNow - lastDrawMs >= minInterval) {
@@ -9599,6 +10801,7 @@
 
     function onCanvasPointerDown(e) {
       if (!active || suspended) return;
+      if (touchInspect.mode === 'pinch' || touchInspect.mode === 'pan') return;
       if (currentStation === 'overview' || currentStation === 'about') {
         const hit = pickHit(e.clientX, e.clientY);
         if (hit && hit.kind === 'star') {
@@ -9886,11 +11089,223 @@
       }
     }
 
+    function getWorldPanScale() {
+      if (!camera || !camState.pos || !camState.target) return 0.01;
+      const dist = Math.max(camera.position.distanceTo(camState.target), 2.0);
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad((camera.fov || getBaseFov()) * 0.5));
+      return (2 * dist * tanHalfFov) / Math.max(viewH, 1);
+    }
+
+    function cancelActivePointerDragsForTouch() {
+      if (starPhysics.dragging) finishStarDrag(null, true);
+      if (motifDrag.active) finishMotifDrag(null, true);
+      shelfState.dragging = false;
+      shelfState.pointerId = null;
+      swipeState.down = false;
+    }
+
+    function onCanvasTouchStart(e) {
+      if (!active || suspended || !initialized || modalPaused) return;
+      if (isPreviewBlocking() || (currentStation === 'contact' && envelopeState.targetOpen)) return;
+      if (camState.flightT < 0.92) return;
+
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        cancelActivePointerDragsForTouch();
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        touchInspect.mode = 'pinch';
+        touchInspect.startDist = Math.max(12, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+        touchInspect.startZoom = viewInspect.targetZoom;
+        touchInspect.lastMidX = (t0.clientX + t1.clientX) * 0.5;
+        touchInspect.lastMidY = (t0.clientY + t1.clientY) * 0.5;
+        touchInspect.moveDist = 99;
+        swipeState.suppressClickUntil = performance.now() + 340;
+        syncLoop();
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        if (starPhysics.dragging || motifDrag.active) {
+          touchInspect.mode = 'none';
+          return;
+        }
+        const t = e.touches[0];
+        const hit = pickHit(t.clientX, t.clientY);
+        if (hit) {
+          if ((currentStation === 'overview' || currentStation === 'about') && hit.kind === 'star') {
+            touchInspect.mode = 'none';
+            return;
+          }
+          if (currentStation === 'works' && hit.kind === 'work') {
+            touchInspect.mode = 'none';
+            return;
+          }
+          if (currentStation === 'honours' && hit.kind === 'honour') {
+            touchInspect.mode = 'none';
+            return;
+          }
+          if (currentStation === 'contact' && hit.kind === 'contact') {
+            touchInspect.mode = 'none';
+            return;
+          }
+        }
+        if (currentStation === 'works' && shelfState.maxShelf > 0 && viewInspect.zoom <= 1.03) {
+          touchInspect.mode = 'none';
+          return;
+        }
+
+        touchInspect.mode = 'pan-pending';
+        touchInspect.startX = t.clientX;
+        touchInspect.startY = t.clientY;
+        touchInspect.lastX = t.clientX;
+        touchInspect.lastY = t.clientY;
+        touchInspect.moveDist = 0;
+      }
+    }
+
+    function onCanvasTouchMove(e) {
+      if (!active || suspended || !initialized || modalPaused) return;
+      if (isPreviewBlocking() || (currentStation === 'contact' && envelopeState.targetOpen)) return;
+
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.max(12, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+        const midX = (t0.clientX + t1.clientX) * 0.5;
+        const midY = (t0.clientY + t1.clientY) * 0.5;
+        if (touchInspect.mode !== 'pinch') {
+          cancelActivePointerDragsForTouch();
+          touchInspect.mode = 'pinch';
+          touchInspect.startDist = dist;
+          touchInspect.startZoom = viewInspect.targetZoom;
+          touchInspect.lastMidX = midX;
+          touchInspect.lastMidY = midY;
+        } else {
+          const ratio = dist / Math.max(touchInspect.startDist, 12);
+          viewInspect.targetZoom = clamp(touchInspect.startZoom * ratio, VIEW_ZOOM_MIN, VIEW_ZOOM_MAX);
+          const worldPerPx = getWorldPanScale();
+          const dx = midX - touchInspect.lastMidX;
+          const dy = midY - touchInspect.lastMidY;
+          viewInspect.targetPanX -= dx * worldPerPx;
+          viewInspect.targetPanY += dy * worldPerPx;
+          touchInspect.lastMidX = midX;
+          touchInspect.lastMidY = midY;
+        }
+        swipeState.suppressClickUntil = performance.now() + 340;
+        if (isReduced()) renderOneFrame();
+        else syncLoop();
+        return;
+      }
+
+      if (e.touches.length === 1 && (touchInspect.mode === 'pan-pending' || touchInspect.mode === 'pan')) {
+        if (starPhysics.dragging || motifDrag.active) {
+          touchInspect.mode = 'none';
+          return;
+        }
+        const t = e.touches[0];
+        const totalDx = t.clientX - touchInspect.startX;
+        const totalDy = t.clientY - touchInspect.startY;
+        touchInspect.moveDist = Math.hypot(totalDx, totalDy);
+
+        if (touchInspect.mode === 'pan-pending') {
+          if (touchInspect.moveDist < 8) {
+            touchInspect.lastX = t.clientX;
+            touchInspect.lastY = t.clientY;
+            return;
+          }
+          if (currentStation === 'works' && shelfState.maxShelf > 0 && Math.abs(totalDy) > Math.abs(totalDx) * 1.15) {
+            touchInspect.mode = 'none';
+            return;
+          }
+          shelfState.dragging = false;
+          shelfState.pointerId = null;
+          swipeState.down = false;
+          touchInspect.mode = 'pan';
+        }
+
+        e.preventDefault();
+        const dx = t.clientX - touchInspect.lastX;
+        const dy = t.clientY - touchInspect.lastY;
+        const worldPerPx = getWorldPanScale();
+        viewInspect.targetPanX -= dx * worldPerPx;
+        viewInspect.targetPanY += dy * worldPerPx;
+        touchInspect.lastX = t.clientX;
+        touchInspect.lastY = t.clientY;
+        swipeState.suppressClickUntil = performance.now() + 280;
+        if (isReduced()) renderOneFrame();
+        else syncLoop();
+      }
+    }
+
+    function onCanvasTouchEnd(e) {
+      if (e.touches.length >= 2) {
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        touchInspect.mode = 'pinch';
+        touchInspect.startDist = Math.max(12, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+        touchInspect.startZoom = viewInspect.targetZoom;
+        touchInspect.lastMidX = (t0.clientX + t1.clientX) * 0.5;
+        touchInspect.lastMidY = (t0.clientY + t1.clientY) * 0.5;
+        return;
+      }
+
+      if (e.touches.length === 1 && touchInspect.mode === 'pinch') {
+        const t = e.touches[0];
+        touchInspect.mode = 'pan';
+        touchInspect.startX = t.clientX;
+        touchInspect.startY = t.clientY;
+        touchInspect.lastX = t.clientX;
+        touchInspect.lastY = t.clientY;
+        touchInspect.moveDist = 12;
+        swipeState.suppressClickUntil = performance.now() + 280;
+        return;
+      }
+
+      if (e.touches.length === 0) {
+        const prevMode = touchInspect.mode;
+        const prevMove = touchInspect.moveDist;
+        const changedTouch = e.changedTouches && e.changedTouches[0];
+        touchInspect.mode = 'none';
+        touchInspect.startDist = 0;
+
+        if (prevMode === 'pan' || prevMode === 'pinch') {
+          swipeState.suppressClickUntil = performance.now() + 280;
+          return;
+        }
+
+        if (prevMode === 'pan-pending' && prevMove < 10 && changedTouch && viewInspect.isModified) {
+          const nowMs = performance.now();
+          const dtTap = nowMs - touchInspect.lastTapMs;
+          const distTap = Math.hypot(changedTouch.clientX - touchInspect.lastTapX, changedTouch.clientY - touchInspect.lastTapY);
+          if (dtTap > 0 && dtTap < 320 && distTap < 36) {
+            touchInspect.lastTapMs = 0;
+            swipeState.suppressClickUntil = nowMs + 300;
+            resetView(false);
+            return;
+          }
+          touchInspect.lastTapMs = nowMs;
+          touchInspect.lastTapX = changedTouch.clientX;
+          touchInspect.lastTapY = changedTouch.clientY;
+        }
+      }
+    }
+
+    function onCanvasTouchCancel() {
+      touchInspect.mode = 'none';
+      touchInspect.startDist = 0;
+    }
+
     canvas.addEventListener('pointermove', onCanvasPointerMove, { passive: true });
     window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
     canvas.addEventListener('pointerdown', onCanvasPointerDown, { passive: false });
     window.addEventListener('pointerup', onCanvasPointerUp, { passive: true });
     window.addEventListener('pointercancel', onCanvasPointerCancel, { passive: true });
+    canvas.addEventListener('touchstart', onCanvasTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', onCanvasTouchMove, { passive: false });
+    canvas.addEventListener('touchend', onCanvasTouchEnd, { passive: true });
+    canvas.addEventListener('touchcancel', onCanvasTouchCancel, { passive: true });
     section.addEventListener('wheel', onWorksWheel, { passive: false });
     window.addEventListener('keydown', onWorksKeyDown);
     canvas.addEventListener('click', onCanvasClick);
@@ -9908,6 +11323,7 @@
       if (resizeTimer) clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         resizeTimer = null;
+        resetView(true);
         resizeRenderer();
         updateShelfLayout();
         const preset = getCameraPreset(currentStation);
@@ -9931,12 +11347,14 @@
     /* ----------------------------------------------------------------------
        10. Public API
        ---------------------------------------------------------------------- */
-    function setWorksData(works) {
-      const sorted = sortWorksChronologically(Array.isArray(works) ? works : []);
-      worksData = sorted;
+    function applyWorksDatasetForMode(mode) {
+      const normalizedMode = mode === 'fun' ? 'fun' : 'research';
+      currentWorksMode = normalizedMode;
+      const sourceList = normalizedMode === 'fun' ? funWorksData : researchWorksData;
+      worksData = sourceList;
 
       workEntries.length = 0;
-      sorted.forEach((work, idx) => {
+      sourceList.forEach((work, idx) => {
         workEntries.push({
           work,
           index: idx,
@@ -9949,9 +11367,10 @@
         });
       });
 
+      shelfState.current = 0;
+      shelfState.target = 0;
+      shelfState.velocity = 0;
       shelfState.maxShelf = computeMaxShelf(workEntries.length);
-      shelfState.current = clamp(shelfState.current, 0, shelfState.maxShelf);
-      shelfState.target = clamp(shelfState.target, 0, shelfState.maxShelf);
 
       if (initialized && scene && sceneMats) {
         if (!worksWingGroup) {
@@ -9967,15 +11386,87 @@
         buildProjectedDomItems();
         syncVirtualizedWorkSlots();
         updateYearMarkerUI();
-        if (currentStation === 'works') {
-          flyToStation('works', true);
-        }
-        if (active && !suspended) {
-          renderOneFrame();
-        }
       } else {
         updateYearMarkerUI();
       }
+    }
+
+    function setWorksData(works) {
+      researchWorksData = sortWorksChronologically(Array.isArray(works) ? works : []);
+      if (currentWorksMode === 'research') {
+        applyWorksDatasetForMode('research');
+        if (initialized && scene && sceneMats) {
+          if (currentStation === 'works') {
+            flyToStation('works', true);
+          }
+          if (active && !suspended) {
+            renderOneFrame();
+          }
+        }
+      }
+    }
+
+    function setFunWorksData(funWorks) {
+      funWorksData = sortWorksChronologically(Array.isArray(funWorks) ? funWorks : []);
+      if (currentWorksMode === 'fun') {
+        applyWorksDatasetForMode('fun');
+        if (initialized && scene && sceneMats) {
+          if (currentStation === 'works') {
+            flyToStation('works', true);
+          }
+          if (active && !suspended) {
+            renderOneFrame();
+          }
+        }
+      }
+    }
+
+    function setWorksMode(mode, { instant = false } = {}) {
+      const nextMode = mode === 'fun' ? 'fun' : 'research';
+      if (
+        nextMode === currentWorksMode &&
+        (!worksModeTransition.active || worksModeTransition.targetMode === nextMode)
+      ) {
+        return currentWorksMode;
+      }
+
+      hoveredKey = null;
+      if (motifDrag.active && motifDrag.kind === 'work') {
+        finishMotifDrag(null, true);
+      }
+
+      const canAnimate =
+        !instant &&
+        !isReduced() &&
+        initialized &&
+        active &&
+        !suspended &&
+        currentStation === 'works' &&
+        !isPreviewBlocking();
+
+      if (!canAnimate) {
+        worksModeTransition.active = false;
+        worksModeTransition.phase = 'idle';
+        worksModeTransition.targetMode = nextMode;
+        worksModeTransition.slideOffsetX = 0;
+        worksModeTransition.fadeAlpha = 1;
+        worksModeTransition.jewelMix = nextMode === 'fun' ? 1.0 : 0.0;
+        applyWorksDatasetForMode(nextMode);
+        if (initialized && active && !suspended) {
+          renderOneFrame();
+        }
+        return currentWorksMode;
+      }
+
+      worksModeTransition.active = true;
+      worksModeTransition.phase = 'out';
+      worksModeTransition.targetMode = nextMode;
+      worksModeTransition.direction = nextMode === 'fun' ? 1 : -1;
+      worksModeTransition.startMs = performance.now();
+      worksModeTransition.slideOffsetX = 0;
+      worksModeTransition.fadeAlpha = 1;
+      syncLoop();
+      return nextMode;
     }
 
     function stepShelf(delta) {
@@ -10089,6 +11580,9 @@
       suspended = true;
       hoveredKey = null;
       focusedHonourId = null;
+      touchInspect.mode = 'none';
+      touchInspect.startDist = 0;
+      resetView(true);
       starPhysics.dragging = false;
       starPhysics.hovering = false;
       starPhysics.pointerId = null;
@@ -10131,6 +11625,10 @@
       window.removeEventListener('pointermove', onWindowPointerMove);
       window.removeEventListener('pointerup', onCanvasPointerUp);
       window.removeEventListener('pointercancel', onCanvasPointerCancel);
+      canvas.removeEventListener('touchstart', onCanvasTouchStart);
+      canvas.removeEventListener('touchmove', onCanvasTouchMove);
+      canvas.removeEventListener('touchend', onCanvasTouchEnd);
+      canvas.removeEventListener('touchcancel', onCanvasTouchCancel);
       window.removeEventListener('keydown', onWorksKeyDown);
       section.removeEventListener('wheel', onWorksWheel);
       window.removeEventListener('resize', onResize);
@@ -10188,6 +11686,11 @@
 
     return {
       setWorksData,
+      setFunWorksData,
+      setWorksMode,
+      getWorksMode: () => currentWorksMode,
+      resetView,
+      getViewState,
       setHonoursData,
       prepare,
       activate,
@@ -10394,6 +11897,14 @@
           shelfPosition: Number(shelfState.current.toFixed(3)),
           shelfTarget: Number(shelfState.target.toFixed(3)),
           worksViewWeight: Number(worksViewWeight.toFixed(3)),
+          worksMode: currentWorksMode,
+          worksModeTransitioning: Boolean(worksModeTransition.active),
+          worksSlideOffsetX: Number(worksModeTransition.slideOffsetX.toFixed(3)),
+          zoomFactor: Number(viewInspect.zoom.toFixed(3)),
+          targetZoom: Number(viewInspect.targetZoom.toFixed(3)),
+          panX: Number(viewInspect.panX.toFixed(3)),
+          panY: Number(viewInspect.panY.toFixed(3)),
+          isViewModified: Boolean(viewInspect.isModified),
           activeYear: activeYearDisplay,
           activeShelfStepText,
           plinthProgress: Number(workPreviewState.progress.toFixed(3)),

@@ -11,6 +11,7 @@
     data: null,
     stage: 'entrance', // 'entrance' | 'entering' | 'gallery' | 'leaving'
     activeStation: 'overview', // 'overview' | 'works' | 'about' | 'honours' | 'contact'
+    worksMode: 'research', // 'research' | 'fun'
     activeWorkId: null,
     activePreviewKind: null, // 'work' | 'honour' | null
     folioLastFocus: null,
@@ -55,6 +56,9 @@
 
     // Station UIs
     worksUi: document.getElementById('works-ui'),
+    worksModeToggle: document.getElementById('works-mode-toggle'),
+    worksTabResearch: document.getElementById('works-tab-research'),
+    worksTabFun: document.getElementById('works-tab-fun'),
     worksPlacards: document.getElementById('works-placards'),
     worksYearMarker: document.getElementById('works-year-marker'),
     worksYearValue: document.getElementById('works-year-value'),
@@ -63,6 +67,7 @@
     worksPrevBtn: document.getElementById('works-prev-btn'),
     worksNextBtn: document.getElementById('works-next-btn'),
     worksMobileCounter: document.getElementById('works-mobile-counter'),
+    pavilionResetViewBtn: document.getElementById('pavilion-reset-view-btn'),
 
     honoursUi: document.getElementById('honours-ui'),
     honoursPlacards: document.getElementById('honours-placards'),
@@ -196,7 +201,14 @@
     ignoreHashchangeUntil: 0,
     ignoreHashchangeHash: '',
 
-    makeState(sanctuaryDepth, view, { station = null, slug = null, shelf = null } = {}) {
+    makeState(
+      sanctuaryDepth,
+      view,
+      { station = null, slug = null, shelf = null, worksMode = null, seededFromHash = false } = {}
+    ) {
+      const resolvedMode = station === 'works'
+        ? (worksMode === 'fun' ? 'fun' : (worksMode === 'research' ? 'research' : (state.worksMode || 'research')))
+        : null;
       return {
         sanctuaryNav: true,
         sanctuaryDepth,
@@ -204,6 +216,8 @@
         station,
         slug,
         shelf,
+        worksMode: resolvedMode,
+        seededFromHash: Boolean(seededFromHash),
       };
     },
 
@@ -285,7 +299,11 @@
         const st2Station = isWork ? 'works' : (isHonour ? 'honours' : (isEnvelope ? 'contact' : (initialRoute.station || 'works')));
         const st2Shelf = st2Station === 'works' && typeof shelf === 'number' ? shelf : null;
         history.pushState(
-          this.makeState(2, 'station', { station: st2Station, shelf: st2Shelf }),
+          this.makeState(2, 'station', {
+            station: st2Station,
+            shelf: st2Shelf,
+            seededFromHash: Boolean(isWork),
+          }),
           '',
           hashForStation(st2Station)
         );
@@ -526,10 +544,73 @@
     }, 120);
   }
 
+  function syncWorksModeUi(mode) {
+    const normalized = mode === 'fun' ? 'fun' : 'research';
+    if (els.worksModeToggle) {
+      els.worksModeToggle.dataset.activeMode = normalized;
+    }
+    if (els.worksTabResearch) {
+      const active = normalized === 'research';
+      els.worksTabResearch.classList.toggle('is-active', active);
+      els.worksTabResearch.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    if (els.worksTabFun) {
+      const active = normalized === 'fun';
+      els.worksTabFun.classList.toggle('is-active', active);
+      els.worksTabFun.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+  }
+
+  function setWorksMode(mode, { animated = true, syncHistory = true } = {}) {
+    const normalized = mode === 'fun' ? 'fun' : 'research';
+    const changed = state.worksMode !== normalized;
+    state.worksMode = normalized;
+    syncWorksModeUi(normalized);
+
+    if (state.galleryController && typeof state.galleryController.setWorksMode === 'function') {
+      state.galleryController.setWorksMode(normalized, { instant: !animated });
+    }
+
+    if (
+      syncHistory &&
+      state.stage === 'gallery' &&
+      state.activeStation === 'works' &&
+      !isWorkPreviewOpen()
+    ) {
+      navHistory.replaceCurrent(2, 'station', '#works', {
+        station: 'works',
+        shelf: 0,
+        worksMode: normalized,
+      });
+    }
+
+    if (changed) {
+      announce(normalized === 'fun' ? 'Showing Fun Projects' : 'Showing Professional Research');
+    }
+  }
+
+  function findWorkAndMode(workIdOrSlug) {
+    if (!workIdOrSlug || !state.data) return null;
+    const researchList = Array.isArray(state.data.works) ? state.data.works : [];
+    const funList = Array.isArray(state.data.funWorks) ? state.data.funWorks : [];
+    const rIdx = researchList.findIndex((w) => w.id === workIdOrSlug || w.slug === workIdOrSlug);
+    if (rIdx >= 0) {
+      return { work: researchList[rIdx], mode: 'research', index: rIdx };
+    }
+    const fIdx = funList.findIndex((w) => w.id === workIdOrSlug || w.slug === workIdOrSlug);
+    if (fIdx >= 0) {
+      return { work: funList[fIdx], mode: 'fun', index: fIdx };
+    }
+    return null;
+  }
+
   function syncStationPanels(station) {
     state.activeStation = station;
     if (els.exhibitionSpace) {
       els.exhibitionSpace.dataset.station = station;
+    }
+    if (station === 'works') {
+      syncWorksModeUi(state.worksMode);
     }
     if (station !== 'contact' && els.contactUi) {
       els.contactUi.classList.remove('is-envelope-open');
@@ -755,12 +836,12 @@
     return matches.slice(0, Math.max(1, maxSentences)).map((s) => s.trim()).join(' ');
   }
 
-  function populateWorkPreview(work, kind = 'work') {
+  function populateWorkPreview(work, kind = 'work', { isFun = false } = {}) {
     state.activeWorkId = work.id;
     state.activePreviewKind = kind;
     const isHonour = kind === 'honour';
     const previewOnly = isPreviewOnlyWork(work);
-    const defaultCat = isHonour ? 'Honours & Recognition' : 'Technical Work';
+    const defaultCat = isHonour ? 'Honours & Recognition' : (isFun ? 'Fun Project' : 'Technical Work');
     const dateText = formatYearOnly(work.date, work.year);
     const catText = work.sublabel
       ? `${work.category || defaultCat} · ${work.sublabel}`
@@ -857,8 +938,11 @@
       }
     }
 
+    const githubUrl = typeof work.githubUrl === 'string' ? work.githubUrl.trim() : '';
     const externalUrl = typeof work.externalUrl === 'string' ? work.externalUrl.trim() : '';
-    const showExternalCta = previewOnly && externalUrl.length > 0;
+    const primaryActionUrl = githubUrl || (previewOnly ? externalUrl : '');
+    const isGithubAction = githubUrl.length > 0;
+    const showExternalCta = primaryActionUrl.length > 0;
     const validExternalLinks = Array.isArray(work.externalLinks)
       ? work.externalLinks.filter(
         (l) => l && typeof l.url === 'string' && l.url.trim() && typeof l.label === 'string' && l.label.trim()
@@ -871,6 +955,7 @@
     if (els.previewCard) {
       els.previewCard.classList.toggle('work-preview-card--featured', Boolean(work.featured));
       els.previewCard.classList.toggle('work-preview-card--honour', isHonour);
+      els.previewCard.classList.toggle('work-preview-card--fun', !isHonour && Boolean(isFun));
       els.previewCard.classList.toggle('work-preview-card--preview-only', previewOnly);
       els.previewCard.classList.toggle('work-preview-card--no-footer', !showFooter);
     }
@@ -880,17 +965,26 @@
     }
     if (els.previewExternalLink) {
       if (showExternalCta) {
-        const rawCtaLabel = (work.ctaLabel || 'Learn More ↗').trim();
-        const cleanCtaText = rawCtaLabel.replace(/\s*↗\s*$/, '').trim() || 'Learn More';
-        els.previewExternalLink.href = externalUrl;
+        const cleanCtaText = isGithubAction
+          ? 'GitHub'
+          : ((work.ctaLabel || 'Learn More ↗').trim().replace(/\s*↗\s*$/, '').trim() || 'Learn More');
+        els.previewExternalLink.href = primaryActionUrl;
         els.previewExternalLink.target = '_blank';
         els.previewExternalLink.rel = 'noopener noreferrer';
+        els.previewExternalLink.classList.toggle('preview-github-cta', isGithubAction);
+        if (isGithubAction) {
+          els.previewExternalLink.setAttribute('aria-label', `View ${work.title || 'project'} on GitHub (opens in a new tab)`);
+        } else {
+          els.previewExternalLink.removeAttribute('aria-label');
+        }
         if (els.previewExternalLabel) {
           els.previewExternalLabel.textContent = cleanCtaText;
         }
         els.previewExternalLink.hidden = false;
       } else {
         els.previewExternalLink.removeAttribute('href');
+        els.previewExternalLink.removeAttribute('aria-label');
+        els.previewExternalLink.classList.remove('preview-github-cta');
         els.previewExternalLink.hidden = true;
       }
     }
@@ -933,10 +1027,19 @@
     triggerEl,
     { instant = false, preserveScrollMemory = false, skipHistorySync = false } = {}
   ) {
-    const works = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
-    if (works.length === 0 || !els.previewOverlay) return;
-    const idx = Math.max(0, works.findIndex((w) => w.id === workId || w.slug === workId));
-    const work = works[idx];
+    if (!els.previewOverlay || !state.data) return;
+    let found = findWorkAndMode(workId);
+    if (!found) {
+      const fallbackList = state.worksMode === 'fun'
+        ? (Array.isArray(state.data.funWorks) ? state.data.funWorks : [])
+        : (Array.isArray(state.data.works) ? state.data.works : []);
+      if (fallbackList.length === 0) return;
+      found = { work: fallbackList[0], mode: state.worksMode || 'research', index: 0 };
+    }
+    const { work, mode, index: idx } = found;
+    if (state.worksMode !== mode) {
+      setWorksMode(mode, { animated: false, syncHistory: false });
+    }
 
     const savedScroll = readArticleScrollMemory();
     if (!preserveScrollMemory || !workMatchesScrollMemory(savedScroll, work)) {
@@ -946,14 +1049,14 @@
     cancelPreviewFallbackRaf();
 
     state.folioLastFocus = triggerEl || document.activeElement;
-    populateWorkPreview(work, 'work');
+    populateWorkPreview(work, 'work', { isFun: mode === 'fun' });
     if (!skipHistorySync) {
       const workKey = work.slug || work.id;
       const shelf = Math.floor(idx / 3);
       const cur = history.state;
       if (cur && cur.sanctuaryNav && cur.sanctuaryDepth === 2 && cur.station === 'works') {
         history.replaceState(
-          navHistory.makeState(2, 'station', { station: 'works', shelf }),
+          navHistory.makeState(2, 'station', { station: 'works', shelf, worksMode: mode }),
           '',
           '#works'
         );
@@ -962,6 +1065,7 @@
         station: 'works',
         slug: workKey,
         shelf,
+        worksMode: mode,
       });
     }
 
@@ -1342,9 +1446,14 @@
           });
         }
         const shelf = getCurrentShelf();
+        const mode = state.worksMode || 'research';
         return navHistory.stepBackToDepth(2, () => {
           closeWorkPreview(false, { skipHistorySync: true });
-          navHistory.replaceCurrent(2, 'station', '#works', { station: 'works', shelf });
+          navHistory.replaceCurrent(2, 'station', '#works', {
+            station: 'works',
+            shelf,
+            worksMode: mode,
+          });
         });
       }
       if (isEmailEnvelopeOpen()) {
@@ -1507,6 +1616,12 @@
       state.continuumController.suspendStage();
     }
 
+    if (openWorkId) {
+      const foundWork = findWorkAndMode(openWorkId);
+      if (foundWork && state.worksMode !== foundWork.mode) {
+        setWorksMode(foundWork.mode, { animated: false, syncHistory: false });
+      }
+    }
     const station = targetStation || 'overview';
     syncStationPanels(station);
     if (state.galleryController) {
@@ -1640,12 +1755,12 @@
 
     if (!skipHistorySync) {
       if (openWorkId) {
-        const works = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
-        const matched = works.find((w) => w.id === openWorkId || w.slug === openWorkId);
-        const workKey = matched ? (matched.slug || matched.id) : openWorkId;
+        const found = findWorkAndMode(openWorkId);
+        const workKey = found ? (found.work.slug || found.work.id) : openWorkId;
         navHistory.pushForward(3, 'work-preview', `#work/${encodeURIComponent(workKey)}`, {
           station: 'works',
           slug: workKey,
+          worksMode: found ? found.mode : state.worksMode,
         });
       } else if (openHonourId) {
         const honours = (state.data && Array.isArray(state.data.honours)) ? state.data.honours : [];
@@ -2015,6 +2130,12 @@
     if (depth === 2) {
       const targetStation = st.station || 'works';
       const targetShelf = typeof st.shelf === 'number' ? st.shelf : null;
+      const targetMode = targetStation === 'works'
+        ? (st.seededFromHash ? (state.worksMode || 'research') : (st.worksMode || state.worksMode || 'research'))
+        : null;
+      if (targetStation === 'works' && targetMode && state.worksMode !== targetMode) {
+        setWorksMode(targetMode, { animated: false, syncHistory: false });
+      }
       if (state.stage === 'entrance' || state.stage === 'leaving') {
         enterExhibition({
           targetStation,
@@ -2077,6 +2198,10 @@
         }
       } else {
         const workKey = st.slug || resolveRouteFromHash(window.location.hash).openWorkId;
+        const found = findWorkAndMode(workKey);
+        if (found && state.worksMode !== found.mode) {
+          setWorksMode(found.mode, { animated: false, syncHistory: false });
+        }
         if (state.stage === 'gallery' && state.activeStation === 'works') {
           if (workKey && state.galleryController && typeof state.galleryController.focusWorkById === 'function') {
             state.galleryController.focusWorkById(workKey);
@@ -2291,6 +2416,39 @@
       });
     }
 
+    const worksTabs = [els.worksTabResearch, els.worksTabFun].filter(Boolean);
+    worksTabs.forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const mode = tabBtn.dataset.worksMode === 'fun' ? 'fun' : 'research';
+        setWorksMode(mode, { animated: true, syncHistory: true });
+      });
+      tabBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          const curIdx = worksTabs.indexOf(tabBtn);
+          let nextIdx = curIdx;
+          if (e.key === 'ArrowRight') nextIdx = (curIdx + 1) % worksTabs.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + worksTabs.length) % worksTabs.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = worksTabs.length - 1;
+          const nextTab = worksTabs[nextIdx];
+          if (nextTab) {
+            const nextMode = nextTab.dataset.worksMode === 'fun' ? 'fun' : 'research';
+            setWorksMode(nextMode, { animated: true, syncHistory: true });
+            nextTab.focus();
+          }
+        }
+      });
+    });
+
+    if (els.pavilionResetViewBtn) {
+      els.pavilionResetViewBtn.addEventListener('click', () => {
+        if (state.galleryController && typeof state.galleryController.resetView === 'function') {
+          state.galleryController.resetView(false);
+        }
+      });
+    }
+
     if (initialRoute.stage !== 'gallery') {
       ensureContinuumController();
     }
@@ -2313,6 +2471,7 @@
         depthFillEl: els.worksDepthFill,
         prevBtnEl: els.worksPrevBtn,
         nextBtnEl: els.worksNextBtn,
+        resetViewBtnEl: els.pavilionResetViewBtn,
         prefersReducedMotion,
         onStationChange: (station) => {
           syncStationPanels(station);
@@ -2325,6 +2484,7 @@
             navHistory.pushForward(2, 'station', hashForStation(station), {
               station,
               shelf: station === 'works' ? getCurrentShelf() : null,
+              worksMode: station === 'works' ? state.worksMode : null,
             });
           }
           announce(`Moved to ${station === 'overview' ? 'Sanctuary Overview' : `${station} station`}`);
@@ -2368,6 +2528,7 @@
       if (history.state && history.state.sanctuaryNav) return;
       const route = resolveRouteFromHash(window.location.hash);
       const works = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
+      const funWorks = (state.data && Array.isArray(state.data.funWorks)) ? state.data.funWorks : [];
       const honours = (state.data && Array.isArray(state.data.honours)) ? state.data.honours : [];
       const activeWorkMatches = Boolean(
         route.openWorkId &&
@@ -2375,7 +2536,7 @@
         state.activePreviewKind === 'work' &&
         state.activeWorkId &&
         (route.openWorkId === state.activeWorkId ||
-          works.some(
+          works.concat(funWorks).some(
             (w) => (w.id === state.activeWorkId || w.slug === state.activeWorkId) &&
               (w.id === route.openWorkId || w.slug === route.openWorkId)
           ))
@@ -2414,6 +2575,9 @@
       if (data && Array.isArray(data.works)) {
         data.works = sortWorksChronologically(data.works);
       }
+      if (data && Array.isArray(data.funWorks)) {
+        data.funWorks = sortWorksChronologically(data.funWorks);
+      }
       if (data && Array.isArray(data.honours)) {
         data.honours = sortWorksChronologically(data.honours);
       }
@@ -2425,6 +2589,9 @@
 
       if (state.galleryController) {
         state.galleryController.setWorksData(data.works || []);
+        if (typeof state.galleryController.setFunWorksData === 'function') {
+          state.galleryController.setFunWorksData(data.funWorks || []);
+        }
         if (typeof state.galleryController.setHonoursData === 'function') {
           state.galleryController.setHonoursData(data.honours || []);
         }
@@ -2449,11 +2616,9 @@
           history.state.sanctuaryNav &&
           history.state.sanctuaryDepth === 3
         ) {
-          const works = Array.isArray(data.works) ? data.works : [];
-          const matched = works.find(
-            (w) => w.id === initialRoute.openWorkId || w.slug === initialRoute.openWorkId
-          );
-          const resolvedWorkKey = matched ? (matched.slug || matched.id) : initialRoute.openWorkId;
+          const found = findWorkAndMode(initialRoute.openWorkId);
+          const resolvedWorkKey = found ? (found.work.slug || found.work.id) : initialRoute.openWorkId;
+          const resolvedMode = found ? found.mode : state.worksMode;
           navHistory.replaceCurrent(
             3,
             'work-preview',
@@ -2462,6 +2627,7 @@
               station: 'works',
               slug: resolvedWorkKey,
               shelf: getCurrentShelf(),
+              worksMode: resolvedMode,
             }
           );
         } else if (

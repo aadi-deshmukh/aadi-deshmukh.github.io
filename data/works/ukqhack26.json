@@ -14,8 +14,8 @@
   "category": "Quantum Optimisation",
   "sublabel": "1st Place",
   "abstractLabel": "DOSSIER SUMMARY",
-  "readingTime": "7 min read",
-  "wordCount": 1366,
+  "readingTime": "11 min read",
+  "wordCount": 2256,
   "tags": [
     "Quantum Optimisation",
     "Neutral Atoms (Pasqal)",
@@ -110,77 +110,12 @@
       "level": 2,
       "blocks": [
         {
-          "type": "subheading",
-          "text": "Overall: Minimise costs accumulating from radio access networks (RANs)"
+          "type": "paragraph",
+          "text": "The core operational objective of the project is to minimise the energy and financial costs accumulating across cellular radio access networks (RANs). Information and communications technology (ICT) and RAN infrastructure together account for roughly 3% of the global energy footprint (Slide 3). Putting idle cellular transceivers to sleep for even 1 hour yields approximately 4% energy savings, representing £100M+ in industry-wide cost and CO₂ reduction potential when achieved without degrading user quality of service."
         },
         {
-          "type": "subheading",
-          "text": "Initial approach"
-        },
-        {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Time-series forecasting to predict mobile network traffic demand",
-              "children": [
-                {
-                  "text": "Via quantum reservoir computing"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "subheading",
-          "text": "Revised direction"
-        },
-        {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Dynamic network topology optimisation"
-            },
-            {
-              "text": "Reasons and justifications for pivot",
-              "children": [
-                {
-                  "text": "Classical prowess",
-                  "children": [
-                    {
-                      "text": "Classical statistical models such as LSTMs are reasonably effective at baseline forecasting"
-                    },
-                    {
-                      "text": "Sure, a quantum solution may help, but that’s not where the real bottleneck lies"
-                    }
-                  ]
-                },
-                {
-                  "text": "Direct business impact",
-                  "children": [
-                    {
-                      "text": "Knowing where the traffic will be in the future is helpful, but does not solve which physical cells to put to sleep"
-                    },
-                    {
-                      "text": "Therefore, does not provide any savings inherently"
-                    }
-                  ]
-                },
-                {
-                  "text": "Native quantum fit",
-                  "children": [
-                    {
-                      "text": "Dynamic network topology optimisation is a wonderfully intricate quantum problem"
-                    },
-                    {
-                      "text": "It directly matches the physics of analogue neutral atom quantum processors – exactly like the one we had the chance to work with from Pasqal on Azure"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "Our initial line of inquiry explored time-series forecasting of mobile network traffic demand using quantum reservoir computing. Early analysis, however, motivated a strategic pivot away from demand forecasting toward dynamic network topology optimisation. Three technical and operational considerations drove this shift. First, classical statistical models such as LSTMs already handle baseline traffic forecasting reasonably well; while a quantum method might provide incremental assistance, forecasting is not where the real bottleneck lies. Second, knowing where future traffic will appear does not by itself determine which physical cells can safely be put to sleep, and therefore delivers no direct energy or cost savings on its own. Third, dynamic network topology optimisation is a genuinely intricate combinatorial problem whose conflict structure natively matches the physics of analogue neutral-atom quantum processors—specifically the Pasqal hardware made available on Azure."
         },
         {
           "type": "figure",
@@ -206,201 +141,48 @@
       "level": 2,
       "blocks": [
         {
+          "type": "paragraph",
+          "text": "To evaluate classical and quantum topology solvers on realistic urban demand rather than static synthetic instances, we built a five-stage end-to-end simulation, optimisation, and evaluation pipeline."
+        },
+        {
           "type": "subheading",
           "text": "1. Realistic Multi-Agent Geospatial Physics Engine"
         },
         {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Mesa-based discrete-event continuous simulation (5-min / 30-min steps)"
-            },
-            {
-              "text": "Spatial Kensington GIS data: Roads, Land-Use Parcels, Building Structures"
-            },
-            {
-              "text": "Agent-based human mobility (demographic stereotypes, diurnal circadian rhythms)"
-            },
-            {
-              "text": "Weather & localized event multipliers (Sports, Nightlife, Business, Residential)"
-            },
-            {
-              "text": "Multi-band cellular antennas (Bands 1–4) with directional sector cones"
-            }
-          ]
+          "type": "paragraph",
+          "text": "The foundation is a Mesa-based discrete-event continuous simulation stepping at 5-minute and 30-minute intervals over Kensington GIS spatial layers encompassing roads, land-use parcels, and building structures. Agent-based human mobility is governed by demographic stereotypes and diurnal circadian rhythms, modulated by weather conditions and localised event multipliers across Sports, Nightlife, Business, and Residential contexts. Cellular coverage is modelled through multi-band antennas spanning Bands 1–4 with directional sector cones."
         },
         {
           "type": "subheading",
           "text": "2. Pipeline Extraction & Ingestion Engine"
         },
         {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Discretisation into optimisation snapshots"
-            },
-            {
-              "text": "Integer-demand scaling (between 1–4 arbitrary units)"
-            },
-            {
-              "text": "Bipartite reachability graph mapping",
-              "children": [
-                {
-                  "text": "Point-in-sector geometric ray casting"
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "An ingestion layer discretises the continuous simulation trajectory into structured optimisation snapshots. Regional loads are mapped onto an integer demand scale between 1 and 4 arbitrary units, while point-in-sector geometric ray casting constructs the bipartite reachability graph linking demand locations to serving directional antennas."
         },
         {
           "type": "subheading",
           "text": "3. Classical Benchmarks & Ground Truth"
         },
         {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "`milp_solver.py`",
-              "children": [
-                {
-                  "text": "Myopic per-step MILP"
-                }
-              ]
-            },
-            {
-              "text": "`exact_horizon.py`",
-              "children": [
-                {
-                  "text": "Full-horizon joint multi-period MILP"
-                }
-              ]
-            },
-            {
-              "text": "`greedy_prune.py`",
-              "children": [
-                {
-                  "text": "Two-stage marginal efficiency and backward redundancy prune"
-                }
-              ]
-            },
-            {
-              "text": "`qubo_annealer.py`",
-              "children": [
-                {
-                  "text": "Multi-start simulated annealing with metropolis-hastings"
-                }
-              ]
-            },
-            {
-              "text": "Baselines",
-              "children": [
-                {
-                  "text": "Constant boost"
-                },
-                {
-                  "text": "Knapsack"
-                },
-                {
-                  "text": "Threshold"
-                },
-                {
-                  "text": "Genetic"
-                },
-                {
-                  "text": "Random"
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "To establish rigorous classical ground truth and heuristic reference points, we implemented four dedicated solvers—`milp_solver.py` (myopic per-step MILP), `exact_horizon.py` (full-horizon joint multi-period MILP), `greedy_prune.py` (two-stage marginal efficiency and backward redundancy prune), and `qubo_annealer.py` (multi-start simulated annealing with Metropolis–Hastings)—alongside constant boost, knapsack, threshold, genetic, and random baselines."
         },
         {
           "type": "subheading",
           "text": "4. Quantum & Hybrid QPU Optimisation"
         },
         {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Pasqal neutral atoms (Fresnel QPU)",
-              "children": [
-                {
-                  "text": "Native Rydberg blockade MIS map"
-                },
-                {
-                  "text": "2D layout spring embedding"
-                },
-                {
-                  "text": "Azure quantum backend execution"
-                }
-              ]
-            },
-            {
-              "text": "IBM Heron",
-              "children": [
-                {
-                  "text": "QAOA (fast NumPy ansatz)"
-                },
-                {
-                  "text": "Direct Ising operator sampling"
-                },
-                {
-                  "text": "Pure penalty-based MIS encoding"
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "The same discrete topology instances are solved across two distinct quantum hardware architectures. On Pasqal neutral-atom hardware (the Fresnel QPU via Azure Quantum), conflict graphs are mapped onto a native Rydberg blockade Maximum Independent Set (MIS) formulation using 2D layout spring embedding. On IBM Heron, the pipeline evaluates QAOA with a fast NumPy ansatz, direct Ising operator sampling, and a pure penalty-based MIS encoding."
         },
         {
           "type": "subheading",
           "text": "5. Multi-Metric Evaluation"
         },
         {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Exact ILP referee",
-              "children": [
-                {
-                  "text": "Monotone maximum bipartite capacity matching"
-                }
-              ]
-            },
-            {
-              "text": "Strict SLA enforcement",
-              "children": [
-                {
-                  "text": "0% unserved tolerance for viable active/idle users"
-                },
-                {
-                  "text": "Taken as an assumption"
-                }
-              ]
-            },
-            {
-              "text": "Cost model",
-              "children": [
-                {
-                  "text": "Power burn (on time) + State-switching penalty (fixed toggle cost)"
-                }
-              ]
-            },
-            {
-              "text": "Naïve reward function to maximise",
-              "children": [
-                {
-                  "text": "Function = Served demand – 2 (Energy consumed) – 8 (Unserved demand)"
-                },
-                {
-                  "text": "100% SLA requires strict constraint on unserved demand = 0"
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "Every candidate schedule is scored by an exact ILP referee performing monotone maximum bipartite capacity matching under strict Service-Level Agreement (SLA) enforcement—taking 0% unserved tolerance for viable active and idle users as an assumption (`Unserved Demand = 0` for 100% SLA). The operational cost model combines ongoing power burn (on time) with a fixed state-switching toggle penalty, aggregated into the operational reward function maximised across benchmarks in Equation (1)."
         },
         {
           "type": "equation",
@@ -418,77 +200,12 @@
       "level": 2,
       "blocks": [
         {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Urban GIS & Human Mobility Simulation",
-              "children": [
-                {
-                  "text": "Spatial canvas",
-                  "children": [
-                    {
-                      "text": "Continuous 2D toroidal/bounded space modelling urban terrain"
-                    }
-                  ]
-                },
-                {
-                  "text": "Demographic stereotypes",
-                  "children": [
-                    {
-                      "text": "Distinct agent archetypes",
-                      "children": [
-                        {
-                          "text": "Young, adult, family, student, elderly, etc."
-                        }
-                      ]
-                    },
-                    {
-                      "text": "Probabilistic dwelling routines across land-use types",
-                      "children": [
-                        {
-                          "text": "Business, nightlife, sports, healthcare, residential, etc."
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "text": "Diurnal dynamics",
-                  "children": [
-                    {
-                      "text": "Dynamic clock progression at 5-minute ticks"
-                    },
-                    {
-                      "text": "Movement patterns modulated by weather events and localised surge multipliers"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "text": "Transceiver/Antenna Physics",
-              "children": [
-                {
-                  "text": "Base station towers host multiple directional transceivers spanning angular intervals over a coverage radius"
-                },
-                {
-                  "text": "Multi-band radio allocation",
-                  "children": [
-                    {
-                      "text": "Each tower consists of multiple bands"
-                    },
-                    {
-                      "text": "Higher bands have larger load capacity as well as greater power cost"
-                    },
-                    {
-                      "text": "Assume a 2-band model for simple model simulation"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "The urban mobility engine operates on a continuous 2D toroidal or bounded spatial canvas representing urban terrain. Pedestrian populations are composed of distinct demographic archetypes—including young, adult, family, student, and elderly agents—following probabilistic dwelling routines across business, nightlife, sports, healthcare, and residential land-use types. A dynamic simulation clock advances in 5-minute ticks, capturing diurnal movement patterns modulated by weather events and localised surge multipliers."
+        },
+        {
+          "type": "paragraph",
+          "text": "On the radio-propagation layer, base station towers host multiple directional transceivers that each span a defined angular interval over a fixed coverage radius. Each tower supports multi-band radio allocation in which higher bands provide greater load capacity at a higher power cost; for tractable simulation and solver comparison, the network is simplified to a two-band model. Slide 08 illustrates the synthetic urban grid baseline at $t = 0$ with all 16/16 sector cones powered, tracking directional antenna footprints, pedestrian trajectories, and instantaneous cone utilisation across bounded city blocks."
         },
         {
           "type": "figure",
@@ -504,6 +221,10 @@
           "width": 1303,
           "height": 978,
           "page": 8
+        },
+        {
+          "type": "paragraph",
+          "text": "Extending this engine onto real urban geometry, Slide 09 presents the Kensington GIS multi-agent simulation at $t = 11$, integrating real road networks, land-use parcels, building footprints, and point-in-sector ray casting. At this snapshot, the network maintains full pedestrian coverage while selectively powering down an idle sector cone (15/16 sector cones active), demonstrating the physical sparsity that dynamic topology optimisation exploits."
         },
         {
           "type": "figure",
@@ -529,91 +250,23 @@
       "level": 2,
       "blocks": [
         {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Standard Discretisation (Time Base)",
-              "children": [
-                {
-                  "text": "Time step taken every 30 minutes/6 ticks"
-                },
-                {
-                  "text": "Integer demand scaling",
-                  "children": [
-                    {
-                      "text": "+1 corresponds to lightest load over a region (background)"
-                    },
-                    {
-                      "text": "+4 corresponds to largest load over a region (intense demand)"
-                    }
-                  ]
-                },
-                {
-                  "text": "Two possible transceiver states corresponding to 2 bands",
-                  "children": [
-                    {
-                      "text": "Off"
-                    },
-                    {
-                      "text": "Standard on – capacity and consumption = 1 unit"
-                    },
-                    {
-                      "text": "Boost on – capacity and consumption = 2 units"
-                    }
-                  ]
-                },
-                {
-                  "text": "Switching cost",
-                  "children": [
-                    {
-                      "text": "Hysteresis"
-                    },
-                    {
-                      "text": "Toggling between on and off state incurs an electricity cost of 2 units"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "For optimisation, continuous 5-minute mobility ticks are aggregated onto a standard 30-minute (6-tick) decision cadence. Regional demand is scaled onto an integer scale ranging from $+1$ for the lightest background load to $+4$ for intense demand. Under the two-band transceiver abstraction, each transceiver occupies one of three discrete operating modes: Off, Standard on (providing 1 unit of capacity at 1 unit of power consumption), or Boost on (providing 2 units of capacity at 2 units of power consumption). To reflect operational switching hysteresis, toggling a transceiver between on and off states incurs a fixed electricity penalty of 2 units."
         },
         {
-          "type": "list",
-          "ordered": true,
-          "items": [
-            {
-              "text": "Exact Per-Step MILP",
-              "children": [
-                {
-                  "text": "`milp_solver.py`"
-                }
-              ]
-            },
-            {
-              "text": "Full-Horizon Multi-Period Joint MILP",
-              "children": [
-                {
-                  "text": "`exact_horizon.py`"
-                }
-              ]
-            },
-            {
-              "text": "Classical QUBO",
-              "children": [
-                {
-                  "text": "`qubosolver.py`"
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "Three classical mathematical formulations establish the reference hierarchy over these discretised instances: an exact myopic per-step MILP (`milp_solver.py`), a full-horizon multi-period joint MILP (`exact_horizon.py`) that accounts for inter-step switching hysteresis, and a classical QUBO solver (`qubosolver.py`). Equation (2) expresses the dual-band activation objective and local spatial demand constraint on a $3 \\times 3$ grid, where binary indicators $R_i$ and $G_i$ govern standard ($+1$) and boost ($+2$) activation across base-station transceivers."
         },
         {
           "type": "equation",
           "number": "2",
           "label": "Equation (2) · 3×3 Grid MILP Objective & Demand Constraint",
           "latex": "\\min E(R, G) = \\sum_{i=1}^{9} (R_i + 2G_i), \\quad R_i, G_i \\in \\{0, 1\\}, \\quad S_c = \\sum_{i \\in N(c)} (R_i + 2G_i) \\ge D_c",
-          "caption": "Dual-band radio activation cost across base-station transceivers (standard R = +1, boost G = +2) constrained to satisfy local spatial demand D_c."
+          "caption": "Dual-band radio activation cost across base-station transceivers (standard $R = +1$, boost $G = +2$) constrained to satisfy local spatial demand $D_c$."
+        },
+        {
+          "type": "paragraph",
+          "text": "To prepare the constrained integer programme for Ising and quantum hardware backends, inequality capacity constraints are folded into the objective via non-negative slack variables $s_c$ and a quadratic penalty weight $\\lambda$, yielding the unconstrained quadratic binary form $H_{\\mathrm{QUBO}} = x^T Q x + C$ in Equation (3) (Slide 12). Slide 07 summarises this end-to-end discretisation and exact baseline across three panels: the $2 \\times 2$ MILP optimal $R$/$G$ activation achieving minimum energy $= 4$, the $10 \\times 8$ discrete spatial demand grid ($R = +1$, $G = +2$), and the corresponding directional sector reachability cones."
         },
         {
           "type": "equation",
@@ -650,139 +303,34 @@
           "text": "Pasqal Neutral Atoms (Analogue Rydberg Computing)"
         },
         {
-          "type": "list",
-          "ordered": true,
-          "items": [
-            {
-              "text": "Physical Blockade Mapping",
-              "children": [
-                {
-                  "text": "Neutral atoms trapped via optical tweezers in 2D coordinates"
-                },
-                {
-                  "text": "Two atoms separated by less than blockade radius cannot simultaneously enter the Rydberg state"
-                },
-                {
-                  "text": "Native graph embedding",
-                  "children": [
-                    {
-                      "text": "Base station transceivers are mapped directly to atoms in 2D array"
-                    },
-                    {
-                      "text": "Force-directed spring relaxation algorithm embeds conflict edges onto physical coordinates",
-                      "children": [
-                        {
-                          "text": "Conflicting pairs are pulled to within 0.7 blockade radii"
-                        },
-                        {
-                          "text": "Non-conflicting pairs are pushed beyond 1.3 blockade radii"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "text": "Hardware specifications",
-              "children": [
-                {
-                  "text": "Minimum atomic spacing",
-                  "children": [
-                    {
-                      "text": "5 μm"
-                    }
-                  ]
-                },
-                {
-                  "text": "Maximum radial extent",
-                  "children": [
-                    {
-                      "text": "46 μm"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "On Pasqal's neutral-atom platform, individual atoms are trapped via optical tweezers in programmable 2D coordinates. Whenever two atoms lie closer than the physical Rydberg blockade radius, van der Waals interactions prevent both from entering the excited Rydberg state simultaneously. This native hardware constraint maps directly onto the Maximum Independent Set (MIS) structure of conflicting base-station transceivers. A force-directed spring relaxation algorithm embeds the conflict graph onto physical 2D coordinates by pulling conflicting pairs within $0.7\\times$ the blockade radius and pushing non-conflicting pairs beyond $1.3\\times$ the blockade radius, subject to device geometry constraints of $5\\ \\mu\\mathrm{m}$ minimum atomic spacing and $46\\ \\mu\\mathrm{m}$ maximum radial extent."
         },
         {
           "type": "subheading",
           "text": "IBM Superconducting QPU (Heron)"
         },
         {
-          "type": "list",
-          "ordered": true,
-          "items": [
-            {
-              "text": "QUBO-to-Ising transformation"
-            },
-            {
-              "text": "Hardware formulations",
-              "children": [
-                {
-                  "text": "QUBO"
-                },
-                {
-                  "text": "QAOA"
-                },
-                {
-                  "text": "MIS"
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "In parallel, we target IBM's superconducting Heron processor via a QUBO-to-Ising spin transformation mapping binary activation variables onto Pauli-$Z$ operators. Within this gate-based framework, the pipeline benchmarks three distinct hardware formulations—direct QUBO, QAOA, and penalty-encoded MIS—allowing a direct head-to-head comparison between analogue Rydberg blockade evolution and digital superconducting circuits."
         },
         {
-          "type": "subheading",
-          "text": "Solve Once, Re-Score Live Architecture"
-        },
-        {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Base station tower locations and conflict graphs are static",
-              "children": [
-                {
-                  "text": "Calling QPUs to run algorithms on short intervals is computationally redundant"
-                },
-                {
-                  "text": "Offline hardware execution",
-                  "children": [
-                    {
-                      "text": "QPUs solve the structural constraint/conflict graph once, generating an independent set candidate bitstring pool"
-                    }
-                  ]
-                },
-                {
-                  "text": "Classical re-scoring and downhill polish",
-                  "children": [
-                    {
-                      "text": "At each real-time operational step, cached bitstrings are evaluated against live traffic demand and polished via single-flip local descent"
-                    }
-                  ]
-                },
-                {
-                  "text": "Allows millisecond solver latency"
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "Equations (4) and (5) contrast the two physical Hamiltonians governing these backends (Slide 13): the Pauli-$Z$ Ising cost Hamiltonian executed on IBM Quantum Heron and the analogue neutral-atom Rydberg Hamiltonian driven by Rabi frequency $\\Omega(t)$, detuning $\\delta(t)$, Rydberg occupation $n_i$, and $C_6 / R_{ij}^6$ blockade interactions on Pasqal Fresnel. Slide 11 compares the two hardware targets side by side: Pasqal's room-temperature 100-qubit Fresnel QPU ($<10\\ \\mathrm{kW}$, optical tweezers with SLM/AOD register) and IBM Quantum Heron (156-qubit tunable-coupler processor)."
         },
         {
           "type": "equation",
           "number": "4",
           "label": "Equation (4) · IBM Heron Ising Cost Hamiltonian",
           "latex": "H_C = C' + \\sum_{i} h_i Z_i + \\sum_{i < j} J_{ij} Z_i Z_j",
-          "caption": "Pauli-Z spin mapping of local biases h_i and logical transceiver couplings J_{ij} executed on IBM Quantum Heron (Slide 13)."
+          "caption": "Pauli-$Z$ spin mapping of local biases $h_i$ and logical transceiver couplings $J_{ij}$ executed on IBM Quantum Heron (Slide 13)."
         },
         {
           "type": "equation",
           "number": "5",
           "label": "Equation (5) · Pasqal Neutral-Atom Rydberg Hamiltonian",
           "latex": "H(t) = \\frac{\\hbar \\Omega(t)}{2} \\sum_{i} X_i - \\hbar \\delta(t) \\sum_{i} n_i + \\sum_{i < j} \\frac{C_6}{R_{ij}^6} n_i n_j",
-          "caption": "Analogue Rydberg evolution driven by Rabi frequency Ω(t), detuning δ(t), occupation n_i = |r_i⟩⟨r_i|, and van der Waals blockade C_6 / R_{ij}^6 (Slide 13)."
+          "caption": "Analogue Rydberg evolution driven by Rabi frequency $\\Omega(t)$, detuning $\\delta(t)$, occupation $n_i = |r_i\\rangle\\langle r_i|$, and van der Waals blockade $C_6 / R_{ij}^6$ (Slide 13)."
         },
         {
           "type": "figure",
@@ -798,6 +346,14 @@
           "width": 1859,
           "height": 920,
           "page": 11
+        },
+        {
+          "type": "subheading",
+          "text": "Solve Once, Re-Score Live Architecture"
+        },
+        {
+          "type": "paragraph",
+          "text": "Because physical base-station tower locations and their underlying geometric conflict graphs remain static over time, calling a QPU repeatedly at every short operational interval is computationally redundant. Our 'Solve Once, Re-Score Live' architecture decouples structural quantum sampling from real-time network control: offline QPU execution solves the static constraint and conflict graph once to populate a reusable candidate pool of independent-set bitstrings, and at each live operational step those cached bitstrings are rapidly re-scored against current traffic demand and refined via classical single-flip local descent (downhill polish), achieving millisecond solver latency."
         }
       ]
     },
@@ -807,6 +363,10 @@
       "title": "Benchmarked Results & Responsible Equity Audit",
       "level": 2,
       "blocks": [
+        {
+          "type": "paragraph",
+          "text": "All 19 classical, heuristic, quantum, and hybrid solvers were evaluated under the operational reward metric of Equation (1) (`Reward = Served Demand − 2 × Energy Consumed − 8 × Unserved Demand`). As summarised in the benchmark table below and visualised in Slide 14, classical simulated `QUBO` achieves the highest net reward (`+34,066`), closely followed by `IBM-MIS` (`+20,905`), classical `Knapsack` (`+20,616`), `Pasqal-MIS` (`+19,445`), and `IBM-QUBO` (`+16,766`), with `IBM-QAOA` scoring `+7,213`. Crucially, every leading quantum and hybrid formulation substantially outperforms the classical `Greedy` baseline (`+6,988`), the genetic baseline (`−7,081`), and the `Unoptimized always-on` network (`−72,079`), while the cached QPU bitstring pool with single-flip downhill polish keeps runtime latency at the millisecond scale."
+        },
         {
           "type": "table",
           "headers": [
@@ -882,6 +442,10 @@
           "page": 14
         },
         {
+          "type": "paragraph",
+          "text": "Beyond aggregate energy savings, every solver was audited against the NQCC STATES responsible-quantum framework—Societally Beneficial, Transparent, Equitable, and Safe—by examining whether energy-saving policies introduce demographic service inequity. Comparing demand-loss spread across affluent, middle, and deprived neighbourhoods (Slide 15) reveals that naive energy-saving policies disproportionately degrade coverage in deprived areas, producing up to an 18.8% spread. By contrast, `IBM-MIS` narrows the inter-neighbourhood spread to 10.6%, highlighting the importance of embedding explicit fairness-constrained SLAs alongside energy minimisation."
+        },
+        {
           "type": "figure",
           "kind": "slide",
           "id": "slide-15-equity-analysis",
@@ -905,48 +469,16 @@
       "level": 2,
       "blocks": [
         {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Energy savings",
-              "children": [
-                {
-                  "text": "Significant reduction in RAN electricity consumption"
-                },
-                {
-                  "text": "Achieved via dynamically sleeping transceivers to attain minimum viable network"
-                },
-                {
-                  "text": "Small-scale simulation achieved ~40% reduction"
-                }
-              ]
-            },
-            {
-              "text": "CO₂ reduction & cost savings",
-              "children": [
-                {
-                  "text": "Direct translation of energy saving to CO₂ emissions reduction and money saved"
-                }
-              ]
-            }
-          ]
+          "type": "paragraph",
+          "text": "Dynamically putting idle transceivers to sleep so the network continuously tracks a minimum viable topology delivers substantial reductions in RAN electricity consumption, achieving approximately 40% energy reduction in our small-scale simulation. Because radio access electricity burn maps directly onto both operating expenditure and grid carbon intensity, these energy savings translate directly into CO₂ emissions reductions and operational cost savings."
         },
         {
           "type": "subheading",
           "text": "Scalability & Responsible Quantum Principles (STATES)"
         },
         {
-          "type": "list",
-          "ordered": false,
-          "items": [
-            {
-              "text": "Exact combinatorial search scales exponentially as $O(2^N)$ with transceiver count, motivating QPU-assisted candidate pool generation paired with millisecond classical local descent."
-            },
-            {
-              "text": "Guided by NQCC STATES principles: Societally Beneficial; Trusted, Transparent & Explainable; Equitable, Fair & Inclusive; and Safe, Reliable & Accountable (Slide 5)."
-            }
-          ]
+          "type": "paragraph",
+          "text": "As cellular deployments scale to larger urban footprints, exact combinatorial topology search grows exponentially as $\\mathcal{O}(2^N)$ with transceiver count, motivating QPU-assisted offline candidate pool generation paired with millisecond classical local descent for real-time deployment. Throughout design and evaluation, the architecture was guided by the NQCC STATES principles (Slide 5): Societally Beneficial; Trusted, Transparent & Explainable; Equitable, Fair & Inclusive; and Safe, Reliable & Accountable."
         }
       ]
     }

@@ -1,0 +1,36 @@
+{
+  "id": "my-command-centre",
+  "slug": "my-command-centre",
+  "title": "My Command Centre",
+  "shortTitle": "Command Centre",
+  "category": "Local-First Productivity",
+  "sublabel": "Directive Deck & Scratchpad",
+  "placardLabel": "Command Centre · Local-First",
+  "year": "2026",
+  "date": "2026",
+  "sortDate": "2026-06",
+  "venue": "Personal Build · Open Source",
+  "status": "Fun Project",
+  "motif": "command-directive-prism",
+  "previewOnly": true,
+  "hasFullArticle": false,
+  "abstractLabel": "PROJECT OVERVIEW",
+  "summary": "A local-first personal workspace combining a priority directive deck with an autosaving rich-text scratchpad for uninterrupted daily execution. Built with isolated DATA_DIR persistence and repeatable per-user lifecycle setup across macOS, Windows, and Linux.",
+  "abstract": "A local-first personal workspace combining a priority directive deck with an autosaving rich-text scratchpad for uninterrupted daily execution. Built with isolated DATA_DIR persistence and repeatable per-user lifecycle setup across macOS, Windows, and Linux.",
+  "highlightsLabel": "HIGHLIGHTS",
+  "highlights": [
+    "Priority directive deck paired with an autosaving rich-text scratchpad for focused local-first execution.",
+    "Isolated DATA_DIR state persistence keeping workspace records self-contained and cleanly portable.",
+    "Repeatable per-user lifecycle setup scripts supporting macOS, Windows, and Linux environments."
+  ],
+  "tags": [
+    "Local-First",
+    "Directive Deck",
+    "Rich-Text Scratchpad",
+    "Cross-Platform"
+  ],
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "githubUrl": "https://github.com/aadi-deshmukh/my_command_centre"
+}

@@ -92,7 +92,7 @@
         "Aaditya Deshmukh & Team 9"
       ],
       "date": "2026",
-      "readingTime": "7 min read",
+      "readingTime": "11 min read",
       "articleDataUrl": "./data/works/ukqhack26.json",
       "award": "1st Place Winner · 2026 UK Quantum Hackathon (Team 9)",
       "credits": "Team 9: Aaditya Deshmukh, Mohamed Saleh, Maksym Matviievskyi, Oluwanifemi Akinloose, Petru Craciun, Salizhan Kylychbekov · Mentor: Tushar Srivastava (Tech Mahindra) · Hardware: Azure Pasqal",
@@ -609,6 +609,133 @@
       "authors": [
         "Aaditya Deshmukh"
       ],
+      "articleDataUrl": "",
+      "documentUrl": "",
+      "body": [],
+      "links": []
+    }
+  ],
+  "funWorks": [
+    {
+      "id": "my-command-centre",
+      "slug": "my-command-centre",
+      "title": "My Command Centre",
+      "shortTitle": "Command Centre",
+      "category": "Local-First Productivity",
+      "sublabel": "Directive Deck & Scratchpad",
+      "placardLabel": "Command Centre · Local-First",
+      "status": "Fun Project",
+      "year": "2026",
+      "date": "2026",
+      "sortDate": "2026-06",
+      "venue": "Personal Build · Open Source",
+      "motif": "command-directive-prism",
+      "featured": false,
+      "previewOnly": true,
+      "hasFullArticle": false,
+      "abstractLabel": "PROJECT OVERVIEW",
+      "summary": "A local-first personal workspace combining a priority directive deck with an autosaving rich-text scratchpad for uninterrupted daily execution. Built with isolated DATA_DIR persistence and repeatable per-user lifecycle setup across macOS, Windows, and Linux.",
+      "abstract": "A local-first personal workspace combining a priority directive deck with an autosaving rich-text scratchpad for uninterrupted daily execution. Built with isolated DATA_DIR persistence and repeatable per-user lifecycle setup across macOS, Windows, and Linux.",
+      "highlightsLabel": "HIGHLIGHTS",
+      "highlights": [
+        "Priority directive deck paired with an autosaving rich-text scratchpad for focused local-first execution.",
+        "Isolated DATA_DIR state persistence keeping workspace records self-contained and cleanly portable.",
+        "Repeatable per-user lifecycle setup scripts supporting macOS, Windows, and Linux environments."
+      ],
+      "tags": [
+        "Local-First",
+        "Directive Deck",
+        "Rich-Text Scratchpad",
+        "Cross-Platform"
+      ],
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "githubUrl": "https://github.com/aadi-deshmukh/my_command_centre",
+      "articleDataUrl": "",
+      "documentUrl": "",
+      "body": [],
+      "links": []
+    },
+    {
+      "id": "wardrobe-scout",
+      "slug": "wardrobe-scout",
+      "title": "Wardrobe Scout",
+      "shortTitle": "Wardrobe Scout",
+      "category": "Vision & Fit Workbench",
+      "sublabel": "FashionSigLIP & Price Tracking",
+      "placardLabel": "Wardrobe Scout · Vision & Fit",
+      "status": "Fun Project",
+      "year": "2026",
+      "date": "2026",
+      "sortDate": "2026-05",
+      "venue": "Personal Build · Open Source",
+      "motif": "wardrobe-lens-lattice",
+      "featured": false,
+      "previewOnly": true,
+      "hasFullArticle": false,
+      "abstractLabel": "PROJECT OVERVIEW",
+      "summary": "A local-first menswear fit-deduction and 90-day price-tracking workbench powered by Marqo-FashionSigLIP and hybrid computer vision. Engineered to run privately on Apple Silicon and Mac hardware across MPS, MLX, and CPU backends.",
+      "abstract": "A local-first menswear fit-deduction and 90-day price-tracking workbench powered by Marqo-FashionSigLIP and hybrid computer vision. Engineered to run privately on Apple Silicon and Mac hardware across MPS, MLX, and CPU backends.",
+      "highlightsLabel": "HIGHLIGHTS",
+      "highlights": [
+        "Automated menswear fit-deduction pipeline aligning garment measurements against reference silhouettes.",
+        "90-day local price-history tracking for monitoring sizing availability and markdown trajectories.",
+        "Marqo-FashionSigLIP and hybrid vision inference tuned for Mac MPS, MLX, and CPU execution."
+      ],
+      "tags": [
+        "Local-First",
+        "FashionSigLIP",
+        "Hybrid Vision",
+        "MLX / MPS",
+        "Price Tracking"
+      ],
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "githubUrl": "https://github.com/aadi-deshmukh/shopping_scout",
+      "articleDataUrl": "",
+      "documentUrl": "",
+      "body": [],
+      "links": []
+    },
+    {
+      "id": "finance-hub",
+      "slug": "finance-hub",
+      "title": "Finance Hub",
+      "shortTitle": "Finance Hub",
+      "category": "Personal Finance System",
+      "sublabel": "FastAPI · SQLite · Vue 3",
+      "placardLabel": "Finance Hub · Local Ledger",
+      "status": "Fun Project",
+      "year": "2026",
+      "date": "2026",
+      "sortDate": "2026-04",
+      "venue": "Personal Build · Open Source",
+      "motif": "finance-ledger-vault",
+      "featured": false,
+      "previewOnly": true,
+      "hasFullArticle": false,
+      "abstractLabel": "PROJECT OVERVIEW",
+      "summary": "A local-first, single-user personal finance application built with FastAPI, SQLite, and Vue 3 using strict integer minor-unit precision. Features profile-isolated workspaces, double-checked ledger reconciliation, and offline statement and receipt imports.",
+      "abstract": "A local-first, single-user personal finance application built with FastAPI, SQLite, and Vue 3 using strict integer minor-unit precision. Features profile-isolated workspaces, double-checked ledger reconciliation, and offline statement and receipt imports.",
+      "highlightsLabel": "HIGHLIGHTS",
+      "highlights": [
+        "FastAPI, SQLite, and Vue 3 architecture using strict integer minor-unit precision to eliminate floating-point drift.",
+        "Profile-isolated workspaces supporting structured ledger balancing and account reconciliation.",
+        "Offline bank statement and receipt import pipeline keeping all financial records strictly local."
+      ],
+      "tags": [
+        "FastAPI",
+        "SQLite",
+        "Vue 3",
+        "Local-First",
+        "Ledger Reconciliation"
+      ],
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "githubUrl": "https://github.com/aadi-deshmukh/finance_hub",
       "articleDataUrl": "",
       "documentUrl": "",
       "body": [],

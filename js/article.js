@@ -1195,6 +1195,7 @@
       renderFooter(data.profile);
 
       const works = Array.isArray(data.works) ? data.works : [];
+      const funWorks = Array.isArray(data.funWorks) ? data.funWorks : [];
       const honours = Array.isArray(data.honours) ? data.honours : [];
       let baseWork = null;
       if (honourParam) {
@@ -1202,7 +1203,9 @@
         if (baseWork) currentCollectionKind = 'honour';
       }
       if (!baseWork) {
-        baseWork = works.find((w) => w.slug === idOrSlug || w.id === idOrSlug) || null;
+        baseWork = works.find((w) => w.slug === idOrSlug || w.id === idOrSlug)
+          || funWorks.find((w) => w.slug === idOrSlug || w.id === idOrSlug)
+          || null;
       }
       if (!baseWork && idOrSlug) {
         baseWork = honours.find((h) => h.slug === idOrSlug || h.id === idOrSlug) || null;

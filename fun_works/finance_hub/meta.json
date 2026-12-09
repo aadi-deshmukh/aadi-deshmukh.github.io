@@ -1,0 +1,37 @@
+{
+  "id": "finance-hub",
+  "slug": "finance-hub",
+  "title": "Finance Hub",
+  "shortTitle": "Finance Hub",
+  "category": "Personal Finance System",
+  "sublabel": "FastAPI · SQLite · Vue 3",
+  "placardLabel": "Finance Hub · Local Ledger",
+  "year": "2026",
+  "date": "2026",
+  "sortDate": "2026-04",
+  "venue": "Personal Build · Open Source",
+  "status": "Fun Project",
+  "motif": "finance-ledger-vault",
+  "previewOnly": true,
+  "hasFullArticle": false,
+  "abstractLabel": "PROJECT OVERVIEW",
+  "summary": "A local-first, single-user personal finance application built with FastAPI, SQLite, and Vue 3 using strict integer minor-unit precision. Features profile-isolated workspaces, double-checked ledger reconciliation, and offline statement and receipt imports.",
+  "abstract": "A local-first, single-user personal finance application built with FastAPI, SQLite, and Vue 3 using strict integer minor-unit precision. Features profile-isolated workspaces, double-checked ledger reconciliation, and offline statement and receipt imports.",
+  "highlightsLabel": "HIGHLIGHTS",
+  "highlights": [
+    "FastAPI, SQLite, and Vue 3 architecture using strict integer minor-unit precision to eliminate floating-point drift.",
+    "Profile-isolated workspaces supporting structured ledger balancing and account reconciliation.",
+    "Offline bank statement and receipt import pipeline keeping all financial records strictly local."
+  ],
+  "tags": [
+    "FastAPI",
+    "SQLite",
+    "Vue 3",
+    "Local-First",
+    "Ledger Reconciliation"
+  ],
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "githubUrl": "https://github.com/aadi-deshmukh/finance_hub"
+}

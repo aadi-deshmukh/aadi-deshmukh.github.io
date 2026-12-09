@@ -32,6 +32,7 @@ from PIL import Image, ImageChops
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKS_DIR = REPO_ROOT / "works"
+FUN_WORKS_DIR = REPO_ROOT / "fun_works"
 HONOURS_DIR = REPO_ROOT / "honours"
 DATA_WORKS_DIR = REPO_ROOT / "data" / "works"
 ASSETS_WORKS_DIR = REPO_ROOT / "assets" / "works"
@@ -1873,6 +1874,73 @@ def parse_dossier_work(
     # Construct ordered dossier sections combining technical notes, KaTeX equations, and slide figures
     sections: list[dict[str, Any]] = []
 
+    ukq_equations: dict[str, dict[str, Any]] = {}
+    if slug == "ukqhack26":
+        ukq_equations = {
+            "1": {
+                "type": "equation",
+                "number": "1",
+                "label": "Equation (1) · Operational Evaluation Objective",
+                "latex": r"\mathrm{Reward} = \mathrm{Served\ Demand} - 2 \times \mathrm{Energy\ Consumed} - 8 \times \mathrm{Unserved\ Demand}",
+                "caption": "Multi-metric evaluator penalising energy burn (2×) and SLA violations (8×), subject to 100% SLA requiring Unserved Demand = 0.",
+            },
+            "2": {
+                "type": "equation",
+                "number": "2",
+                "label": "Equation (2) · 3×3 Grid MILP Objective & Demand Constraint",
+                "latex": r"\min E(R, G) = \sum_{i=1}^{9} (R_i + 2G_i), \quad R_i, G_i \in \{0, 1\}, \quad S_c = \sum_{i \in N(c)} (R_i + 2G_i) \ge D_c",
+                "caption": "Dual-band radio activation cost across base-station transceivers (standard $R = +1$, boost $G = +2$) constrained to satisfy local spatial demand $D_c$.",
+            },
+            "3": {
+                "type": "equation",
+                "number": "3",
+                "label": "Equation (3) · QUBO Penalty Transformation",
+                "latex": r"H_{\mathrm{QUBO}} = \sum_{i} (R_i + 2G_i) + \lambda \sum_{c} (S_c - D_c - s_c)^2 = C + \sum_{i} a_i x_i + \sum_{i < j} b_{ij} x_i x_j = x^T Q x + C",
+                "caption": "Slack-variable QUBO encoding translating capacity constraints into quadratic Ising/QPU couplings (Slide 12).",
+            },
+            "4": {
+                "type": "equation",
+                "number": "4",
+                "label": "Equation (4) · IBM Heron Ising Cost Hamiltonian",
+                "latex": r"H_C = C' + \sum_{i} h_i Z_i + \sum_{i < j} J_{ij} Z_i Z_j",
+                "caption": "Pauli-$Z$ spin mapping of local biases $h_i$ and logical transceiver couplings $J_{ij}$ executed on IBM Quantum Heron (Slide 13).",
+            },
+            "5": {
+                "type": "equation",
+                "number": "5",
+                "label": "Equation (5) · Pasqal Neutral-Atom Rydberg Hamiltonian",
+                "latex": r"H(t) = \frac{\hbar \Omega(t)}{2} \sum_{i} X_i - \hbar \delta(t) \sum_{i} n_i + \sum_{i < j} \frac{C_6}{R_{ij}^6} n_i n_j",
+                "caption": "Analogue Rydberg evolution driven by Rabi frequency $\\Omega(t)$, detuning $\\delta(t)$, occupation $n_i = |r_i\\rangle\\langle r_i|$, and van der Waals blockade $C_6 / R_{ij}^6$ (Slide 13).",
+            },
+        }
+
+    manuscript_path = WORKS_DIR / slug / "manuscript.json"
+    manuscript_sections: dict[str, Any] = {}
+    if manuscript_path.exists():
+        manuscript_sections = json.loads(manuscript_path.read_text(encoding="utf-8")).get("sections", {})
+
+    slot_registry: dict[str, list[dict[str, Any]]] = {}
+    for eq_num, eq_blk in ukq_equations.items():
+        slot_registry[f"eq:{eq_num}"] = [eq_blk]
+    for fig_blk in pres_parsed["allFigures"]:
+        slot_registry[f"fig:{fig_blk['id']}"] = [fig_blk]
+    for sec_key, sec_blks in notes_sec_map.items():
+        tables = [b for b in sec_blks if b.get("type") == "table"]
+        if tables:
+            slot_registry[f"notes_table:{sec_key}"] = tables
+
+    def resolve_section_blocks(section_key: str, default_blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        override = manuscript_sections.get(section_key)
+        if isinstance(override, list) and override:
+            resolved: list[dict[str, Any]] = []
+            for blk in override:
+                if isinstance(blk, dict) and blk.get("type") == "slot":
+                    resolved.extend(slot_registry.get(blk.get("ref", ""), []))
+                elif isinstance(blk, dict):
+                    resolved.append(dict(blk))
+            return resolved
+        return default_blocks
+
     def add_section(sec_id: str, number: str, title: str, blocks: list[dict[str, Any]]) -> None:
         if blocks:
             sections.append({
@@ -1884,80 +1952,56 @@ def parse_dossier_work(
             })
 
     # 1. Problem Statement & Strategic Pivot
-    s1_blocks = list(notes_sec_map.get("problem", []))
-    s1_blocks.extend(figs_by_sec.get("problem", []))
+    s1_default = list(notes_sec_map.get("problem", []))
+    s1_default.extend(figs_by_sec.get("problem", []))
+    s1_blocks = resolve_section_blocks("problem", s1_default)
     add_section("sec-1-problem-statement", "1", "Problem Statement & Strategic Pivot", s1_blocks)
 
     # 2. Architecture & Solution Pipeline
-    s2_blocks = list(notes_sec_map.get("pipeline", []))
-    if slug == "ukqhack26" and s2_blocks:
-        s2_blocks.append({
-            "type": "equation",
-            "number": "1",
-            "label": "Equation (1) · Operational Evaluation Objective",
-            "latex": r"\mathrm{Reward} = \mathrm{Served\ Demand} - 2 \times \mathrm{Energy\ Consumed} - 8 \times \mathrm{Unserved\ Demand}",
-            "caption": "Multi-metric evaluator penalising energy burn (2×) and SLA violations (8×), subject to 100% SLA requiring Unserved Demand = 0.",
-        })
+    s2_default = list(notes_sec_map.get("pipeline", []))
+    if slug == "ukqhack26" and s2_default:
+        s2_default.append(ukq_equations["1"])
+    s2_blocks = resolve_section_blocks("pipeline", s2_default)
     add_section("sec-2-architecture-pipeline", "2", "Architecture & Solution Pipeline", s2_blocks)
 
     # 3. Physics, Radio Propagation & Mobility Engine
-    s3_blocks = list(notes_sec_map.get("physics", []))
-    s3_blocks.extend(figs_by_sec.get("physics", []))
+    s3_default = list(notes_sec_map.get("physics", []))
+    s3_default.extend(figs_by_sec.get("physics", []))
+    s3_blocks = resolve_section_blocks("physics", s3_default)
     add_section("sec-3-physics-mobility", "3", "Physics, Radio Propagation & Mobility Engine", s3_blocks)
 
     # 4. Classical Optimisation & QUBO Formulation
-    s4_blocks = list(notes_sec_map.get("classical", []))
-    if slug == "ukqhack26" and s4_blocks:
-        s4_blocks.append({
-            "type": "equation",
-            "number": "2",
-            "label": "Equation (2) · 3×3 Grid MILP Objective & Demand Constraint",
-            "latex": r"\min E(R, G) = \sum_{i=1}^{9} (R_i + 2G_i), \quad R_i, G_i \in \{0, 1\}, \quad S_c = \sum_{i \in N(c)} (R_i + 2G_i) \ge D_c",
-            "caption": "Dual-band radio activation cost across base-station transceivers (standard R = +1, boost G = +2) constrained to satisfy local spatial demand D_c.",
-        })
-        s4_blocks.append({
-            "type": "equation",
-            "number": "3",
-            "label": "Equation (3) · QUBO Penalty Transformation",
-            "latex": r"H_{\mathrm{QUBO}} = \sum_{i} (R_i + 2G_i) + \lambda \sum_{c} (S_c - D_c - s_c)^2 = C + \sum_{i} a_i x_i + \sum_{i < j} b_{ij} x_i x_j = x^T Q x + C",
-            "caption": "Slack-variable QUBO encoding translating capacity constraints into quadratic Ising/QPU couplings (Slide 12).",
-        })
-    s4_blocks.extend(figs_by_sec.get("classical", []))
+    s4_default = list(notes_sec_map.get("classical", []))
+    if slug == "ukqhack26" and s4_default:
+        s4_default.append(ukq_equations["2"])
+        s4_default.append(ukq_equations["3"])
+    s4_default.extend(figs_by_sec.get("classical", []))
+    s4_blocks = resolve_section_blocks("classical", s4_default)
     add_section("sec-4-classical-qubo", "4", "Classical Optimisation & QUBO Formulation", s4_blocks)
 
     # 5. Quantum Implementations & Live-Scoring Architecture
-    s5_blocks = list(notes_sec_map.get("quantum", []))
-    if slug == "ukqhack26" and s5_blocks:
-        s5_blocks.append({
-            "type": "equation",
-            "number": "4",
-            "label": "Equation (4) · IBM Heron Ising Cost Hamiltonian",
-            "latex": r"H_C = C' + \sum_{i} h_i Z_i + \sum_{i < j} J_{ij} Z_i Z_j",
-            "caption": "Pauli-Z spin mapping of local biases h_i and logical transceiver couplings J_{ij} executed on IBM Quantum Heron (Slide 13).",
-        })
-        s5_blocks.append({
-            "type": "equation",
-            "number": "5",
-            "label": "Equation (5) · Pasqal Neutral-Atom Rydberg Hamiltonian",
-            "latex": r"H(t) = \frac{\hbar \Omega(t)}{2} \sum_{i} X_i - \hbar \delta(t) \sum_{i} n_i + \sum_{i < j} \frac{C_6}{R_{ij}^6} n_i n_j",
-            "caption": "Analogue Rydberg evolution driven by Rabi frequency Ω(t), detuning δ(t), occupation n_i = |r_i⟩⟨r_i|, and van der Waals blockade C_6 / R_{ij}^6 (Slide 13).",
-        })
-    s5_blocks.extend(figs_by_sec.get("quantum", []))
+    s5_default = list(notes_sec_map.get("quantum", []))
+    if slug == "ukqhack26" and s5_default:
+        s5_default.append(ukq_equations["4"])
+        s5_default.append(ukq_equations["5"])
+    s5_default.extend(figs_by_sec.get("quantum", []))
+    s5_blocks = resolve_section_blocks("quantum", s5_default)
     add_section("sec-5-quantum-implementations", "5", "Quantum Implementations & Live-Scoring Architecture", s5_blocks)
 
     # 6. Benchmarked Results & Responsible Equity Audit
-    s6_blocks = list(notes_sec_map.get("results", []))
-    s6_blocks.extend(figs_by_sec.get("results", []))
+    s6_default = list(notes_sec_map.get("results", []))
+    s6_default.extend(figs_by_sec.get("results", []))
+    s6_blocks = resolve_section_blocks("results", s6_default)
     add_section("sec-6-results-equity", "6", "Benchmarked Results & Responsible Equity Audit", s6_blocks)
 
     # 7. Business, Industrial & Societal Impact
-    s7_blocks = list(notes_sec_map.get("impact", []))
-    if slug == "ukqhack26" and s7_blocks:
-        s7_blocks.append({
+    s7_default = list(notes_sec_map.get("impact", []))
+    if slug == "ukqhack26" and s7_default:
+        s7_default.append({
             "type": "subheading",
             "text": "Scalability & Responsible Quantum Principles (STATES)",
         })
-        s7_blocks.append({
+        s7_default.append({
             "type": "list",
             "ordered": False,
             "items": [
@@ -1965,6 +2009,7 @@ def parse_dossier_work(
                 {"text": "Guided by NQCC STATES principles: Societally Beneficial; Trusted, Transparent & Explainable; Equitable, Fair & Inclusive; and Safe, Reliable & Accountable (Slide 5)."},
             ],
         })
+    s7_blocks = resolve_section_blocks("impact", s7_default)
     add_section("sec-7-impact-feasibility", "7", "Business, Industrial & Societal Impact", s7_blocks)
 
     # Fallback: append any remaining unplaced notes sections or slide figures
@@ -4847,7 +4892,112 @@ HONOUR_MOTIFS = (
     "keynote-spire",
     "shield-monolith",
 )
+FUN_WORK_MOTIFS = (
+    "command-directive-prism",
+    "wardrobe-lens-lattice",
+    "finance-ledger-vault",
+)
 TROPHY_PHOTO_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".heic")
+
+
+def sync_all_fun_works(content_data: dict[str, Any]) -> int:
+    """
+    Catalog fun_works/<slug>/meta.json entries, normalize year-only dates,
+    validate jewel/neon-glass motifs, and sort newest-first into content_data['funWorks'].
+    """
+    existing_fun: list[dict[str, Any]] = list(content_data.get("funWorks", []))
+    synced_fun: list[dict[str, Any]] = []
+    synced_count = 0
+
+    if FUN_WORKS_DIR.exists():
+        for sub in sorted(FUN_WORKS_DIR.iterdir()):
+            if not sub.is_dir() or sub.name.startswith("."):
+                continue
+            slug = sub.name
+            meta_path = sub / "meta.json"
+            if not meta_path.exists():
+                continue
+
+            print(f"Syncing fun_works/{slug}/...")
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+
+            entry_id = str(meta.get("id") or slug_to_id(slug)).strip()
+            entry_slug = str(meta.get("slug") or slug).strip()
+            fallback_motif = FUN_WORK_MOTIFS[synced_count % len(FUN_WORK_MOTIFS)]
+            motif = str(meta.get("motif") or fallback_motif).strip()
+            if motif not in FUN_WORK_MOTIFS:
+                motif = fallback_motif
+
+            norm_year = normalize_year_only(meta.get("year") or meta.get("date"), "2026")
+            norm_date = normalize_year_only(meta.get("date") or norm_year, norm_year)
+
+            matched_existing = None
+            for existing in existing_fun:
+                if (existing.get("slug") == entry_slug) or (existing.get("id") == entry_id):
+                    matched_existing = existing
+                    break
+
+            target = dict(matched_existing) if matched_existing is not None else {}
+            target["id"] = entry_id
+            target["slug"] = entry_slug
+            target["title"] = str(meta.get("title") or target.get("title") or entry_slug).strip()
+            if meta.get("shortTitle") or target.get("shortTitle"):
+                target["shortTitle"] = str(meta.get("shortTitle") or target.get("shortTitle")).strip()
+            target["category"] = str(meta.get("category") or target.get("category") or "Fun Project").strip()
+            target["sublabel"] = str(meta.get("sublabel") or target.get("sublabel") or "").strip()
+            if meta.get("placardLabel") or target.get("placardLabel"):
+                target["placardLabel"] = str(meta.get("placardLabel") or target.get("placardLabel")).strip()
+            target["status"] = str(meta.get("status") or target.get("status") or "Fun Project").strip()
+            target["year"] = norm_year
+            target["date"] = norm_date
+            if meta.get("sortDate"):
+                target["sortDate"] = str(meta["sortDate"]).strip()
+            target["venue"] = str(meta.get("venue") or target.get("venue") or "").strip()
+            target["motif"] = motif
+            target["featured"] = bool(meta.get("featured", target.get("featured", False)))
+            target["previewOnly"] = True
+            target["hasFullArticle"] = False
+            target["abstractLabel"] = str(meta.get("abstractLabel") or target.get("abstractLabel") or "PROJECT OVERVIEW").strip()
+            target["summary"] = str(meta.get("summary") or target.get("summary") or "").strip()
+            target["abstract"] = str(meta.get("abstract") or target.get("abstract") or target["summary"]).strip()
+            if meta.get("highlightsLabel") or target.get("highlightsLabel"):
+                target["highlightsLabel"] = str(meta.get("highlightsLabel") or target.get("highlightsLabel")).strip()
+            if isinstance(meta.get("highlights"), list):
+                target["highlights"] = [str(h).strip() for h in meta["highlights"] if str(h).strip()]
+            elif "highlights" not in target:
+                target["highlights"] = []
+            if isinstance(meta.get("tags"), list):
+                target["tags"] = [str(t).strip() for t in meta["tags"] if str(t).strip()]
+            elif "tags" not in target:
+                target["tags"] = []
+            if isinstance(meta.get("authors"), list):
+                target["authors"] = [str(a).strip() for a in meta["authors"] if str(a).strip()]
+            elif "authors" not in target:
+                target["authors"] = ["Aaditya Deshmukh"]
+            github_url = str(meta.get("githubUrl") or target.get("githubUrl") or "").strip()
+            if github_url:
+                target["githubUrl"] = github_url
+            else:
+                target.pop("githubUrl", None)
+            target["articleDataUrl"] = ""
+            target["documentUrl"] = ""
+            target["body"] = []
+            target["links"] = []
+
+            synced_fun.append(target)
+            synced_count += 1
+
+    fun_list = synced_fun if synced_count > 0 else existing_fun
+
+    for entry in fun_list:
+        norm_year = normalize_year_only(entry.get("year") or entry.get("date"), "2026")
+        entry["year"] = norm_year
+        entry["date"] = normalize_year_only(entry.get("date") or norm_year, norm_year)
+        entry["documentUrl"] = ""
+
+    fun_list.sort(key=extract_chrono_score, reverse=True)
+    content_data["funWorks"] = fun_list
+    return synced_count
 
 
 def sync_all_honours(content_data: dict[str, Any]) -> int:
@@ -4914,6 +5064,8 @@ def sync_all_honours(content_data: dict[str, Any]) -> int:
             target["id"] = entry_id
             target["slug"] = entry_slug
             target["title"] = str(meta.get("title") or target.get("title") or entry_slug).strip()
+            if meta.get("shortTitle") or target.get("shortTitle"):
+                target["shortTitle"] = str(meta.get("shortTitle") or target.get("shortTitle")).strip()
             if meta.get("shortTitle") or target.get("shortTitle"):
                 target["shortTitle"] = str(meta.get("shortTitle") or target.get("shortTitle")).strip()
             target["category"] = str(meta.get("category") or target.get("category") or "Honours & Recognition").strip()
@@ -5143,8 +5295,9 @@ def sync_all_works() -> None:
     works_list.sort(key=extract_chrono_score, reverse=True)
     content_data["works"] = works_list
     honours_synced = sync_all_honours(content_data)
+    fun_works_synced = sync_all_fun_works(content_data)
     CONTENT_JSON_PATH.write_text(json.dumps(content_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Updated content.json cleanly ({synced_count} work(s) synced, {honours_synced} honour folder(s) synced).")
+    print(f"Updated content.json cleanly ({synced_count} work(s) synced, {honours_synced} honour folder(s) synced, {fun_works_synced} fun work folder(s) synced).")
 
 
 if __name__ == "__main__":

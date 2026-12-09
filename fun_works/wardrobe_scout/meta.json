@@ -1,0 +1,37 @@
+{
+  "id": "wardrobe-scout",
+  "slug": "wardrobe-scout",
+  "title": "Wardrobe Scout",
+  "shortTitle": "Wardrobe Scout",
+  "category": "Vision & Fit Workbench",
+  "sublabel": "FashionSigLIP & Price Tracking",
+  "placardLabel": "Wardrobe Scout · Vision & Fit",
+  "year": "2026",
+  "date": "2026",
+  "sortDate": "2026-05",
+  "venue": "Personal Build · Open Source",
+  "status": "Fun Project",
+  "motif": "wardrobe-lens-lattice",
+  "previewOnly": true,
+  "hasFullArticle": false,
+  "abstractLabel": "PROJECT OVERVIEW",
+  "summary": "A local-first menswear fit-deduction and 90-day price-tracking workbench powered by Marqo-FashionSigLIP and hybrid computer vision. Engineered to run privately on Apple Silicon and Mac hardware across MPS, MLX, and CPU backends.",
+  "abstract": "A local-first menswear fit-deduction and 90-day price-tracking workbench powered by Marqo-FashionSigLIP and hybrid computer vision. Engineered to run privately on Apple Silicon and Mac hardware across MPS, MLX, and CPU backends.",
+  "highlightsLabel": "HIGHLIGHTS",
+  "highlights": [
+    "Automated menswear fit-deduction pipeline aligning garment measurements against reference silhouettes.",
+    "90-day local price-history tracking for monitoring sizing availability and markdown trajectories.",
+    "Marqo-FashionSigLIP and hybrid vision inference tuned for Mac MPS, MLX, and CPU execution."
+  ],
+  "tags": [
+    "Local-First",
+    "FashionSigLIP",
+    "Hybrid Vision",
+    "MLX / MPS",
+    "Price Tracking"
+  ],
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "githubUrl": "https://github.com/aadi-deshmukh/shopping_scout"
+}
