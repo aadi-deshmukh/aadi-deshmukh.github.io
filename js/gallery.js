@@ -300,6 +300,7 @@
       'command-directive-prism',
       'wardrobe-lens-lattice',
       'finance-ledger-vault',
+      'interactive-mechanism-rig',
     ];
     const HONOUR_MOTIF_KEYS = [
       'oxford-mphys-scroll',
@@ -3078,6 +3079,114 @@
       flvBaseRing.rotateX(Math.PI * 0.5);
       const flvBase = track(new THREE.CylinderGeometry(0.165, 0.205, 0.052, 24));
 
+      // Fun Motif K: Interactive Mechanism Rig (Interactive Mechanisms) — Articulated Gear Train & Grashof Four-Bar Linkage
+      const createSpurGearShape = (teeth, outerR, rootR, holeR) => {
+        const s = new THREE.Shape();
+        const step = (Math.PI * 2) / teeth;
+        for (let i = 0; i < teeth; i += 1) {
+          const baseA = i * step;
+          const a0 = baseA - step * 0.28;
+          const a1 = baseA - step * 0.15;
+          const a2 = baseA + step * 0.15;
+          const a3 = baseA + step * 0.28;
+          const x0 = Math.cos(a0) * rootR;
+          const y0 = Math.sin(a0) * rootR;
+          if (i === 0) s.moveTo(x0, y0);
+          else s.lineTo(x0, y0);
+          s.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+          s.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+          s.lineTo(Math.cos(a3) * rootR, Math.sin(a3) * rootR);
+        }
+        s.closePath();
+        if (holeR > 0.002) {
+          const bore = new THREE.Path();
+          bore.absarc(0, 0, holeR, 0, Math.PI * 2, true);
+          s.holes.push(bore);
+        }
+        return s;
+      };
+
+      const createLinkageBarShape = (length, halfW, holeR) => {
+        const s = new THREE.Shape();
+        s.absarc(0, 0, halfW, Math.PI * 0.5, Math.PI * 1.5, false);
+        s.lineTo(length, -halfW);
+        s.absarc(length, 0, halfW, -Math.PI * 0.5, Math.PI * 0.5, false);
+        s.closePath();
+        if (holeR > 0.001 && holeR < halfW * 0.72) {
+          [0, length].forEach((hx) => {
+            const hole = new THREE.Path();
+            hole.absarc(hx, 0, holeR, 0, Math.PI * 2, true);
+            s.holes.push(hole);
+          });
+        }
+        return s;
+      };
+
+      const imrOuterFrameRing = track(new THREE.TorusGeometry(0.256, 0.017, 16, 56));
+      const imrFrameRimGold = track(new THREE.TorusGeometry(0.274, 0.0082, 12, 56));
+      const imrStanchion = track(new THREE.CylinderGeometry(0.011, 0.011, 0.044, 12));
+      imrStanchion.rotateX(Math.PI * 0.5);
+      const imrHarmonicRing = track(new THREE.TorusGeometry(0.214, 0.0095, 12, 48));
+      const imrBalanceGem = makeTrackedNonIndexedOcta(0.023, 0.9, 1.32, 0.9);
+      const imrDriveGear = makeCenteredExtrude(createSpurGearShape(12, 0.125, 0.101, 0.038), {
+        depth: 0.022,
+        bevelEnabled: true,
+        bevelThickness: 0.003,
+        bevelSize: 0.003,
+        bevelSegments: 2,
+        curveSegments: 8,
+      });
+      const imrDriveGearRing = track(new THREE.TorusGeometry(0.068, 0.010, 12, 28));
+      const imrDriveBearing = track(new THREE.TorusGeometry(0.038, 0.009, 12, 24));
+      const imrPinionGear = makeCenteredExtrude(createSpurGearShape(10, 0.104, 0.080, 0.030), {
+        depth: 0.020,
+        bevelEnabled: true,
+        bevelThickness: 0.003,
+        bevelSize: 0.003,
+        bevelSegments: 2,
+        curveSegments: 8,
+      });
+      const imrPinionHub = track(new THREE.TorusGeometry(0.033, 0.009, 12, 24));
+      const imrPinionBearing = track(new THREE.TorusGeometry(0.021, 0.007, 10, 20));
+      const imrCrankBar = makeCenteredExtrude(createLinkageBarShape(0.068, 0.016, 0.007), {
+        depth: 0.010,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 1,
+        curveSegments: 8,
+      });
+      const imrCouplerBar = makeCenteredExtrude(createLinkageBarShape(0.215, 0.018, 0.008), {
+        depth: 0.011,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 1,
+        curveSegments: 8,
+      });
+      const imrCouplerSpine = track(new THREE.BoxGeometry(0.155, 0.007, 0.015));
+      imrCouplerSpine.translate(0.1075, 0, 0);
+      const imrRockerBar = makeCenteredExtrude(createLinkageBarShape(0.195, 0.017, 0.008), {
+        depth: 0.010,
+        bevelEnabled: true,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 1,
+        curveSegments: 8,
+      });
+      const imrRockerSpine = track(new THREE.BoxGeometry(0.135, 0.007, 0.014));
+      imrRockerSpine.translate(0.0975, 0, 0);
+      const imrPivotAxle = track(new THREE.CylinderGeometry(0.0135, 0.0135, 0.092, 14));
+      imrPivotAxle.rotateX(Math.PI * 0.5);
+      const imrPivotCollar = track(new THREE.TorusGeometry(0.022, 0.006, 10, 24));
+      const imrPivotPearl = track(new THREE.SphereGeometry(0.017, 14, 12));
+      const imrPivotJewel = makeTrackedNonIndexedOcta(0.018, 1.0, 1.0, 0.55);
+      const imrLevRing = track(new THREE.TorusGeometry(0.118, 0.009, 12, 36));
+      imrLevRing.rotateX(Math.PI * 0.5);
+      const imrBaseRing = track(new THREE.TorusGeometry(0.154, 0.013, 12, 36));
+      imrBaseRing.rotateX(Math.PI * 0.5);
+      const imrBase = track(new THREE.CylinderGeometry(0.160, 0.200, 0.052, 24));
+
       motifGeoCache = {
         prismOuter,
         prismInner,
@@ -3191,8 +3300,89 @@
         flvBaseReserveDisc,
         flvBaseRing,
         flvBase,
+        imrOuterFrameRing,
+        imrFrameRimGold,
+        imrStanchion,
+        imrHarmonicRing,
+        imrBalanceGem,
+        imrDriveGear,
+        imrDriveGearRing,
+        imrDriveBearing,
+        imrPinionGear,
+        imrPinionHub,
+        imrPinionBearing,
+        imrCrankBar,
+        imrCouplerBar,
+        imrCouplerSpine,
+        imrRockerBar,
+        imrRockerSpine,
+        imrPivotAxle,
+        imrPivotCollar,
+        imrPivotPearl,
+        imrPivotJewel,
+        imrLevRing,
+        imrBaseRing,
+        imrBase,
       };
       return motifGeoCache;
+    }
+
+    function updateInteractiveMechanismRig(rig, theta) {
+      if (!rig) return;
+      const ax = -0.075;
+      const ay = -0.025;
+      const dx = 0.115;
+      const dy = -0.105;
+      const l1 = 0.068;
+      const l2 = 0.215;
+      const l3 = 0.195;
+
+      const bx = ax + l1 * Math.cos(theta);
+      const by = ay + l1 * Math.sin(theta);
+      const vx = dx - bx;
+      const vy = dy - by;
+      const dist = Math.hypot(vx, vy) || 1e-4;
+      const a = (l2 * l2 - l3 * l3 + dist * dist) / (2 * dist);
+      const h = Math.sqrt(Math.max(0, l2 * l2 - a * a));
+      const cx = bx + (a / dist) * vx - (h / dist) * vy;
+      const cy = by + (a / dist) * vy + (h / dist) * vx;
+
+      const couplerAngle = Math.atan2(cy - by, cx - bx);
+      const rockerAngle = Math.atan2(cy - dy, cx - dx);
+      const meshPhi = -0.3986; // atan2(dy - ay, dx - ax)
+      const stepPinion = (Math.PI * 2) / 10;
+
+      if (rig.driveGearGroup) {
+        rig.driveGearGroup.rotation.z = theta;
+      }
+      if (rig.pinionGearGroup) {
+        rig.pinionGearGroup.rotation.z = meshPhi + Math.PI + stepPinion * 0.5 - (theta - meshPhi) * 1.2;
+      }
+      rig.crankLinks.forEach((link) => {
+        link.position.x = ax;
+        link.position.y = ay;
+        link.rotation.z = theta;
+      });
+      rig.couplerLinks.forEach((link) => {
+        link.position.x = bx;
+        link.position.y = by;
+        link.rotation.z = couplerAngle;
+      });
+      rig.rockerLinks.forEach((link) => {
+        link.position.x = dx;
+        link.position.y = dy;
+        link.rotation.z = rockerAngle;
+      });
+      if (rig.pinB) {
+        rig.pinB.position.set(bx, by, 0);
+      }
+      if (rig.pinC) {
+        rig.pinC.position.set(cx, cy, 0);
+      }
+      if (rig.harmonicRingGroup) {
+        rig.harmonicRingGroup.rotation.y = Math.sin(theta) * 0.22;
+        rig.harmonicRingGroup.rotation.z = 0.28 + Math.cos(theta) * 0.08;
+      }
     }
 
     function buildWorkSculpture(motif, mats) {
@@ -3712,6 +3902,142 @@
         const base = new THREE.Mesh(cache.flvBase, mats.brushedChampagneGold);
         base.position.y = -0.36;
         root.add(base);
+      } else if (motif === 'interactive-mechanism-rig') {
+        // Fun Motif K: Interactive Mechanism Rig (Interactive Mechanisms) — Articulated Gear Train & Grashof Four-Bar Linkage
+        const mechChassis = new THREE.Group();
+        mechChassis.position.y = 0.048;
+        mechChassis.rotation.y = 0.16;
+
+        // Outer optical-crystal frame ring & twin brushed champagne-gold bevel rims + 4 bridge stanchions
+        mechChassis.add(new THREE.Mesh(cache.imrOuterFrameRing, mats.opticalClearCrystal));
+        [-0.017, 0.017].forEach((rz) => {
+          const rim = new THREE.Mesh(cache.imrFrameRimGold, mats.brushedChampagneGold);
+          rim.position.z = rz;
+          mechChassis.add(rim);
+        });
+        [0.72, 2.42, 3.86, 5.56].forEach((ang) => {
+          const stanchion = new THREE.Mesh(cache.imrStanchion, mats.brushedChampagneGold);
+          stanchion.position.set(Math.cos(ang) * 0.258, Math.sin(ang) * 0.258, 0);
+          mechChassis.add(stanchion);
+        });
+
+        // Tilted oscillating magenta-glass harmonic gimbal ring with opposing emerald jewel nodes
+        const harmonicRingGroup = new THREE.Group();
+        harmonicRingGroup.rotation.set(0.24, 0.0, 0.28);
+        harmonicRingGroup.add(new THREE.Mesh(cache.imrHarmonicRing, mats.jewelMagentaGlass));
+        [-0.214, 0.214].forEach((gx) => {
+          const gem = new THREE.Mesh(cache.imrBalanceGem, mats.jewelEmeraldGlass);
+          gem.position.x = gx;
+          harmonicRingGroup.add(gem);
+        });
+        mechChassis.add(harmonicRingGroup);
+
+        // Ground Pivot A: 12-tooth brushed-gold drive gear + crystal web + cobalt bearing
+        const driveGearGroup = new THREE.Group();
+        driveGearGroup.position.set(-0.075, -0.025, 0);
+        driveGearGroup.add(new THREE.Mesh(cache.imrDriveGear, mats.brushedChampagneGold));
+        driveGearGroup.add(new THREE.Mesh(cache.imrDriveGearRing, mats.opticalClearCrystal));
+        driveGearGroup.add(new THREE.Mesh(cache.imrDriveBearing, mats.jewelCobaltGlass));
+        mechChassis.add(driveGearGroup);
+
+        const axleA = new THREE.Mesh(cache.imrPivotAxle, mats.brushedChampagneGold);
+        axleA.position.set(-0.075, -0.025, 0);
+        mechChassis.add(axleA);
+        [-0.044, 0.044].forEach((az) => {
+          const cap = new THREE.Mesh(cache.imrPivotPearl, mats.iridescentPearlCore);
+          cap.position.set(-0.075, -0.025, az);
+          mechChassis.add(cap);
+        });
+
+        // Ground Pivot D: 10-tooth cyan-glass pinion gear + gold hub + emerald bearing
+        const pinionGearGroup = new THREE.Group();
+        pinionGearGroup.position.set(0.115, -0.105, 0);
+        pinionGearGroup.add(new THREE.Mesh(cache.imrPinionGear, mats.jewelCyanGlass));
+        pinionGearGroup.add(new THREE.Mesh(cache.imrPinionHub, mats.brushedChampagneGold));
+        pinionGearGroup.add(new THREE.Mesh(cache.imrPinionBearing, mats.jewelEmeraldGlass));
+        mechChassis.add(pinionGearGroup);
+
+        const axleD = new THREE.Mesh(cache.imrPivotAxle, mats.brushedChampagneGold);
+        axleD.position.set(0.115, -0.105, 0);
+        mechChassis.add(axleD);
+        [-0.044, 0.044].forEach((az) => {
+          const cap = new THREE.Mesh(cache.imrPivotJewel, mats.jewelCobaltGlass);
+          cap.position.set(0.115, -0.105, az);
+          mechChassis.add(cap);
+        });
+
+        // Dual-plane Grashof four-bar linkage (front +Z & rear -Z straddling the central gear plane)
+        const crankLinks = [];
+        const couplerLinks = [];
+        const rockerLinks = [];
+        [-0.024, 0.024].forEach((lz) => {
+          const crank = new THREE.Mesh(cache.imrCrankBar, mats.brushedChampagneGold);
+          crank.position.z = lz;
+          mechChassis.add(crank);
+          crankLinks.push(crank);
+
+          const coupler = new THREE.Group();
+          coupler.position.z = lz + (lz > 0 ? 0.011 : -0.011);
+          coupler.add(new THREE.Mesh(cache.imrCouplerBar, mats.opticalClearCrystal));
+          coupler.add(new THREE.Mesh(cache.imrCouplerSpine, mats.jewelEmeraldGlass));
+          mechChassis.add(coupler);
+          couplerLinks.push(coupler);
+
+          const rocker = new THREE.Group();
+          rocker.position.z = lz;
+          rocker.add(new THREE.Mesh(cache.imrRockerBar, mats.opticalClearCrystal));
+          rocker.add(new THREE.Mesh(cache.imrRockerSpine, mats.jewelMagentaGlass));
+          mechChassis.add(rocker);
+          rockerLinks.push(rocker);
+        });
+
+        const buildPivotPin = (jewelMat) => {
+          const pin = new THREE.Group();
+          pin.add(new THREE.Mesh(cache.imrPivotAxle, mats.brushedChampagneGold));
+          [-0.036, 0.036].forEach((pz) => {
+            const collar = new THREE.Mesh(cache.imrPivotCollar, mats.brushedChampagneGold);
+            collar.position.z = pz;
+            pin.add(collar);
+          });
+          [-0.045, 0.045].forEach((pz) => {
+            const gem = new THREE.Mesh(cache.imrPivotJewel, jewelMat);
+            gem.position.z = pz;
+            pin.add(gem);
+          });
+          return pin;
+        };
+
+        const pinB = buildPivotPin(mats.jewelCyanGlass);
+        mechChassis.add(pinB);
+        const pinC = buildPivotPin(mats.jewelMagentaGlass);
+        mechChassis.add(pinC);
+
+        const rigParts = {
+          driveGearGroup,
+          pinionGearGroup,
+          crankLinks,
+          couplerLinks,
+          rockerLinks,
+          pinB,
+          pinC,
+          harmonicRingGroup,
+        };
+        updateInteractiveMechanismRig(rigParts, 0.65);
+        root.userData.mechanismRig = rigParts;
+        root.add(mechChassis);
+
+        // Levitating magnetic collar + base ring seated flush with sibling sculptures (bottom -0.386)
+        const levRing = new THREE.Mesh(cache.imrLevRing, mats.opticalClearCrystal);
+        levRing.position.y = -0.296;
+        root.add(levRing);
+
+        const baseRing = new THREE.Mesh(cache.imrBaseRing, mats.jewelCyanGlass);
+        baseRing.position.y = -0.332;
+        root.add(baseRing);
+
+        const base = new THREE.Mesh(cache.imrBase, mats.brushedChampagneGold);
+        base.position.y = -0.36;
+        root.add(base);
       } else {
         // Motif D: Optical Crystal Torus / Lens Assembly & Brushed-Gold Ribs
         const assembly = new THREE.Group();
@@ -3922,6 +4248,14 @@
       }
       const curve = new THREE.CatmullRomCurve3(pts);
       return new THREE.TubeGeometry(curve, 44, 0.0055, 8, false);
+    }
+
+    function getItemsPerShelf() {
+      return ITEMS_PER_SHELF;
+    }
+
+    function getShelfItemScaleMultiplier() {
+      return 1.0;
     }
 
     function getShelfCount(total = workEntries.length) {
@@ -4397,6 +4731,8 @@
       'shopping_scout': 'wardrobe-lens-lattice',
       'finance-hub': 'finance-ledger-vault',
       'finance_hub': 'finance-ledger-vault',
+      'interactive-mechanisms': 'interactive-mechanism-rig',
+      'interactive_mechanisms': 'interactive-mechanism-rig',
     };
 
     function resolveWorkMotif(work, fallbackIndex) {
@@ -4457,7 +4793,7 @@
 
     function ensureWorkPool(mats) {
       if (!worksWingGroup) return;
-      const needed = Math.min(Math.max(workEntries.length, ITEMS_PER_SHELF), MAX_POOL_SIZE);
+      const needed = Math.min(Math.max(workEntries.length, getItemsPerShelf()), MAX_POOL_SIZE);
       while (workSlots.length < needed) {
         const slot = createWorkSlot(workSlots.length, mats);
         if (placardsContainer) {
@@ -7849,6 +8185,7 @@
         worksShelfRoot.rotation.y = WORKS_WING_ANGLE_RAD;
         worksShelfRoot.updateMatrixWorld(true);
         const slabWidth = mobile ? spanX + 0.72 : spanX + 1.22;
+        shelfFrame.slabWidth = slabWidth;
         shelfDecks.forEach((deck) => rebuildShelfDeckWidth(deck, slabWidth));
         updateFloorCutoutWidth(slabWidth);
 
@@ -9284,7 +9621,8 @@
       if (idx >= 0) {
         mobileWorkIndex = idx;
         shelfState.maxShelf = computeMaxShelf(workEntries.length);
-        const targetShelf = clamp(Math.floor(idx / ITEMS_PER_SHELF), 0, shelfState.maxShelf);
+        const perShelf = getItemsPerShelf();
+        const targetShelf = clamp(Math.floor(idx / perShelf), 0, shelfState.maxShelf);
         shelfState.current = targetShelf;
         shelfState.target = targetShelf;
         shelfState.velocity = 0;
@@ -9410,6 +9748,7 @@
           if (c < items.length) {
             cm.visible = true;
             cm.position.set(offsets[c], 0.002, 0);
+            cm.scale.setScalar(1.0);
           } else {
             cm.visible = false;
           }
@@ -9436,7 +9775,8 @@
       if (workPreviewState.activeWorkId) {
         const activeIdx = findWorkIndex(workPreviewState.activeWorkId);
         if (activeIdx >= 0 && !candidates.some((c) => c.entry.index === activeIdx)) {
-          const sIdx = Math.floor(activeIdx / ITEMS_PER_SHELF);
+          const perShelf = getItemsPerShelf();
+          const sIdx = Math.floor(activeIdx / perShelf);
           const items = getShelfItemIndices(sIdx, total);
           const k = items.indexOf(activeIdx);
           const offsets = getShelfSlotOffsetsX(items.length);
@@ -9539,6 +9879,7 @@
 
         if (slot.collider) {
           slot.collider.position.copy(slot.pos);
+          slot.collider.scale.setScalar(1.0);
         }
 
         const isActivePreview = workPreviewState.activeWorkId === entry.work.id && workPreviewState.progress > 0.001;
@@ -9680,7 +10021,7 @@
       const matchedIdx = findWorkIndex(workId);
       const matchedEntry = matchedIdx >= 0 ? workEntries[matchedIdx] : null;
       const canonicalId = matchedEntry ? matchedEntry.work.id : workId;
-      const targetShelf = matchedIdx >= 0 ? Math.floor(matchedIdx / ITEMS_PER_SHELF) : 0;
+      const targetShelf = matchedIdx >= 0 ? Math.floor(matchedIdx / getItemsPerShelf()) : 0;
       if (matchedIdx >= 0 && (instant || Math.round(shelfState.target) !== targetShelf || !findSlotByWorkId(canonicalId))) {
         focusWorkById(canonicalId);
       }
@@ -10062,6 +10403,13 @@
         }
         slot.motifGroup.rotation.set(0, entry.spinAngle, 0);
 
+        if (slot.activeMotif === 'interactive-mechanism-rig' && !isReduced() && dt > 0) {
+          const mechNode = slot.motifNodes['interactive-mechanism-rig'];
+          if (mechNode && mechNode.userData && mechNode.userData.mechanismRig) {
+            updateInteractiveMechanismRig(mechNode.userData.mechanismRig, 0.65 + elapsedTime * 0.85);
+          }
+        }
+
         const bobY = isReduced() ? 0 : Math.sin(elapsedTime * 1.1 + entry.index * 1.15) * 0.024;
         const hoverLift = entry.hoverEnergy * 0.095;
         if (slot.tiltGroup) {
@@ -10105,6 +10453,13 @@
           if (Math.abs(entry.spinVelY) < 0.002) entry.spinVelY = 0;
         }
         slot.motifGroup.rotation.set(0, entry.spinAngle, 0);
+
+        if (slot.activeMotif === 'interactive-mechanism-rig' && !isReduced() && dt > 0) {
+          const mechNode = slot.motifNodes['interactive-mechanism-rig'];
+          if (mechNode && mechNode.userData && mechNode.userData.mechanismRig) {
+            updateInteractiveMechanismRig(mechNode.userData.mechanismRig, 0.65 + elapsedTime * 0.85);
+          }
+        }
 
         const magBoost = getHonoursMagnifyBoost(activeHonourCount);
         const baseOffset = slot.baseOffset || HONOUR_MOTIF_BASE_OFFSET[slot.activeMotif] || 0.3606;
@@ -10478,7 +10833,7 @@
           const slot = workSlots[ud.slotIdx];
           if (!slot || !slot.active || !slot.entry || !slot.root.visible || !ud.workId) continue;
           if (slot.pos.y < floorWorldY + 0.08 || slot.depthFade < 0.15) continue;
-          if (currentStation === 'overview' && slot.entry.index >= ITEMS_PER_SHELF) continue;
+          if (currentStation === 'overview' && slot.entry.index >= getItemsPerShelf()) continue;
         }
         if (ud.kind === 'honour') {
           const slot = honourSlots[ud.slotIdx];
@@ -11470,7 +11825,7 @@
     }
 
     function stepShelf(delta) {
-      if (workEntries.length <= ITEMS_PER_SHELF || shelfState.maxShelf <= 0) return;
+      if (workEntries.length <= getItemsPerShelf() || shelfState.maxShelf <= 0) return;
       const curIdx = Math.round(shelfState.target);
       const nextIdx = clamp(curIdx + delta, 0, shelfState.maxShelf);
       goToShelf(nextIdx, false);
@@ -11890,7 +12245,7 @@
           hasRibbonArtifacts: false,
           hasWireRings: false,
           hasFeaturedCrowns: false,
-          itemsPerShelf: ITEMS_PER_SHELF,
+          itemsPerShelf: getItemsPerShelf(),
           totalShelves,
           currentShelf: currentShelfIdx,
           currentShelfDisplay: currentShelfIdx + 1,

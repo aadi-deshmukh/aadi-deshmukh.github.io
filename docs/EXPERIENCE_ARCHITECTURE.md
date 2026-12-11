@@ -1,4 +1,4 @@
-# Experience Architecture — Aaditya Deshmukh Personal Website (Phase 10.1)
+# Experience Architecture — Aaditya Deshmukh Personal Website (Phase 10.3)
 
 ## 1. Two-Stage Spatial Architecture & Bidirectional Portal
 The site operates as a two-stage spatial web application driven cleanly from a single source of truth (`content.json`):
@@ -101,3 +101,16 @@ Clicking any station pill or 3D landmark triggers an eased spatial camera flight
 - **Planner, Fashion & Finance Motif Refinement (`js/gallery.js`):**
   - Re-sculpts `command-directive-prism` (executive agenda folio with bound page block, binding rings, schedule rows, clasp, tabs, and bookmark ribbon), `wardrobe-lens-lattice` (couturier hanger, contoured crystal shoulder yoke, tailored jacket panels, pearl V-plastron, emerald peak lapels, pocket square, and valet crossbar), and `finance-ledger-vault` (minted circular reserve ring, double-entry ledger beam, 4 stepped jewel/pearl capital bars, and sweeping growth curve) inside `getMotifGeoCache()` and `buildWorkSculpture()`.
   - Preserves exact pedestal seat offsets (`y = -0.36`, `SCULPTURE_REST_Y = 0.44`), contact shadows, prismatic shelf caustics, strictly `Y`-axis drag-to-spin, hover magnification, `GitHub ↗` Tier-1 preview pills, and 1-step Depth 0–3 Back navigation (`#work/<slug>` → `#works` in `fun` mode → `#pavilion` → `#home`).
+
+## 8. Phase 10.2 — Interactive Mechanisms (2026) & 4-Item Auto-Scaling Fun Projects Shelf
+- **`fun_works/interactive_mechanisms/meta.json` & `FUN_WORK_MOTIFS` Sync (`scripts/sync_works.py`, `content.json`):**
+  - Registers `'interactive-mechanism-rig'` in `FUN_WORK_MOTIFS` and syncs all 4 Fun Projects (`interactive-mechanisms`, `my-command-centre`, `wardrobe-scout`, `finance-hub`) into `content.json["funWorks"]` with `previewOnly: true`, `hasFullArticle: false`, year-only `2026` dates, and `githubUrl` fields while leaving `works/` and `honours/` untouched.
+- **Auto-Scaling Fun Projects Shelf & Quad Label Projection (`js/gallery.js`, `js/app.js`, `styles/main.css`):**
+  - Introduces `getItemsPerShelf()`, `getShelfItemScaleMultiplier()`, and 4+ slot spacing in `getShelfSlotOffsetsX()` so **Fun Projects** (`fun` mode) fits all 4 entries cleanly on Shelf 1 (`totalShelves === 1`) with scaled colliders and `.work-terrace-label--quad` placards on both `1440×900` desktop and `390×844` mobile, while **Professional Research** (`research` mode) keeps its exact 3-per-shelf vertical conveyor (`ITEMS_PER_SHELF = 3`).
+  - Animates `interactive-mechanism-rig` via `updateInteractiveMechanismRig` (coupled 12:10 spur gears, closed-form Grashof four-bar linkage, and oscillating harmonic gimbal, paused cleanly under `prefers-reduced-motion: reduce`), preserves strictly `Y`-axis drag-to-spin, updates `js/app.js` shelf depth calculation for `fun` mode, and keeps `1-step Depth 0–3` Back navigation (`#work/interactive-mechanisms` → `#works` in `fun` mode → `#pavilion` → `#home`).
+
+## 9. Phase 10.3 — 3-Per-Shelf Fun Projects Conveyor Parity & Exact Shelf Back Restoration
+- **Unified `ITEMS_PER_SHELF = 3` & Constant Scale (`js/gallery.js`, `styles/main.css`):**
+  - Unifies `getItemsPerShelf()`, `getShelfItemScaleMultiplier()`, `getShelfSlotOffsetsX()`, deck coasters, collider scale, and label projection so **Fun Projects** matches **Professional Research** with a maximum of 3 items per shelf at constant `WORKS` sculpture scale (`totalShelves === 2` for the 4 Fun Projects: Shelf 1 = `interactive-mechanisms`, `wardrobe-scout`, `my-command-centre`; Shelf 2 = centered `finance-hub`), removing `.work-terrace-label--quad` and enabling smooth multi-shelf conveyor cycling (`1 / 2` ↔ `2 / 2`).
+- **Exact `Math.floor(idx / 3)` Shelf Persistence & Back Restoration (`js/app.js`):**
+  - `openWorkPreview()` computes `shelf = Math.floor(idx / 3)` for both `research` and `fun` modes, and `applySanctuaryState()` (`depth === 2`) restores `targetShelf` via `goToShelf(targetShelf, true)` whenever stepping back from a Depth-3 preview, so returning from `#work/finance-hub` lands directly back on Shelf 2 (`2 / 2`) in `fun` mode before stepping back to `#pavilion` and `#home`.

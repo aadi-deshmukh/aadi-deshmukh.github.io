@@ -4896,6 +4896,7 @@ FUN_WORK_MOTIFS = (
     "command-directive-prism",
     "wardrobe-lens-lattice",
     "finance-ledger-vault",
+    "interactive-mechanism-rig",
 )
 TROPHY_PHOTO_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".heic")
 

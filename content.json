@@ -617,6 +617,90 @@
   ],
   "funWorks": [
     {
+      "id": "interactive-mechanisms",
+      "slug": "interactive-mechanisms",
+      "title": "Interactive Mechanisms",
+      "shortTitle": "Interactive Mechanisms",
+      "category": "Interactive Kinematics",
+      "sublabel": "Articulated Linkages & Mechanisms",
+      "placardLabel": "Mechanisms · Interactive Kinematics",
+      "status": "Fun Project",
+      "year": "2026",
+      "date": "2026",
+      "sortDate": "2026-12",
+      "venue": "Personal Build · Open Source",
+      "motif": "interactive-mechanism-rig",
+      "featured": false,
+      "previewOnly": true,
+      "hasFullArticle": false,
+      "abstractLabel": "PROJECT OVERVIEW",
+      "summary": "An interactive visual sandbox for exploring anatomical and mechanical articulation through real-time linkages, pivot assemblies, and motion kinematics. Built for direct hands-on manipulation to make mechanical constraint geometry and joint transmission intuitive at a glance.",
+      "abstract": "An interactive visual sandbox for exploring anatomical and mechanical articulation through real-time linkages, pivot assemblies, and motion kinematics. Built for direct hands-on manipulation to make mechanical constraint geometry and joint transmission intuitive at a glance.",
+      "highlightsLabel": "HIGHLIGHTS",
+      "highlights": [
+        "Real-time articulated linkages and pivot joints illustrating mechanical and anatomical motion paths.",
+        "Interactive parameter and joint exploration making constraint geometry and force transmission immediately legible.",
+        "Clean, self-contained visual engineering built for tactile inspection and experimentation."
+      ],
+      "tags": [
+        "Interactive Mechanisms",
+        "Kinematics",
+        "Linkages",
+        "Mechanical Articulation",
+        "Visual Exploration"
+      ],
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "githubUrl": "https://github.com/aadi-deshmukh/interactive_mechanisms",
+      "articleDataUrl": "",
+      "documentUrl": "",
+      "body": [],
+      "links": []
+    },
+    {
+      "id": "wardrobe-scout",
+      "slug": "wardrobe-scout",
+      "title": "Wardrobe Scout",
+      "shortTitle": "Wardrobe Scout",
+      "category": "Vision & Fit Workbench",
+      "sublabel": "FashionSigLIP & Price Tracking",
+      "placardLabel": "Wardrobe Scout · Vision & Fit",
+      "status": "Fun Project",
+      "year": "2026",
+      "date": "2026",
+      "sortDate": "2026-09",
+      "venue": "Personal Build · Open Source",
+      "motif": "wardrobe-lens-lattice",
+      "featured": false,
+      "previewOnly": true,
+      "hasFullArticle": false,
+      "abstractLabel": "PROJECT OVERVIEW",
+      "summary": "A local-first menswear fit-deduction and 90-day price-tracking workbench powered by Marqo-FashionSigLIP and hybrid computer vision. Engineered to run privately on Apple Silicon and Mac hardware across MPS, MLX, and CPU backends.",
+      "abstract": "A local-first menswear fit-deduction and 90-day price-tracking workbench powered by Marqo-FashionSigLIP and hybrid computer vision. Engineered to run privately on Apple Silicon and Mac hardware across MPS, MLX, and CPU backends.",
+      "highlightsLabel": "HIGHLIGHTS",
+      "highlights": [
+        "Automated menswear fit-deduction pipeline aligning garment measurements against reference silhouettes.",
+        "90-day local price-history tracking for monitoring sizing availability and markdown trajectories.",
+        "Marqo-FashionSigLIP and hybrid vision inference tuned for Mac MPS, MLX, and CPU execution."
+      ],
+      "tags": [
+        "Local-First",
+        "FashionSigLIP",
+        "Hybrid Vision",
+        "MLX / MPS",
+        "Price Tracking"
+      ],
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "githubUrl": "https://github.com/aadi-deshmukh/shopping_scout",
+      "articleDataUrl": "",
+      "documentUrl": "",
+      "body": [],
+      "links": []
+    },
+    {
       "id": "my-command-centre",
       "slug": "my-command-centre",
       "title": "My Command Centre",
@@ -652,48 +736,6 @@
         "Aaditya Deshmukh"
       ],
       "githubUrl": "https://github.com/aadi-deshmukh/my_command_centre",
-      "articleDataUrl": "",
-      "documentUrl": "",
-      "body": [],
-      "links": []
-    },
-    {
-      "id": "wardrobe-scout",
-      "slug": "wardrobe-scout",
-      "title": "Wardrobe Scout",
-      "shortTitle": "Wardrobe Scout",
-      "category": "Vision & Fit Workbench",
-      "sublabel": "FashionSigLIP & Price Tracking",
-      "placardLabel": "Wardrobe Scout · Vision & Fit",
-      "status": "Fun Project",
-      "year": "2026",
-      "date": "2026",
-      "sortDate": "2026-05",
-      "venue": "Personal Build · Open Source",
-      "motif": "wardrobe-lens-lattice",
-      "featured": false,
-      "previewOnly": true,
-      "hasFullArticle": false,
-      "abstractLabel": "PROJECT OVERVIEW",
-      "summary": "A local-first menswear fit-deduction and 90-day price-tracking workbench powered by Marqo-FashionSigLIP and hybrid computer vision. Engineered to run privately on Apple Silicon and Mac hardware across MPS, MLX, and CPU backends.",
-      "abstract": "A local-first menswear fit-deduction and 90-day price-tracking workbench powered by Marqo-FashionSigLIP and hybrid computer vision. Engineered to run privately on Apple Silicon and Mac hardware across MPS, MLX, and CPU backends.",
-      "highlightsLabel": "HIGHLIGHTS",
-      "highlights": [
-        "Automated menswear fit-deduction pipeline aligning garment measurements against reference silhouettes.",
-        "90-day local price-history tracking for monitoring sizing availability and markdown trajectories.",
-        "Marqo-FashionSigLIP and hybrid vision inference tuned for Mac MPS, MLX, and CPU execution."
-      ],
-      "tags": [
-        "Local-First",
-        "FashionSigLIP",
-        "Hybrid Vision",
-        "MLX / MPS",
-        "Price Tracking"
-      ],
-      "authors": [
-        "Aaditya Deshmukh"
-      ],
-      "githubUrl": "https://github.com/aadi-deshmukh/shopping_scout",
       "articleDataUrl": "",
       "documentUrl": "",
       "body": [],

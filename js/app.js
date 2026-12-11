@@ -2146,6 +2146,15 @@
         (targetStation === 'works' && state.activeStation === 'works' && isWorkPreviewOpen()) ||
         (targetStation === 'honours' && state.activeStation === 'honours' && isWorkPreviewOpen())
       ) {
+        if (
+          targetStation === 'works' &&
+          targetShelf !== null &&
+          state.galleryController &&
+          typeof state.galleryController.goToShelf === 'function' &&
+          getCurrentShelf() !== targetShelf
+        ) {
+          state.galleryController.goToShelf(targetShelf, true);
+        }
         closeWorkPreview(false, { skipHistorySync: true });
       } else if (targetStation === 'contact' && state.activeStation === 'contact' && isEmailEnvelopeOpen()) {
         setEnvelopeOpenSilently(false);
