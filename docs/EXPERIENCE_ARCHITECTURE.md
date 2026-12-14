@@ -131,3 +131,7 @@ Clicking any station pill or 3D landmark triggers an eased spatial camera flight
 ## 12. Phase 11.2 — Enlarged Honours Sculptures & Tightened Shelf Spacing
 - **Curated 7-Item Shelf Density (`js/gallery.js`, `styles/main.css`):**
   - Updates `computeHonoursShelfLayout` and `syncSingleHonourShelf` to span the full usable alabaster slab (`0.87` desktop / `0.89` mobile), increase rest sculpture scale (`~1.28×–1.42×`, preserving `'oxford-mphys-scroll'` `1.24×` stature), tighten seat rings/shadows/colliders, calibrate hover magnification (`0.22`) and outward neighbor nudges within `slabHalfLimit`, and stagger mobile `.is-mobile-chip` year pills (`48px` row offset, `>= 44×44px`) with zero overlap, intact `Y`-axis drag-to-spin, and `1-step Depth 0–3` Back navigation.
+
+## 13. Phase 11.3 — Symmetrical Architectural Hairline Brackets on `#home`
+- **Framed Entrance Hierarchy (`index.html`, `content.json`, `styles/main.css`):**
+  - Removes the trailing ellipsis from `hero.lead` (`"Physics, AI, Quantum, and beyond"`) and places `#hero-lead` inside `.hero-lead-row` alongside a left-fading Oxford Navy hairline (`.lead-rule`), mirroring `.hero-eyebrow-row` (`AADITYA DESHMUKH` + right-fading gold `.eyebrow-rule`) at identical `0.74rem` / `500` / `0.22em` uppercase typography with responsive `< 640px` wrapping.
