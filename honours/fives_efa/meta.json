@@ -5,8 +5,8 @@
   "shortTitle": "Eton Fives Trophy Champion",
   "category": "National Championship",
   "sublabel": "Eton Fives Association",
-  "placardLabel": "Eton Fives · Association Trophy",
-  "status": "Champion",
+  "placardLabel": "Eton Fives — Association Trophy",
+  "status": "",
   "year": "2026",
   "date": "2026",
   "sortDate": "2026-03",
@@ -15,10 +15,10 @@
   "featured": false,
   "previewOnly": true,
   "hasFullArticle": false,
-  "abstractLabel": "RECOGNITION",
-  "summary": "Champion of the 2026 Eton Fives Association Trophy Championship, capturing the national title awarded by the Eton Fives Association.",
-  "abstractPlain": "Champion of the 2026 Eton Fives Association Trophy Championship, capturing the national title awarded by the Eton Fives Association.",
-  "abstract": "Champion of the 2026 Eton Fives Association Trophy Championship, capturing the national title awarded by the Eton Fives Association.",
+  "abstractLabel": "Recognition",
+  "summary": "Won the 2026 national Eton Fives Association Trophy Championship.",
+  "abstractPlain": "Won the 2026 national Eton Fives Association Trophy Championship.",
+  "abstract": "Won the 2026 national Eton Fives Association Trophy Championship.",
   "authors": [
     "Aaditya Deshmukh"
   ]

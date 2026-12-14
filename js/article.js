@@ -41,9 +41,6 @@
     externalLinksBar: document.getElementById('article-external-links'),
     externalLinksHeading: document.getElementById('article-coverage-heading'),
     externalLinksPills: document.getElementById('article-coverage-pills'),
-    footerExternalLinksBar: document.getElementById('article-footer-external-links'),
-    footerExternalLinksHeading: document.getElementById('article-footer-coverage-heading'),
-    footerExternalLinksPills: document.getElementById('article-footer-coverage-pills'),
     content: document.getElementById('article-content'),
     lightbox: document.getElementById('figure-lightbox'),
     lightboxBackdrop: document.getElementById('lightbox-backdrop'),
@@ -720,15 +717,34 @@
     els.tocNav.replaceChildren(...nodes);
 
     if ('IntersectionObserver' in window) {
+      const reducedMotionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
       const observer = new IntersectionObserver(
         (entries) => {
+          let lastActive = null;
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
               linkMap.forEach((lnk) => lnk.classList.remove('is-active'));
               const active = linkMap.get(entry.target.id);
-              if (active) active.classList.add('is-active');
+              if (active) {
+                active.classList.add('is-active');
+                lastActive = active;
+              }
             }
           });
+          if (lastActive && els.tocAside && window.innerWidth >= 1080) {
+            const aside = els.tocAside;
+            const asideRect = aside.getBoundingClientRect();
+            const linkRect = lastActive.getBoundingClientRect();
+            const relTop = linkRect.top - asideRect.top;
+            const relBottom = linkRect.bottom - asideRect.top;
+            if (relTop < 28 || relBottom > aside.clientHeight - 36) {
+              const targetScroll = Math.max(0, aside.scrollTop + relTop - aside.clientHeight * 0.35);
+              aside.scrollTo({
+                top: targetScroll,
+                behavior: (reducedMotionQuery && reducedMotionQuery.matches) ? 'auto' : 'smooth',
+              });
+            }
+          }
         },
         { rootMargin: '-18% 0px -68% 0px', threshold: 0 }
       );
@@ -878,7 +894,7 @@
       return;
     }
     if (headingEl) {
-      headingEl.textContent = (labelText || 'Official Event Coverage & Film').toUpperCase();
+      headingEl.textContent = labelText || 'Official event coverage & film';
     }
     const anchors = valid.map((link) => {
       const a = createEl('a', 'article-coverage-pill');
@@ -901,16 +917,17 @@
     if (article.title) {
       document.title = `${article.title} — Aaditya Deshmukh`;
     }
-    const catText = article.sublabel
-      ? `${article.category || 'Technical Monograph'} · ${article.sublabel}`
+    const awardText = (article.award || '').trim();
+    const subLower = String(article.sublabel || '').trim().toLowerCase();
+    const showSublabel = article.sublabel && !(awardText && subLower && awardText.toLowerCase().includes(subLower));
+    const catText = showSublabel
+      ? `${article.category || 'Technical Monograph'} — ${article.sublabel}`
       : (article.category || 'Technical Monograph');
     if (els.type) els.type.textContent = catText;
     if (els.date) els.date.textContent = formatYearOnly(article.date, article.year);
-    const metaRight = [article.venue, article.readingTime].filter(Boolean).join(' · ');
-    if (els.readtime) els.readtime.textContent = metaRight;
+    if (els.readtime) els.readtime.textContent = article.readingTime || '';
 
     if (els.awardBadge) {
-      const awardText = (article.award || '').trim();
       if (awardText) {
         els.awardBadge.textContent = awardText;
         els.awardBadge.hidden = false;
@@ -952,7 +969,7 @@
     }
 
     if (els.abstractHeading) {
-      els.abstractHeading.textContent = article.abstractLabel || 'ABSTRACT';
+      els.abstractHeading.textContent = article.abstractLabel || 'Abstract';
     }
 
     const abstractText = (article.abstract || '').trim();
@@ -990,13 +1007,6 @@
       els.externalLinksBar,
       els.externalLinksHeading,
       els.externalLinksPills,
-      article.externalLinks,
-      article.externalLinksLabel
-    );
-    renderExternalLinksBar(
-      els.footerExternalLinksBar,
-      els.footerExternalLinksHeading,
-      els.footerExternalLinksPills,
       article.externalLinks,
       article.externalLinksLabel
     );

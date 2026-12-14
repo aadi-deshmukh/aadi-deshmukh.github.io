@@ -82,7 +82,7 @@ html.has-editorial-arrival .article-main {
 .reading-progress-bar {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, var(--ink-navy), var(--gold-accent), var(--iris), var(--sky));
+  background: var(--ink-navy);
   transition: width 60ms linear;
 }
 
@@ -116,15 +116,15 @@ html.has-editorial-arrival .article-main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-sm);
   transition: transform var(--dur-med) var(--ease-fluid);
 }
 
 .article-brand-mark img {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
   filter: drop-shadow(0 4px 10px rgba(154, 107, 47, 0.25));
 }
@@ -137,8 +137,9 @@ html.has-editorial-arrival .article-main {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  min-height: 38px;
-  padding: 0.3rem 0.85rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.36rem 0.95rem;
   background: rgba(255, 253, 249, 0.72);
   border: 1px solid rgba(192, 142, 59, 0.36);
   border-radius: var(--radius-pill);
@@ -181,8 +182,9 @@ html.has-editorial-arrival .article-main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
-  padding: 0.3rem 0.85rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.36rem 0.95rem;
   background: rgba(255, 253, 249, 0.78);
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-pill);
@@ -229,8 +231,9 @@ html.has-editorial-arrival .article-main {
 .article-toc-kicker {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.14em;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   color: var(--gold-text);
   margin-bottom: 0.65rem;
 }
@@ -242,8 +245,10 @@ html.has-editorial-arrival .article-main {
 }
 
 .toc-link {
-  display: block;
-  padding: 0.24rem 0.45rem;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.36rem 0.5rem;
   border-left: 2px solid transparent;
   font-family: var(--font-sans);
   font-size: 0.79rem;
@@ -252,6 +257,13 @@ html.has-editorial-arrival .article-main {
   text-decoration: none;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+@media (min-width: 1080px) {
+  .toc-link {
+    min-height: 32px;
+    padding: 0.24rem 0.45rem;
+  }
 }
 
 .toc-link--sub {
@@ -310,15 +322,20 @@ html.has-editorial-arrival .article-main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.65rem;
+  gap: 0.4rem 0.72rem;
   margin-bottom: 1.05rem;
   font-family: var(--font-mono);
   font-size: 0.73rem;
 }
 
+.article-meta-row > * + * {
+  border-left: 1px solid var(--hairline-strong);
+  padding-left: 0.72rem;
+}
+
 .article-type {
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-transform: none;
   color: var(--gold-text);
   font-weight: 500;
 }
@@ -404,8 +421,9 @@ html.has-editorial-arrival .article-main {
 .article-abstract-kicker {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.69rem;
-  letter-spacing: 0.14em;
+  font-size: 0.71rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   color: var(--iris);
   margin-bottom: 0.55rem;
 }
@@ -494,9 +512,10 @@ html.has-editorial-arrival .article-main {
 .article-coverage-kicker {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  font-size: 0.70rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: none;
   color: var(--gold-text);
   margin-bottom: 0.65rem;
 }
@@ -1067,8 +1086,8 @@ html.has-editorial-arrival .article-main {
   position: absolute;
   top: 0.65rem;
   right: 0.65rem;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid var(--hairline-strong);
   background: var(--stone-light);
@@ -1132,12 +1151,17 @@ html.has-editorial-arrival .article-main {
     display: none;
   }
 
-  .article-meta-row > .meta-sep:nth-child(4) {
-    display: none;
+  .article-type#article-type {
+    flex-basis: 100%;
+  }
+
+  #article-date {
+    border-left: none;
+    padding-left: 0;
   }
 
   .article-meta-item#article-readtime {
-    flex-basis: 100%;
+    flex-basis: auto;
   }
 
   .article-abstract-plate {

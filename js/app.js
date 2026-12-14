@@ -676,7 +676,7 @@
       about.coordinates.forEach((city, idx) => {
         frag.append(createEl('span', '', city));
         if (idx < about.coordinates.length - 1) {
-          frag.append(createEl('span', 'coord-sep', '·'));
+          frag.append(createEl('span', 'coord-sep', '/'));
         }
       });
       els.aboutCoordinates.replaceChildren(frag);
@@ -843,23 +843,33 @@
     const previewOnly = isPreviewOnlyWork(work);
     const defaultCat = isHonour ? 'Honours & Recognition' : (isFun ? 'Fun Project' : 'Technical Work');
     const dateText = formatYearOnly(work.date, work.year);
+    const catBase = work.category || defaultCat;
     const catText = work.sublabel
-      ? `${work.category || defaultCat} · ${work.sublabel}`
-      : (work.category || defaultCat);
-    const readStr = !previewOnly && work.readingTime ? ` · ${work.readingTime}` : '';
+      ? `${catBase} — ${work.sublabel}`
+      : catBase;
+    const readStr = !previewOnly && work.readingTime ? ` | ${work.readingTime}` : '';
     if (els.previewMeta) {
       els.previewMeta.textContent = isHonour
-        ? [dateText, work.category || defaultCat].filter(Boolean).join(' · ')
+        ? [dateText, catBase].filter(Boolean).join(' — ')
         : `${catText}${readStr}`;
     }
-    const closeAria = isHonour ? 'Return to Honours shelf' : 'Return to Works terrace';
+    const closeAria = isHonour ? 'Close preview and return to Honours' : 'Close preview and return to Works';
     if (els.previewBackdrop) els.previewBackdrop.setAttribute('aria-label', closeAria);
     if (els.previewCloseBtn) els.previewCloseBtn.setAttribute('aria-label', closeAria);
 
     if (els.previewStatusBadge) {
-      const statusText = (work.status || '').trim();
-      if (statusText) {
-        els.previewStatusBadge.textContent = statusText;
+      const rawStatus = (work.status || '').trim();
+      const lowerStatus = rawStatus.toLowerCase();
+      const subLower = String(work.sublabel || '').trim().toLowerCase();
+      const redundantStatus =
+        !rawStatus ||
+        lowerStatus === 'featured' ||
+        lowerStatus === 'fun project' ||
+        lowerStatus === 'honour' ||
+        lowerStatus === 'honours' ||
+        (subLower && lowerStatus === subLower);
+      if (!redundantStatus) {
+        els.previewStatusBadge.textContent = rawStatus;
         els.previewStatusBadge.hidden = false;
       } else {
         els.previewStatusBadge.hidden = true;
@@ -877,8 +887,7 @@
 
     if (isHonour) {
       if (els.previewByline) {
-        const honourByline = [dateText, venueText].filter(Boolean).join(' · ');
-        els.previewByline.textContent = honourByline;
+        els.previewByline.textContent = venueText || dateText;
       }
       if (els.previewVenue) {
         els.previewVenue.textContent = '';
@@ -887,10 +896,10 @@
     } else {
       const bylineParts = [authorsArr.join(', '), dateText, locationText].filter(Boolean);
       if (els.previewByline) {
-        els.previewByline.textContent = bylineParts.join(' · ');
+        els.previewByline.textContent = bylineParts.join(' — ');
       }
       const venueDisplay = roleText && venueText
-        ? `${roleText} · ${venueText}`
+        ? `${roleText} — ${venueText}`
         : (roleText || venueText);
       if (els.previewVenue) {
         els.previewVenue.textContent = venueDisplay;
@@ -899,12 +908,12 @@
     }
 
     if (els.previewSectionLabel) {
-      els.previewSectionLabel.textContent = work.abstractLabel || (isHonour ? 'RECOGNITION' : 'ABSTRACT');
+      els.previewSectionLabel.textContent = work.abstractLabel || (isHonour ? 'Recognition' : 'Abstract');
     }
 
     const rawDescription = isHonour
       ? ((work.description || work.summary || work.abstract || '').trim())
-      : ((work.abstract || '').trim() || (work.summary || '').trim());
+      : ((work.summary || '').trim() || (work.abstract || '').trim());
     const abstractText = isHonour ? extractConciseSentences(rawDescription, 2) : rawDescription;
     if (els.previewAbstract) {
       els.previewAbstract.textContent = abstractText;
@@ -916,7 +925,7 @@
     if (els.previewHighlightsWrap && els.previewHighlights) {
       if (highlights.length > 0) {
         if (els.previewHighlightsLabel) {
-          els.previewHighlightsLabel.textContent = work.highlightsLabel || 'KEY CONTRIBUTIONS';
+          els.previewHighlightsLabel.textContent = work.highlightsLabel || 'Key contributions';
         }
         const items = highlights.map((text) => createEl('li', 'preview-highlight-item', text));
         els.previewHighlights.replaceChildren(...items);
@@ -1089,10 +1098,8 @@
       runPreviewFallbackTimeline(1);
     }
 
-    if (els.previewReadBtn && !els.previewReadBtn.hidden && !els.previewReadBtn.disabled) {
-      els.previewReadBtn.focus({ preventScroll: true });
-    } else if (els.previewExternalLink && !els.previewExternalLink.hidden) {
-      els.previewExternalLink.focus({ preventScroll: true });
+    if (els.previewCard && typeof els.previewCard.focus === 'function') {
+      els.previewCard.focus({ preventScroll: true });
     } else if (els.previewCloseBtn) {
       els.previewCloseBtn.focus({ preventScroll: true });
     }
@@ -1155,10 +1162,8 @@
       runPreviewFallbackTimeline(1);
     }
 
-    if (els.previewReadBtn && !els.previewReadBtn.hidden && !els.previewReadBtn.disabled) {
-      els.previewReadBtn.focus({ preventScroll: true });
-    } else if (els.previewExternalLink && !els.previewExternalLink.hidden) {
-      els.previewExternalLink.focus({ preventScroll: true });
+    if (els.previewCard && typeof els.previewCard.focus === 'function') {
+      els.previewCard.focus({ preventScroll: true });
     } else if (els.previewCloseBtn) {
       els.previewCloseBtn.focus({ preventScroll: true });
     }
@@ -2375,7 +2380,7 @@
           ta.remove();
         }
         if (copyResetTimer) clearTimeout(copyResetTimer);
-        els.contactCopyEmailBtn.textContent = 'Copied ✓';
+        els.contactCopyEmailBtn.textContent = 'Copied';
         els.contactCopyEmailBtn.classList.add('is-copied');
         showPavilionToast('Email copied to clipboard');
         announce('Email address copied to clipboard');

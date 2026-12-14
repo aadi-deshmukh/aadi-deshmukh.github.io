@@ -3142,8 +3142,11 @@
       width = window.innerWidth;
       height = window.innerHeight;
       const rawDpr = window.devicePixelRatio || 1;
-      dpr2d = Math.min(rawDpr, 1.25);
-      dprWebGL = Math.min(rawDpr, 1.5);
+      const isMobileVw = width < 820;
+      const lowMem = navigator.deviceMemory && navigator.deviceMemory <= 3;
+      const lowCores = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
+      dpr2d = Math.min(rawDpr, isMobileVw ? 1.15 : 1.25);
+      dprWebGL = Math.min(rawDpr, isMobileVw ? ((lowMem || lowCores) ? 1.25 : 1.5) : 2.0);
 
       canvas.width = Math.round(width * dpr2d);
       canvas.height = Math.round(height * dpr2d);
@@ -3230,7 +3233,7 @@
         portalProgress > 0.001 ||
         Math.abs(targetPortalHover - portalHover) > 0.01 ||
         pointer.energy > 0.04;
-      const minInterval = isActive ? 30 : 66; // ~33fps interactive, ~15fps idle ambient shimmer
+      const minInterval = portalProgress > 0.001 ? 0 : (isActive ? 16 : 48); // Full refresh during portal fly-through, ~60fps interactive, ~21fps idle shimmer
 
       if (lastDrawMs === 0 || frameNow - lastDrawMs >= minInterval) {
         const dtScale = lastDrawMs === 0 ? 1 : clamp((frameNow - lastDrawMs) / 16.667, 0.5, 4.0);

@@ -1,6 +1,7 @@
 {
   "slug": "epq",
   "title": "Are the Theories of Relativity Compatible with the Theory of Quantum Mechanics?",
+  "shortTitle": "Relativity & Quantum Compatibility",
   "authors": [
     "Aaditya Deshmukh"
   ],
@@ -10,7 +11,7 @@
   "supervisors": "",
   "category": "Theoretical Physics",
   "sublabel": "Relativity & Quantum Foundations",
-  "abstractLabel": "ABSTRACT",
+  "abstractLabel": "Abstract",
   "readingTime": "49 min read",
   "wordCount": 10336,
   "tags": [
@@ -206,7 +207,7 @@
       "blocks": [
         {
           "type": "callout",
-          "label": "Epigraph · Max Planck",
+          "label": "Epigraph — Max Planck",
           "text": "“When you change the way you look at things, the things you look at change.” — Max Planck"
         }
       ]
@@ -367,7 +368,7 @@
         {
           "type": "equation",
           "number": "1",
-          "label": "Equation (1) · Lorentz Factor",
+          "label": "Equation (1) — Lorentz Factor",
           "latex": "\\gamma = \\frac{1}{\\sqrt{1 - \\frac{v^2}{c^2}}}",
           "caption": "Lorentz factor $\\gamma$ governing relativistic time dilation and length contraction for relative velocity $v$ and vacuum light speed $c$."
         },
@@ -378,7 +379,7 @@
         {
           "type": "equation",
           "number": "2",
-          "label": "Equation (2) · Low-Velocity Binomial Approximation",
+          "label": "Equation (2) — Low-Velocity Binomial Approximation",
           "latex": "\\gamma \\approx 1 + \\frac{v^2}{2c^2}",
           "caption": "First-order binomial expansion of the Lorentz factor for $v \\ll c$, showing why relativistic corrections remain negligible at everyday speeds."
         },
@@ -388,7 +389,7 @@
         },
         {
           "type": "paragraph",
-          "text": "The second part of Einstein’s theories of relativity came a decade later in the form of general relativity that aspired to link the ideas of gravitation and special relativity together. Using thought experiments and generalised forms of differential geometry, [19] Einstein proposed a 4-dimensional curvature to the fabric of space-time from special relativity (that was initially assumed to be flat). Whilst it is impossible for humans to visualise a 4-dimensional entity, it can be visualise using 3 dimensions to understand how the fabric works."
+          "text": "The second part of Einstein’s theories of relativity came a decade later in the form of general relativity that aspired to link the ideas of gravitation and special relativity together. Using thought experiments and generalised forms of differential geometry, Einstein proposed [19] a 4-dimensional curvature to the fabric of space-time from special relativity (that was initially assumed to be flat). Whilst it is impossible for humans to visualise a 4-dimensional entity, it can be visualised using 3 dimensions to understand how the fabric works."
         },
         {
           "type": "figure",
@@ -467,7 +468,7 @@
         },
         {
           "type": "callout",
-          "label": "Quotation · Joseph Ford",
+          "label": "Quotation — Joseph Ford",
           "text": "“God is playing dice with the Universe, but they’re loaded dice. And the main objective of physics now is to find out by what rules were they loaded.” [28]"
         },
         {
@@ -628,7 +629,7 @@
         },
         {
           "type": "callout",
-          "label": "Quotation · Albert Einstein",
+          "label": "Quotation — Albert Einstein",
           "text": "“Everything should be made as simple as possible, but no simpler.” [40]"
         },
         {
@@ -996,6 +997,6 @@
       "page": 1
     }
   ],
-  "placardLabel": "Theoretical Physics · Spacetime & Quanta",
+  "placardLabel": "Theoretical Physics — Spacetime & Quanta",
   "featured": false
 }

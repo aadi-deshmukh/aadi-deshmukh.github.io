@@ -5,8 +5,8 @@
   "shortTitle": "First-Class MPhys — Oxford",
   "category": "Academic Distinction",
   "sublabel": "University of Oxford",
-  "placardLabel": "University of Oxford · First-Class MPhys",
-  "status": "First-Class Honours",
+  "placardLabel": "University of Oxford — First-Class MPhys",
+  "status": "",
   "year": "2026",
   "date": "2026",
   "sortDate": "2026-06",
@@ -15,10 +15,10 @@
   "featured": true,
   "previewOnly": true,
   "hasFullArticle": false,
-  "abstractLabel": "RECOGNITION",
-  "summary": "Graduated with First-Class Honours in the Master of Physics (MPhys) at the University of Oxford.",
-  "abstractPlain": "Graduated with First-Class Honours in the Master of Physics (MPhys) at the University of Oxford.",
-  "abstract": "Graduated with First-Class Honours in the Master of Physics (MPhys) at the University of Oxford.",
+  "abstractLabel": "Recognition",
+  "summary": "Awarded First-Class Honours with Distinction in the four-year Master of Physics degree, specialising in theoretical and computational physics.",
+  "abstractPlain": "Awarded First-Class Honours with Distinction in the four-year Master of Physics degree, specialising in theoretical and computational physics.",
+  "abstract": "Awarded First-Class Honours with Distinction in the four-year Master of Physics degree, specialising in theoretical and computational physics.",
   "authors": [
     "Aaditya Deshmukh"
   ]

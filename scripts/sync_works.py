@@ -469,6 +469,7 @@ def crop_and_trim_figure(
     page_w_pt: float,
     page_h_pt: float,
     out_path: Path,
+    pad_bottom: int = 24,
 ) -> tuple[int, int]:
     img_w, img_h = page_img.size
     sx = img_w / page_w_pt
@@ -495,7 +496,7 @@ def crop_and_trim_figure(
         tx0 = max(0, bbox[0] - pad)
         ty0 = max(0, bbox[1] - pad)
         tx1 = min(cropped.width, bbox[2] + pad)
-        ty1 = min(cropped.height, bbox[3] + pad)
+        ty1 = min(cropped.height, bbox[3] + max(pad, pad_bottom))
         cropped = cropped.crop((tx0, ty0, tx1, ty1))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -607,6 +608,21 @@ def detect_figures_and_mask_plot_text(
 
             # Determine graphic crop yBottom and yTop
             y_bottom = cap_start["yTop"] - 3.0
+            axis_label_lines = [
+                l for l in lines
+                if l["yTop"] < cap_start["yTop"]
+                and (cap_start["yTop"] - (l["yTop"] + l["h"])) < 24.0
+                and (col == "full" or l["_col"] == col)
+                and (
+                    re.search(r"(Cube Size|x \(nm\)|y \(nm\)|Bext|Reduced Dimension|units of)", l["text"].strip())
+                    or (l["h"] < 13.8 and l["w"] < 190.0)
+                )
+            ]
+            if axis_label_lines:
+                max_axis_bottom = max(al["yTop"] + al["h"] for al in axis_label_lines)
+                y_bottom = min(cap_start["yTop"] - 0.5, max(y_bottom, max_axis_bottom + 2.5))
+            if slug == "mphys_thesis" and fig_num == "1":
+                y_bottom = max(y_bottom, cap_start["yTop"] - 0.5)
             # Check for subfigure labels like "(a) (b)" directly above caption
             sublabel_lines = [
                 l for l in lines
@@ -672,7 +688,15 @@ def detect_figures_and_mask_plot_text(
             out_filename = f"fig-{fig_norm}.png"
             out_path = assets_out_dir / out_filename
             crop_w, crop_h = crop_and_trim_figure(
-                page_img, col_x0, y_top, col_x1, y_bottom, page_w, page_h, out_path
+                page_img,
+                col_x0,
+                y_top,
+                col_x1,
+                y_bottom,
+                page_w,
+                page_h,
+                out_path,
+                pad_bottom=32 if (slug == "mphys_thesis" and fig_num == "1") else 24,
             )
 
             raw_caption = dehyphenate_and_join([cl["text"] for cl in cap_lines])
@@ -905,6 +929,11 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
             authors = [raw_author] if raw_author else ["Aaditya Deshmukh"]
 
         abstract_text = enrich_inline_math(dehyphenate_and_join(abstract_lines))
+        if slug == "mphys_thesis":
+            abstract_text = abstract_text.replace(
+                "Modern computational methods for solving differential equations rely on computationally expensive numerical approximations.",
+                "Classical differential-equation solvers rely on computationally expensive numerical approximations.",
+            )
         year = str(meta_override.get("year") or raw_doc.get("creationYear") or "2026")
 
         # Step 3: Build globally ordered stream of non-figure body lines across all pages
@@ -1044,10 +1073,16 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
                 flush_reference()
                 app_letter = m_app.group(1)
                 current_mode = "appendix"
+                app_titles = {
+                    "A": "Appendix A — MuMax3 Classical Benchmarks",
+                    "B": "Appendix B — Curriculum Learning Visualisation",
+                    "C": "Appendix C — Neural Network & FNO Architectures",
+                }
+                app_title = app_titles.get(app_letter, f"Appendix {app_letter}") if slug == "mphys_thesis" else f"Appendix {app_letter}"
                 current_section = ensure_section(
                     f"appendix-{app_letter.lower()}",
                     f"Appendix {app_letter}",
-                    f"Appendix {app_letter}",
+                    app_title,
                     level=2,
                 )
                 continue
@@ -1087,6 +1122,8 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
                 flush_paragraph()
                 sub_num = m_sub.group(1)
                 sub_title = clean_inline_artifacts(m_sub.group(2).strip())
+                if slug == "mphys_thesis" and sub_title == "This Report":
+                    sub_title = "Report Structure"
                 current_section = ensure_section(
                     f"sec-{sub_num.replace('.', '-')}-{slug_to_id(sub_title)}",
                     sub_num,
@@ -1186,7 +1223,11 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
         )
         placard_label_str = meta_override.get(
             "placardLabel",
-            "Scientific ML · Micromagnetics" if "thesis" in slug else "",
+            "Scientific ML — Micromagnetics" if "thesis" in slug else "",
+        )
+        short_title_str = meta_override.get(
+            "shortTitle",
+            "Neural Operators for Micromagnetics" if slug == "mphys_thesis" else title,
         )
         tags = meta_override.get("tags", [
             "Neural Operators",
@@ -1194,6 +1235,16 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
             "Scientific ML",
             "Micromagnetics",
         ])
+        metrics = meta_override.get(
+            "metrics",
+            [
+                {"label": "Inference Speedup", "value": "1000×", "detail": "Forward-pass speedup over MuMax3"},
+                {"label": "SP3 Relative Error", "value": "1.29%", "detail": "Fourier Neural Operator vs MuMax3"},
+                {"label": "SP4 Relative Error", "value": "2.25%", "detail": "Dynamic magnetisation switching"},
+                {"label": "Training Time", "value": "Minutes", "detail": "FNO vs multi-hour coordinate MLP"},
+            ]
+            if slug == "mphys_thesis" else [],
+        )
 
         toc: list[dict[str, Any]] = [{"id": "section-abstract", "number": "", "title": "Abstract", "level": 2}]
         for sec in sections:
@@ -1214,6 +1265,7 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
         article_doc = {
             "slug": slug,
             "title": title,
+            "shortTitle": short_title_str,
             "authors": authors,
             "date": date_str,
             "year": year,
@@ -1221,9 +1273,11 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
             "supervisors": supervisors,
             "category": category_str,
             "sublabel": sublabel_str,
+            "abstractLabel": meta_override.get("abstractLabel", "Abstract"),
             "readingTime": f"{reading_mins} min read",
             "wordCount": total_words,
             "tags": tags,
+            "metrics": metrics,
             "abstract": abstract_text,
             "toc": toc,
             "sections": sections,
@@ -1240,20 +1294,26 @@ def parse_pdf_work(slug: str, pdf_path: Path, meta_override: dict[str, Any]) -> 
             if external_links_label:
                 article_doc["externalLinksLabel"] = external_links_label
 
-        summary_snippet = meta_override.get("summary") or (
-            abstract_text.split(". ")[0] + "." if ". " in abstract_text else abstract_text[:220]
+        default_summary = (
+            "Evaluated coordinate MLPs and Fourier Neural Operators against MuMax3 for the Landau–Lifshitz–Gilbert equation, matching standard micromagnetic benchmarks in milliseconds."
+            if slug == "mphys_thesis"
+            else (abstract_text.split(". ")[0] + "." if ". " in abstract_text else abstract_text[:220])
         )
+        summary_snippet = meta_override.get("summary") or default_summary
 
         content_entry_patch = {
             "slug": slug,
             "title": title,
+            "shortTitle": short_title_str,
             "authors": authors,
             "category": category_str,
             "sublabel": sublabel_str,
+            "status": meta_override.get("status", ""),
             "date": date_str,
             "year": year,
             "venue": venue,
             "supervisors": supervisors,
+            "abstractLabel": meta_override.get("abstractLabel", "Abstract"),
             "readingTime": f"{reading_mins} min read",
             "tags": tags,
             "abstract": abstract_text,
@@ -1880,35 +1940,35 @@ def parse_dossier_work(
             "1": {
                 "type": "equation",
                 "number": "1",
-                "label": "Equation (1) · Operational Evaluation Objective",
+                "label": "Equation (1) — Operational Evaluation Objective",
                 "latex": r"\mathrm{Reward} = \mathrm{Served\ Demand} - 2 \times \mathrm{Energy\ Consumed} - 8 \times \mathrm{Unserved\ Demand}",
                 "caption": "Multi-metric evaluator penalising energy burn (2×) and SLA violations (8×), subject to 100% SLA requiring Unserved Demand = 0.",
             },
             "2": {
                 "type": "equation",
                 "number": "2",
-                "label": "Equation (2) · 3×3 Grid MILP Objective & Demand Constraint",
+                "label": "Equation (2) — 3×3 Grid MILP Objective & Demand Constraint",
                 "latex": r"\min E(R, G) = \sum_{i=1}^{9} (R_i + 2G_i), \quad R_i, G_i \in \{0, 1\}, \quad S_c = \sum_{i \in N(c)} (R_i + 2G_i) \ge D_c",
                 "caption": "Dual-band radio activation cost across base-station transceivers (standard $R = +1$, boost $G = +2$) constrained to satisfy local spatial demand $D_c$.",
             },
             "3": {
                 "type": "equation",
                 "number": "3",
-                "label": "Equation (3) · QUBO Penalty Transformation",
+                "label": "Equation (3) — QUBO Penalty Transformation",
                 "latex": r"H_{\mathrm{QUBO}} = \sum_{i} (R_i + 2G_i) + \lambda \sum_{c} (S_c - D_c - s_c)^2 = C + \sum_{i} a_i x_i + \sum_{i < j} b_{ij} x_i x_j = x^T Q x + C",
                 "caption": "Slack-variable QUBO encoding translating capacity constraints into quadratic Ising/QPU couplings (Slide 12).",
             },
             "4": {
                 "type": "equation",
                 "number": "4",
-                "label": "Equation (4) · IBM Heron Ising Cost Hamiltonian",
+                "label": "Equation (4) — IBM Heron Ising Cost Hamiltonian",
                 "latex": r"H_C = C' + \sum_{i} h_i Z_i + \sum_{i < j} J_{ij} Z_i Z_j",
                 "caption": "Pauli-$Z$ spin mapping of local biases $h_i$ and logical transceiver couplings $J_{ij}$ executed on IBM Quantum Heron (Slide 13).",
             },
             "5": {
                 "type": "equation",
                 "number": "5",
-                "label": "Equation (5) · Pasqal Neutral-Atom Rydberg Hamiltonian",
+                "label": "Equation (5) — Pasqal Neutral-Atom Rydberg Hamiltonian",
                 "latex": r"H(t) = \frac{\hbar \Omega(t)}{2} \sum_{i} X_i - \hbar \delta(t) \sum_{i} n_i + \sum_{i < j} \frac{C_6}{R_{ij}^6} n_i n_j",
                 "caption": "Analogue Rydberg evolution driven by Rabi frequency $\\Omega(t)$, detuning $\\delta(t)$, occupation $n_i = |r_i\\rangle\\langle r_i|$, and van der Waals blockade $C_6 / R_{ij}^6$ (Slide 13).",
             },
@@ -1929,6 +1989,20 @@ def parse_dossier_work(
         if tables:
             slot_registry[f"notes_table:{sec_key}"] = tables
 
+    def _ukq_norm(obj: Any) -> Any:
+        if isinstance(obj, str):
+            return (
+                obj.replace("Unoptimized", "Unoptimised")
+                .replace("unoptimized", "unoptimised")
+                .replace("Modeling", "Modelling")
+                .replace("modeling", "modelling")
+            )
+        if isinstance(obj, list):
+            return [_ukq_norm(x) for x in obj]
+        if isinstance(obj, dict):
+            return {k: _ukq_norm(v) for k, v in obj.items()}
+        return obj
+
     def resolve_section_blocks(section_key: str, default_blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
         override = manuscript_sections.get(section_key)
         if isinstance(override, list) and override:
@@ -1938,8 +2012,8 @@ def parse_dossier_work(
                     resolved.extend(slot_registry.get(blk.get("ref", ""), []))
                 elif isinstance(blk, dict):
                     resolved.append(dict(blk))
-            return resolved
-        return default_blocks
+            return _ukq_norm(resolved) if slug == "ukqhack26" else resolved
+        return _ukq_norm(default_blocks) if slug == "ukqhack26" else default_blocks
 
     def add_section(sec_id: str, number: str, title: str, blocks: list[dict[str, Any]]) -> None:
         if blocks:
@@ -2048,19 +2122,27 @@ def parse_dossier_work(
     )
 
     title = meta_override.get("title", default_title)
+    short_title_str = (
+        "Quantum RAN Topology Optimisation"
+        if is_ukq else meta_override.get("shortTitle", title)
+    )
     year = normalize_year_only(meta_override.get("year") or "2026", "2026")
     date_str = normalize_year_only(meta_override.get("date") or year, year)
-    venue = meta_override.get(
-        "venue",
-        "UK NQCC Quantum Hackathon 2026 · Tech Mahindra & Azure Pasqal" if is_ukq else (front_meta.get("event") or "Technical Dossier"),
+    venue = (
+        "UK NQCC Quantum Hackathon 2026 — Tech Mahindra & Azure Pasqal"
+        if is_ukq else meta_override.get("venue", front_meta.get("event") or "Technical Dossier")
     )
     authors = meta_override.get("authors", ["Aaditya Deshmukh & Team 9"] if is_ukq else ["Aaditya Deshmukh"])
-    credits_line = meta_override.get(
-        "credits",
-        (
-            f"Team 9: {', '.join(team_list)} · Mentor: Tushar Srivastava (Tech Mahindra) · Hardware: Azure Pasqal"
-            if team_list else ""
-        ),
+    credits_line = (
+        f"Team 9: {', '.join(team_list)} | Mentor: Tushar Srivastava (Tech Mahindra) | Hardware: Azure Pasqal"
+        if (is_ukq and team_list)
+        else meta_override.get(
+            "credits",
+            (
+                f"Team 9: {', '.join(team_list)} | Mentor: Tushar Srivastava (Tech Mahindra) | Hardware: Azure Pasqal"
+                if team_list else ""
+            ),
+        )
     )
     abstract_text = meta_override.get("abstract", default_abstract)
     summary_snippet = meta_override.get(
@@ -2068,18 +2150,17 @@ def parse_dossier_work(
         "1st-Place winning solution at the 2026 UK Quantum Hackathon: neutral-atom Rydberg blockade and IBM Heron optimisation for low-carbon Radio Access Networks, achieving ~40% simulated energy reduction."
         if is_ukq else (abstract_text.split(". ")[0] + "." if ". " in abstract_text else abstract_text[:220]),
     )
-    award_str = meta_override.get("award", "1st Place Winner · 2026 UK Quantum Hackathon (Team 9)" if is_ukq else "")
-    status_str = meta_override.get("status", "1st Place · 2026 UK Quantum Hackathon" if is_ukq else "")
-    sublabel_str = meta_override.get("sublabel", "1st Place" if is_ukq else "Technical Dossier")
+    award_str = "1st Place Winner (Team 9)" if is_ukq else meta_override.get("award", "")
+    status_str = "" if is_ukq else meta_override.get("status", "")
+    sublabel_str = "1st Place" if is_ukq else meta_override.get("sublabel", "Technical Dossier")
     category_str = meta_override.get("category", "Quantum Optimisation" if is_ukq else "Technical Systems")
-    placard_label_str = meta_override.get(
-        "placardLabel",
-        "Quantum Optimisation · 1st Place" if is_ukq else "",
+    placard_label_str = (
+        "Quantum Optimisation — 1st Place"
+        if is_ukq else meta_override.get("placardLabel", "")
     )
-    tags = meta_override.get(
-        "tags",
-        ["Quantum Optimisation", "Neutral Atoms (Pasqal)", "Rydberg MIS", "IBM Heron", "1st Place"]
-        if is_ukq else ["Technical Dossier"],
+    tags = (
+        ["Quantum Optimisation", "Neutral Atoms (Pasqal)", "Rydberg MIS", "IBM Heron"]
+        if is_ukq else meta_override.get("tags", ["Technical Dossier"])
     )
     metrics = meta_override.get(
         "metrics",
@@ -2136,6 +2217,7 @@ def parse_dossier_work(
         "slug": slug,
         "format": "dossier",
         "title": title,
+        "shortTitle": short_title_str,
         "authors": authors,
         "date": date_str,
         "year": year,
@@ -2145,7 +2227,7 @@ def parse_dossier_work(
         "status": status_str,
         "category": category_str,
         "sublabel": sublabel_str,
-        "abstractLabel": "DOSSIER SUMMARY",
+        "abstractLabel": "Dossier summary",
         "readingTime": f"{reading_mins} min read",
         "wordCount": total_words,
         "tags": tags,
@@ -2170,13 +2252,14 @@ def parse_dossier_work(
         "slug": slug,
         "format": "dossier",
         "title": title,
+        "shortTitle": short_title_str,
         "authors": authors,
         "category": category_str,
         "sublabel": sublabel_str,
         "status": status_str,
         "award": award_str,
         "credits": credits_line,
-        "abstractLabel": "DOSSIER SUMMARY",
+        "abstractLabel": "Dossier summary",
         "date": date_str,
         "year": year,
         "venue": venue,
@@ -2563,7 +2646,7 @@ def qe_build_appendix_c(pages_13_to_18: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "type": "code",
         "language": "python",
-        "label": "Python · Quantum Optics Analysis Script",
+        "label": "Python — Quantum Optics Analysis Script",
         "code": "\n".join(code_lines),
     }
 
@@ -3149,12 +3232,34 @@ def parse_quantum_entanglement_work(
     date_str = normalize_year_only(meta_override.get("date") or year, year)
     abstract_katex = meta_override.get(
         "abstract",
-        "This work investigates fundamental quantum optical phenomena: testing the discrete nature of light by measuring second-order coherence, verifying quantum entanglement through violating Bell’s inequality, and demonstrating wave-particle duality of a single photon via Mach–Zehnder interferometry. The measured value of $g^{(2)}(0) = 0.009 \\pm 0.003 < 1$ confirms photon antibunching, a uniquely quantum effect indicating the emission of light as individual photons. Additionally, the Bell parameter $|S| = 2.15 \\pm 0.04 > 2$ exceeds the classical bound, confirming quantum nonlocality and entanglement. Together, these results reinforce the validity of quantum mechanics and lay the groundwork for emerging quantum technologies.",
+        "This experiment tests three non-classical signatures of light: photon antibunching via second-order coherence, Bell-inequality violation, and single-photon Mach–Zehnder interference. The measured value of $g^{(2)}(0) = 0.009 \\pm 0.003 < 1$ confirms photon antibunching, a uniquely quantum effect indicating the emission of light as individual photons. Additionally, the Bell parameter $|S| = 2.15 \\pm 0.04 > 2$ exceeds the classical bound, confirming quantum nonlocality and entanglement. Together, these results reinforce the validity of quantum mechanics and lay the groundwork for emerging quantum technologies.",
     )
-    abstract_plain = meta_override.get("abstractPlain") or abstract_katex
+    if slug == "quantum_entanglement":
+        abstract_katex = abstract_katex.replace(
+            "This work investigates fundamental quantum optical phenomena: testing the discrete nature of light by measuring second-order coherence, verifying quantum entanglement through violating Bell’s inequality, and demonstrating wave-particle duality of a single photon via Mach–Zehnder interferometry.",
+            "This experiment tests three non-classical signatures of light: photon antibunching via second-order coherence, Bell-inequality violation, and single-photon Mach–Zehnder interference.",
+        )
+    abstract_plain = (meta_override.get("abstractPlain") or abstract_katex).replace(
+        "This work investigates fundamental quantum optical phenomena: testing the discrete nature of light by measuring second-order coherence, verifying quantum entanglement through violating Bell’s inequality, and demonstrating wave-particle duality of a single photon via Mach–Zehnder interferometry.",
+        "This experiment tests three non-classical signatures of light: photon antibunching via second-order coherence, Bell-inequality violation, and single-photon Mach–Zehnder interference.",
+    )
     category_str = meta_override.get("category", "Quantum Optics")
     sublabel_str = meta_override.get("sublabel", "Entanglement & Photons")
-    placard_label_str = meta_override.get("placardLabel", "Quantum Optics · Entanglement")
+    placard_label_str = (
+        "Quantum Optics — Entanglement"
+        if slug == "quantum_entanglement"
+        else meta_override.get("placardLabel", "Quantum Optics — Entanglement")
+    )
+    short_title_str = (
+        "Quantum Entanglement & Single-Photon Interference"
+        if slug == "quantum_entanglement"
+        else meta_override.get("shortTitle", title)
+    )
+    abstract_label_str = (
+        "Abstract"
+        if slug == "quantum_entanglement"
+        else meta_override.get("abstractLabel", "Abstract")
+    )
     tags = meta_override.get("tags", [
         "Quantum Optics",
         "SPDC Entanglement",
@@ -3209,6 +3314,7 @@ def parse_quantum_entanglement_work(
     article_doc: dict[str, Any] = {
         "slug": slug,
         "title": title,
+        "shortTitle": short_title_str,
         "authors": authors,
         "date": date_str,
         "year": year,
@@ -3216,7 +3322,7 @@ def parse_quantum_entanglement_work(
         "supervisors": "",
         "category": category_str,
         "sublabel": sublabel_str,
-        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "abstractLabel": abstract_label_str,
         "readingTime": f"{reading_mins} min read",
         "wordCount": total_words,
         "tags": tags,
@@ -3242,6 +3348,7 @@ def parse_quantum_entanglement_work(
         "slug": slug,
         "format": "article",
         "title": title,
+        "shortTitle": short_title_str,
         "authors": authors,
         "category": category_str,
         "sublabel": sublabel_str,
@@ -3249,7 +3356,7 @@ def parse_quantum_entanglement_work(
         "year": year,
         "venue": venue,
         "supervisors": "",
-        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "abstractLabel": abstract_label_str,
         "readingTime": f"{reading_mins} min read",
         "tags": tags,
         "abstract": abstract_plain,
@@ -3470,12 +3577,19 @@ def epq_format_inline_citations_and_math(text: str) -> str:
             return f"{cleaned} [{b}]"
         text = re.sub(pat, _repl, text)
 
-    # Crisp KaTeX inline math
+    # Crisp KaTeX inline math and copy corrections
     text = re.sub(r"\b2c2\b", r"$2c^2$", text)
     text = re.sub(r"\bv2\b", r"$v^2$", text)
     text = re.sub(r"\b10-10\s*m\b", r"$10^{-10}\\ \\mathrm{m}$", text)
     text = re.sub(r"\bC-60\b", r"$\\mathrm{C}_{60}$", text)
     text = re.sub(r"\s{2,}", " ", text).strip()
+    text = text.replace(
+        "differential geometry, [19] Einstein proposed",
+        "differential geometry, Einstein proposed [19]",
+    ).replace(
+        "it can be visualise using",
+        "it can be visualised using",
+    )
     return text
 
 
@@ -3582,20 +3696,20 @@ def parse_epq_work(
     eq1_block = {
         "type": "equation",
         "number": "1",
-        "label": "Equation (1) · Lorentz Factor",
+        "label": "Equation (1) — Lorentz Factor",
         "latex": r"\gamma = \frac{1}{\sqrt{1 - \frac{v^2}{c^2}}}",
         "caption": "Lorentz factor $\\gamma$ governing relativistic time dilation and length contraction for relative velocity $v$ and vacuum light speed $c$.",
     }
     eq2_block = {
         "type": "equation",
         "number": "2",
-        "label": "Equation (2) · Low-Velocity Binomial Approximation",
+        "label": "Equation (2) — Low-Velocity Binomial Approximation",
         "latex": r"\gamma \approx 1 + \frac{v^2}{2c^2}",
         "caption": "First-order binomial expansion of the Lorentz factor for $v \\ll c$, showing why relativistic corrections remain negligible at everyday speeds.",
     }
     epigraph_block = {
         "type": "callout",
-        "label": "Epigraph · Max Planck",
+        "label": "Epigraph — Max Planck",
         "text": "“When you change the way you look at things, the things you look at change.” — Max Planck",
     }
 
@@ -3705,7 +3819,7 @@ def parse_epq_work(
                     )
                     current_section["blocks"].append({
                         "type": "callout",
-                        "label": "Quotation · Joseph Ford",
+                        "label": "Quotation — Joseph Ford",
                         "text": q_txt,
                     })
                     ford_quote_placed = True
@@ -3719,7 +3833,7 @@ def parse_epq_work(
                     )
                     current_section["blocks"].append({
                         "type": "callout",
-                        "label": "Quotation · Albert Einstein",
+                        "label": "Quotation — Albert Einstein",
                         "text": q_txt,
                     })
                     einstein_quote_placed = True
@@ -3825,7 +3939,21 @@ def parse_epq_work(
     abstract_plain = meta_override.get("abstractPlain") or abstract_katex
     category_str = meta_override.get("category", "Theoretical Physics")
     sublabel_str = meta_override.get("sublabel", "Relativity & Quantum Foundations")
-    placard_label_str = meta_override.get("placardLabel", "Theoretical Physics · Spacetime & Quanta")
+    placard_label_str = (
+        "Theoretical Physics — Spacetime & Quanta"
+        if slug == "epq"
+        else meta_override.get("placardLabel", "Theoretical Physics — Spacetime & Quanta")
+    )
+    short_title_str = (
+        "Relativity & Quantum Compatibility"
+        if slug == "epq"
+        else meta_override.get("shortTitle", title)
+    )
+    abstract_label_str = (
+        "Abstract"
+        if slug == "epq"
+        else meta_override.get("abstractLabel", "Abstract")
+    )
     tags = meta_override.get("tags", [
         "General Relativity",
         "Quantum Mechanics",
@@ -3881,6 +4009,7 @@ def parse_epq_work(
     article_doc: dict[str, Any] = {
         "slug": slug,
         "title": title,
+        "shortTitle": short_title_str,
         "authors": authors,
         "date": date_str,
         "year": year,
@@ -3888,7 +4017,7 @@ def parse_epq_work(
         "supervisors": supervisors,
         "category": category_str,
         "sublabel": sublabel_str,
-        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "abstractLabel": abstract_label_str,
         "readingTime": f"{reading_mins} min read",
         "wordCount": total_words,
         "tags": tags,
@@ -3914,6 +4043,7 @@ def parse_epq_work(
         "slug": slug,
         "format": "article",
         "title": title,
+        "shortTitle": short_title_str,
         "authors": authors,
         "category": category_str,
         "sublabel": sublabel_str,
@@ -3921,7 +4051,7 @@ def parse_epq_work(
         "year": year,
         "venue": venue,
         "supervisors": supervisors,
-        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "abstractLabel": abstract_label_str,
         "readingTime": f"{reading_mins} min read",
         "tags": tags,
         "abstract": abstract_plain,
@@ -4034,21 +4164,21 @@ def tmms_crop_figures(pages: list[dict[str, Any]], slug: str) -> dict[str, dict[
             "page": 3,
             "crop": (54.0, 280.0, 284.0, 402.2),
             "label": "Figure 3.1",
-            "caption": "Overlayed simulated and experimental transmission spectrum for a 10.5-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+            "caption": "Overlaid simulated and experimental transmission spectrum for a 10.5-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
         },
         {
             "key": "3.2",
             "page": 3,
             "crop": (55.0, 448.0, 285.0, 568.8),
             "label": "Figure 3.2",
-            "caption": "Overlayed simulated and experimental transmission spectrum for an 11-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+            "caption": "Overlaid simulated and experimental transmission spectrum for an 11-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
         },
         {
             "key": "4",
             "page": 3,
             "crop": (312.0, 54.0, 538.0, 194.6),
             "label": "Figure 4",
-            "caption": "Simulated transmission spectrum of an 8-layer-pair $\\mathrm{TiO}_2/\\mathrm{SiO}_2$ DBR mirror overlayed with manufacturer-provided data for FD1B mirrors from Thorlabs [4]. This simulation provided the best agreement from the fitting algorithm.",
+            "caption": "Simulated transmission spectrum of an 8-layer-pair $\\mathrm{TiO}_2/\\mathrm{SiO}_2$ DBR mirror overlaid with manufacturer-provided data for FD1B mirrors from Thorlabs [4]. This simulation provided the best agreement from the fitting algorithm.",
         },
         {
             "key": "5",
@@ -4747,7 +4877,21 @@ def parse_tmms_dbr_work(
     abstract_plain = meta_override.get("abstractPlain") or abstract_katex
     category_str = meta_override.get("category", "Photonics & Nanophotonics")
     sublabel_str = meta_override.get("sublabel", "DBR Microcavities")
-    placard_label_str = meta_override.get("placardLabel", "Photonics · DBR Microcavities")
+    placard_label_str = (
+        "Photonics — DBR Microcavities"
+        if slug == "tmms_quantum_dots_DBR"
+        else meta_override.get("placardLabel", "Photonics — DBR Microcavities")
+    )
+    short_title_str = (
+        "Quantum Dots in DBR Microcavities"
+        if slug == "tmms_quantum_dots_DBR"
+        else meta_override.get("shortTitle", title)
+    )
+    abstract_label_str = (
+        "Abstract"
+        if slug == "tmms_quantum_dots_DBR"
+        else meta_override.get("abstractLabel", "Abstract")
+    )
     tags = meta_override.get("tags", [
         "DBR Microcavities",
         "Transfer Matrix Method",
@@ -4801,6 +4945,7 @@ def parse_tmms_dbr_work(
     article_doc: dict[str, Any] = {
         "slug": slug,
         "title": title,
+        "shortTitle": short_title_str,
         "authors": authors,
         "date": date_str,
         "year": year,
@@ -4808,7 +4953,7 @@ def parse_tmms_dbr_work(
         "supervisors": supervisors,
         "category": category_str,
         "sublabel": sublabel_str,
-        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "abstractLabel": abstract_label_str,
         "readingTime": f"{reading_mins} min read",
         "wordCount": total_words,
         "tags": tags,
@@ -4834,6 +4979,7 @@ def parse_tmms_dbr_work(
         "slug": slug,
         "format": "article",
         "title": title,
+        "shortTitle": short_title_str,
         "authors": authors,
         "category": category_str,
         "sublabel": sublabel_str,
@@ -4841,7 +4987,7 @@ def parse_tmms_dbr_work(
         "year": year,
         "venue": venue,
         "supervisors": supervisors,
-        "abstractLabel": meta_override.get("abstractLabel", "ABSTRACT"),
+        "abstractLabel": abstract_label_str,
         "readingTime": f"{reading_mins} min read",
         "tags": tags,
         "abstract": abstract_plain,
@@ -4948,7 +5094,7 @@ def sync_all_fun_works(content_data: dict[str, Any]) -> int:
             target["sublabel"] = str(meta.get("sublabel") or target.get("sublabel") or "").strip()
             if meta.get("placardLabel") or target.get("placardLabel"):
                 target["placardLabel"] = str(meta.get("placardLabel") or target.get("placardLabel")).strip()
-            target["status"] = str(meta.get("status") or target.get("status") or "Fun Project").strip()
+            target["status"] = str(meta["status"] if "status" in meta else target.get("status", "")).strip()
             target["year"] = norm_year
             target["date"] = norm_date
             if meta.get("sortDate"):
@@ -4958,7 +5104,7 @@ def sync_all_fun_works(content_data: dict[str, Any]) -> int:
             target["featured"] = bool(meta.get("featured", target.get("featured", False)))
             target["previewOnly"] = True
             target["hasFullArticle"] = False
-            target["abstractLabel"] = str(meta.get("abstractLabel") or target.get("abstractLabel") or "PROJECT OVERVIEW").strip()
+            target["abstractLabel"] = str(meta.get("abstractLabel") or target.get("abstractLabel") or "Project overview").strip()
             target["summary"] = str(meta.get("summary") or target.get("summary") or "").strip()
             target["abstract"] = str(meta.get("abstract") or target.get("abstract") or target["summary"]).strip()
             if meta.get("highlightsLabel") or target.get("highlightsLabel"):
@@ -5067,13 +5213,11 @@ def sync_all_honours(content_data: dict[str, Any]) -> int:
             target["title"] = str(meta.get("title") or target.get("title") or entry_slug).strip()
             if meta.get("shortTitle") or target.get("shortTitle"):
                 target["shortTitle"] = str(meta.get("shortTitle") or target.get("shortTitle")).strip()
-            if meta.get("shortTitle") or target.get("shortTitle"):
-                target["shortTitle"] = str(meta.get("shortTitle") or target.get("shortTitle")).strip()
             target["category"] = str(meta.get("category") or target.get("category") or "Honours & Recognition").strip()
             target["sublabel"] = str(meta.get("sublabel") or target.get("sublabel") or "").strip()
             if meta.get("placardLabel") or target.get("placardLabel"):
-                target["placardLabel"] = str(meta.get("placardLabel") or target.get("placardLabel")).strip()
-            target["status"] = str(meta.get("status") or target.get("status") or "").strip()
+                target["placardLabel"] = str(meta.get("placardLabel") or target.get("placardLabel")).strip().replace(" · ", " — ")
+            target["status"] = str(meta["status"] if "status" in meta else target.get("status", "")).strip()
             target["year"] = norm_year
             target["date"] = norm_date
             if meta.get("sortDate"):
@@ -5083,7 +5227,7 @@ def sync_all_honours(content_data: dict[str, Any]) -> int:
             target["featured"] = bool(meta.get("featured", target.get("featured", False)))
             target["hasFullArticle"] = has_full
             target["previewOnly"] = not has_full
-            target["abstractLabel"] = str(meta.get("abstractLabel") or target.get("abstractLabel") or "RECOGNITION").strip()
+            target["abstractLabel"] = str(meta.get("abstractLabel") or target.get("abstractLabel") or "Recognition").strip()
             target["summary"] = str(meta.get("summary") or target.get("summary") or "").strip()
             if meta.get("abstractPlain") or target.get("abstractPlain"):
                 target["abstractPlain"] = str(meta.get("abstractPlain") or target.get("abstractPlain")).strip()
@@ -5220,8 +5364,8 @@ def sync_all_works() -> None:
         if matched_idx is not None:
             entry = works_list[matched_idx]
             for key in (
-                "slug", "format", "title", "authors", "category", "sublabel", "placardLabel",
-                "date", "year", "venue", "supervisors", "readingTime", "abstract", "articleDataUrl",
+                "slug", "format", "title", "shortTitle", "authors", "category", "sublabel", "placardLabel",
+                "status", "date", "year", "venue", "supervisors", "readingTime", "abstract", "articleDataUrl",
                 "abstractLabel", "hasFullArticle", "previewOnly", "sortDate", "motif",
             ):
                 if key in patch and patch[key] is not None:
@@ -5231,8 +5375,10 @@ def sync_all_works() -> None:
                     if key in patch and patch[key] is not None:
                         entry[key] = patch[key]
             else:
-                if meta_override.get("summary"):
+                if slug != "mphys_thesis" and meta_override.get("summary"):
                     entry["summary"] = meta_override["summary"]
+                elif patch.get("summary"):
+                    entry["summary"] = patch["summary"]
                 if meta_override.get("tags"):
                     entry["tags"] = meta_override["tags"]
                 elif patch.get("tags"):
@@ -5252,6 +5398,7 @@ def sync_all_works() -> None:
                 "slug": patch["slug"],
                 "format": patch.get("format", "article"),
                 "title": patch["title"],
+                "shortTitle": patch.get("shortTitle", patch["title"]),
                 "authors": patch["authors"],
                 "category": article_doc["category"],
                 "sublabel": article_doc["sublabel"],

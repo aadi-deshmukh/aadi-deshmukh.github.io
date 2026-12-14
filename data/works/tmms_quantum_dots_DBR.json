@@ -1,6 +1,7 @@
 {
   "slug": "tmms_quantum_dots_DBR",
   "title": "Transfer Matrix Simulations and Spectral Response of Quantum Dots in DBR Cavities",
+  "shortTitle": "Quantum Dots in DBR Microcavities",
   "authors": [
     "Aaditya Deshmukh"
   ],
@@ -10,7 +11,7 @@
   "supervisors": "Supervisors: Professor Tristan Farrow & Dr Sunny Tiwari",
   "category": "Photonics & Nanophotonics",
   "sublabel": "DBR Microcavities",
-  "abstractLabel": "ABSTRACT",
+  "abstractLabel": "Abstract",
   "readingTime": "22 min read",
   "wordCount": 4567,
   "tags": [
@@ -360,7 +361,7 @@
           "id": "fig-31",
           "number": "3.1",
           "label": "Figure 3.1",
-          "caption": "Overlayed simulated and experimental transmission spectrum for a 10.5-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+          "caption": "Overlaid simulated and experimental transmission spectrum for a 10.5-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
           "src": "./assets/works/tmms_quantum_dots_DBR/fig-31.png",
           "width": 690,
           "height": 367,
@@ -371,7 +372,7 @@
           "id": "fig-32",
           "number": "3.2",
           "label": "Figure 3.2",
-          "caption": "Overlayed simulated and experimental transmission spectrum for an 11-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+          "caption": "Overlaid simulated and experimental transmission spectrum for an 11-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
           "src": "./assets/works/tmms_quantum_dots_DBR/fig-32.png",
           "width": 690,
           "height": 362,
@@ -386,7 +387,7 @@
           "id": "fig-4",
           "number": "4",
           "label": "Figure 4",
-          "caption": "Simulated transmission spectrum of an 8-layer-pair $\\mathrm{TiO}_2/\\mathrm{SiO}_2$ DBR mirror overlayed with manufacturer-provided data for FD1B mirrors from Thorlabs [4]. This simulation provided the best agreement from the fitting algorithm.",
+          "caption": "Simulated transmission spectrum of an 8-layer-pair $\\mathrm{TiO}_2/\\mathrm{SiO}_2$ DBR mirror overlaid with manufacturer-provided data for FD1B mirrors from Thorlabs [4]. This simulation provided the best agreement from the fitting algorithm.",
           "src": "./assets/works/tmms_quantum_dots_DBR/fig-4.png",
           "width": 678,
           "height": 422,
@@ -879,7 +880,7 @@
       "id": "fig-31",
       "number": "3.1",
       "label": "Figure 3.1",
-      "caption": "Overlayed simulated and experimental transmission spectrum for a 10.5-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+      "caption": "Overlaid simulated and experimental transmission spectrum for a 10.5-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
       "src": "./assets/works/tmms_quantum_dots_DBR/fig-31.png",
       "width": 690,
       "height": 367,
@@ -890,7 +891,7 @@
       "id": "fig-32",
       "number": "3.2",
       "label": "Figure 3.2",
-      "caption": "Overlayed simulated and experimental transmission spectrum for an 11-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
+      "caption": "Overlaid simulated and experimental transmission spectrum for an 11-layer-pair, $3\\ \\mu\\mathrm{m}$ width DBR cavity.",
       "src": "./assets/works/tmms_quantum_dots_DBR/fig-32.png",
       "width": 690,
       "height": 362,
@@ -901,7 +902,7 @@
       "id": "fig-4",
       "number": "4",
       "label": "Figure 4",
-      "caption": "Simulated transmission spectrum of an 8-layer-pair $\\mathrm{TiO}_2/\\mathrm{SiO}_2$ DBR mirror overlayed with manufacturer-provided data for FD1B mirrors from Thorlabs [4]. This simulation provided the best agreement from the fitting algorithm.",
+      "caption": "Simulated transmission spectrum of an 8-layer-pair $\\mathrm{TiO}_2/\\mathrm{SiO}_2$ DBR mirror overlaid with manufacturer-provided data for FD1B mirrors from Thorlabs [4]. This simulation provided the best agreement from the fitting algorithm.",
       "src": "./assets/works/tmms_quantum_dots_DBR/fig-4.png",
       "width": 678,
       "height": 422,
@@ -952,6 +953,6 @@
       "page": 4
     }
   ],
-  "placardLabel": "Photonics · DBR Microcavities",
+  "placardLabel": "Photonics — DBR Microcavities",
   "featured": false
 }

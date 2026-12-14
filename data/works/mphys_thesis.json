@@ -1,6 +1,7 @@
 {
   "slug": "mphys_thesis",
   "title": "Data-Driven Neural Architectures for Micromagnetic Simulations",
+  "shortTitle": "Neural Operators for Micromagnetics",
   "authors": [
     "Aaditya Deshmukh"
   ],
@@ -10,15 +11,38 @@
   "supervisors": "Supervisors: Dr Richard Brearton & Professor Thorsten Hesjedal",
   "category": "Scientific Machine Learning",
   "sublabel": "Micromagnetics",
+  "abstractLabel": "Abstract",
   "readingTime": "25 min read",
-  "wordCount": 5269,
+  "wordCount": 5265,
   "tags": [
     "Neural Operators",
     "Non-Linear PDEs",
     "Scientific ML",
     "Micromagnetics"
   ],
-  "abstract": "Modern computational methods for solving differential equations rely on computationally expensive numerical approximations. This project critically evaluates the viability of neural architectures to bypass this limitation, specifically for the Landau-Lifshitz-Gilbert equation in micromagnetics. A baseline multi-layer perceptron achieved a thousand-fold forward-pass inference speedup over classical solvers, maintaining low spatial errors across multiple topologies simultaneously. However, training required several hours, and the coordinate-based architecture fundamentally struggled to resolve complex geometric boundary fields. The Fourier Neural Operator demonstrated notable advantages when tested against micromagnetics’ standard problems 3 and 4. Training times were reduced to minutes while retaining the inference speedup and achieving relative errors of 1.29% and 2.25% for standard problems 3 and 4, respectively. Although the spectral truncation of Fourier methods introduced minor artefacts, this report demonstrates that physics-constrained neural architectures may provide a promising, computationally efficient alternative to classical numerical solvers for the benchmark problems evaluated.",
+  "metrics": [
+    {
+      "label": "Inference Speedup",
+      "value": "1000×",
+      "detail": "Forward-pass speedup over MuMax3"
+    },
+    {
+      "label": "SP3 Relative Error",
+      "value": "1.29%",
+      "detail": "Fourier Neural Operator vs MuMax3"
+    },
+    {
+      "label": "SP4 Relative Error",
+      "value": "2.25%",
+      "detail": "Dynamic magnetisation switching"
+    },
+    {
+      "label": "Training Time",
+      "value": "Minutes",
+      "detail": "FNO vs multi-hour coordinate MLP"
+    }
+  ],
+  "abstract": "Classical differential-equation solvers rely on computationally expensive numerical approximations. This project critically evaluates the viability of neural architectures to bypass this limitation, specifically for the Landau-Lifshitz-Gilbert equation in micromagnetics. A baseline multi-layer perceptron achieved a thousand-fold forward-pass inference speedup over classical solvers, maintaining low spatial errors across multiple topologies simultaneously. However, training required several hours, and the coordinate-based architecture fundamentally struggled to resolve complex geometric boundary fields. The Fourier Neural Operator demonstrated notable advantages when tested against micromagnetics’ standard problems 3 and 4. Training times were reduced to minutes while retaining the inference speedup and achieving relative errors of 1.29% and 2.25% for standard problems 3 and 4, respectively. Although the spectral truncation of Fourier methods introduced minor artefacts, this report demonstrates that physics-constrained neural architectures may provide a promising, computationally efficient alternative to classical numerical solvers for the benchmark problems evaluated.",
   "toc": [
     {
       "id": "section-abstract",
@@ -45,9 +69,9 @@
       "level": 3
     },
     {
-      "id": "sec-1-3-this-report",
+      "id": "sec-1-3-report-structure",
       "number": "1.3",
-      "title": "This Report",
+      "title": "Report Structure",
       "level": 3
     },
     {
@@ -155,19 +179,19 @@
     {
       "id": "appendix-a",
       "number": "Appendix A",
-      "title": "Appendix A",
+      "title": "Appendix A — MuMax3 Classical Benchmarks",
       "level": 2
     },
     {
       "id": "appendix-b",
       "number": "Appendix B",
-      "title": "Appendix B",
+      "title": "Appendix B — Curriculum Learning Visualisation",
       "level": 2
     },
     {
       "id": "appendix-c",
       "number": "Appendix C",
-      "title": "Appendix C",
+      "title": "Appendix C — Neural Network & FNO Architectures",
       "level": 2
     },
     {
@@ -240,9 +264,9 @@
       ]
     },
     {
-      "id": "sec-1-3-this-report",
+      "id": "sec-1-3-report-structure",
       "number": "1.3",
-      "title": "This Report",
+      "title": "Report Structure",
       "level": 3,
       "blocks": [
         {
@@ -321,7 +345,7 @@
           "caption": "Total energy density as a function of cube length L for SP3. The approximately linear decrease from 8.0 to $9.0\\ l_{\\mathrm{ex}}$ indicates the energetic trend leading into the vortex regime.",
           "src": "./assets/works/mphys_thesis/fig-1.png",
           "width": 587,
-          "height": 413,
+          "height": 421,
           "page": 3
         },
         {
@@ -776,7 +800,7 @@
     {
       "id": "appendix-a",
       "number": "Appendix A",
-      "title": "Appendix A",
+      "title": "Appendix A — MuMax3 Classical Benchmarks",
       "level": 2,
       "blocks": [
         {
@@ -828,7 +852,7 @@
     {
       "id": "appendix-b",
       "number": "Appendix B",
-      "title": "Appendix B",
+      "title": "Appendix B — Curriculum Learning Visualisation",
       "level": 2,
       "blocks": [
         {
@@ -847,7 +871,7 @@
     {
       "id": "appendix-c",
       "number": "Appendix C",
-      "title": "Appendix C",
+      "title": "Appendix C — Neural Network & FNO Architectures",
       "level": 2,
       "blocks": [
         {
@@ -935,7 +959,7 @@
       "caption": "Total energy density as a function of cube length L for SP3. The approximately linear decrease from 8.0 to $9.0\\ l_{\\mathrm{ex}}$ indicates the energetic trend leading into the vortex regime.",
       "src": "./assets/works/mphys_thesis/fig-1.png",
       "width": 587,
-      "height": 413,
+      "height": 421,
       "page": 3
     },
     {
@@ -1148,5 +1172,5 @@
       "page": 13
     }
   ],
-  "placardLabel": "Scientific ML · Micromagnetics"
+  "placardLabel": "Scientific ML — Micromagnetics"
 }

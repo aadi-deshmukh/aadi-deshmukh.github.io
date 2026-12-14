@@ -2,26 +2,26 @@
   "slug": "ukqhack26",
   "format": "dossier",
   "title": "Dynamic Network Topology Optimisation for Low-Carbon Radio Access Networks",
+  "shortTitle": "Quantum RAN Topology Optimisation",
   "authors": [
     "Aaditya Deshmukh & Team 9"
   ],
   "date": "2026",
   "year": "2026",
-  "venue": "UK NQCC Quantum Hackathon 2026 · Tech Mahindra & Azure Pasqal",
-  "credits": "Team 9: Aaditya Deshmukh, Mohamed Saleh, Maksym Matviievskyi, Oluwanifemi Akinloose, Petru Craciun, Salizhan Kylychbekov · Mentor: Tushar Srivastava (Tech Mahindra) · Hardware: Azure Pasqal",
-  "award": "1st Place Winner · 2026 UK Quantum Hackathon (Team 9)",
-  "status": "1st Place · 2026 UK Quantum Hackathon",
+  "venue": "UK NQCC Quantum Hackathon 2026 — Tech Mahindra & Azure Pasqal",
+  "credits": "Team 9: Aaditya Deshmukh, Mohamed Saleh, Maksym Matviievskyi, Oluwanifemi Akinloose, Petru Craciun, Salizhan Kylychbekov | Mentor: Tushar Srivastava (Tech Mahindra) | Hardware: Azure Pasqal",
+  "award": "1st Place Winner (Team 9)",
+  "status": "",
   "category": "Quantum Optimisation",
   "sublabel": "1st Place",
-  "abstractLabel": "DOSSIER SUMMARY",
+  "abstractLabel": "Dossier summary",
   "readingTime": "11 min read",
   "wordCount": 2256,
   "tags": [
     "Quantum Optimisation",
     "Neutral Atoms (Pasqal)",
     "Rydberg MIS",
-    "IBM Heron",
-    "1st Place"
+    "IBM Heron"
   ],
   "metrics": [
     {
@@ -187,7 +187,7 @@
         {
           "type": "equation",
           "number": "1",
-          "label": "Equation (1) · Operational Evaluation Objective",
+          "label": "Equation (1) — Operational Evaluation Objective",
           "latex": "\\mathrm{Reward} = \\mathrm{Served\\ Demand} - 2 \\times \\mathrm{Energy\\ Consumed} - 8 \\times \\mathrm{Unserved\\ Demand}",
           "caption": "Multi-metric evaluator penalising energy burn (2×) and SLA violations (8×), subject to 100% SLA requiring Unserved Demand = 0."
         }
@@ -260,7 +260,7 @@
         {
           "type": "equation",
           "number": "2",
-          "label": "Equation (2) · 3×3 Grid MILP Objective & Demand Constraint",
+          "label": "Equation (2) — 3×3 Grid MILP Objective & Demand Constraint",
           "latex": "\\min E(R, G) = \\sum_{i=1}^{9} (R_i + 2G_i), \\quad R_i, G_i \\in \\{0, 1\\}, \\quad S_c = \\sum_{i \\in N(c)} (R_i + 2G_i) \\ge D_c",
           "caption": "Dual-band radio activation cost across base-station transceivers (standard $R = +1$, boost $G = +2$) constrained to satisfy local spatial demand $D_c$."
         },
@@ -271,7 +271,7 @@
         {
           "type": "equation",
           "number": "3",
-          "label": "Equation (3) · QUBO Penalty Transformation",
+          "label": "Equation (3) — QUBO Penalty Transformation",
           "latex": "H_{\\mathrm{QUBO}} = \\sum_{i} (R_i + 2G_i) + \\lambda \\sum_{c} (S_c - D_c - s_c)^2 = C + \\sum_{i} a_i x_i + \\sum_{i < j} b_{ij} x_i x_j = x^T Q x + C",
           "caption": "Slack-variable QUBO encoding translating capacity constraints into quadratic Ising/QPU couplings (Slide 12)."
         },
@@ -321,14 +321,14 @@
         {
           "type": "equation",
           "number": "4",
-          "label": "Equation (4) · IBM Heron Ising Cost Hamiltonian",
+          "label": "Equation (4) — IBM Heron Ising Cost Hamiltonian",
           "latex": "H_C = C' + \\sum_{i} h_i Z_i + \\sum_{i < j} J_{ij} Z_i Z_j",
           "caption": "Pauli-$Z$ spin mapping of local biases $h_i$ and logical transceiver couplings $J_{ij}$ executed on IBM Quantum Heron (Slide 13)."
         },
         {
           "type": "equation",
           "number": "5",
-          "label": "Equation (5) · Pasqal Neutral-Atom Rydberg Hamiltonian",
+          "label": "Equation (5) — Pasqal Neutral-Atom Rydberg Hamiltonian",
           "latex": "H(t) = \\frac{\\hbar \\Omega(t)}{2} \\sum_{i} X_i - \\hbar \\delta(t) \\sum_{i} n_i + \\sum_{i < j} \\frac{C_6}{R_{ij}^6} n_i n_j",
           "caption": "Analogue Rydberg evolution driven by Rabi frequency $\\Omega(t)$, detuning $\\delta(t)$, occupation $n_i = |r_i\\rangle\\langle r_i|$, and van der Waals blockade $C_6 / R_{ij}^6$ (Slide 13)."
         },
@@ -365,7 +365,7 @@
       "blocks": [
         {
           "type": "paragraph",
-          "text": "All 19 classical, heuristic, quantum, and hybrid solvers were evaluated under the operational reward metric of Equation (1) (`Reward = Served Demand − 2 × Energy Consumed − 8 × Unserved Demand`). As summarised in the benchmark table below and visualised in Slide 14, classical simulated `QUBO` achieves the highest net reward (`+34,066`), closely followed by `IBM-MIS` (`+20,905`), classical `Knapsack` (`+20,616`), `Pasqal-MIS` (`+19,445`), and `IBM-QUBO` (`+16,766`), with `IBM-QAOA` scoring `+7,213`. Crucially, every leading quantum and hybrid formulation substantially outperforms the classical `Greedy` baseline (`+6,988`), the genetic baseline (`−7,081`), and the `Unoptimized always-on` network (`−72,079`), while the cached QPU bitstring pool with single-flip downhill polish keeps runtime latency at the millisecond scale."
+          "text": "All 19 classical, heuristic, quantum, and hybrid solvers were evaluated under the operational reward metric of Equation (1) (`Reward = Served Demand − 2 × Energy Consumed − 8 × Unserved Demand`). As summarised in the benchmark table below and visualised in Slide 14, classical simulated `QUBO` achieves the highest net reward (`+34,066`), closely followed by `IBM-MIS` (`+20,905`), classical `Knapsack` (`+20,616`), `Pasqal-MIS` (`+19,445`), and `IBM-QUBO` (`+16,766`), with `IBM-QAOA` scoring `+7,213`. Crucially, every leading quantum and hybrid formulation substantially outperforms the classical `Greedy` baseline (`+6,988`), the genetic baseline (`−7,081`), and the `Unoptimised always-on` network (`−72,079`), while the cached QPU bitstring pool with single-flip downhill polish keeps runtime latency at the millisecond scale."
         },
         {
           "type": "table",
@@ -420,7 +420,7 @@
             ],
             [
               "8",
-              "Unoptimized always-on",
+              "Unoptimised always-on",
               "-72,079",
               "Unoptimised Always-On Baseline"
             ]
@@ -596,7 +596,7 @@
       "page": 15
     }
   ],
-  "placardLabel": "Quantum Optimisation · 1st Place",
+  "placardLabel": "Quantum Optimisation — 1st Place",
   "featured": true,
   "externalLinks": [
     {
