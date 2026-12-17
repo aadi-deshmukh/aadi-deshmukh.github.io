@@ -5009,6 +5009,568 @@ def parse_tmms_dbr_work(
     return article_doc, content_entry_patch
 
 
+def enrich_markdown_math(text: str) -> str:
+    """Enhance statistical and formal notation in Markdown reports with KaTeX inline math."""
+    text = str(text or "")
+    if not text:
+        return ""
+
+    # Normalize explicit backtick-wrapped scalar p-values like "Fisher p = `1.0000`"
+    text = re.sub(r"\bFisher\s+p\s*=\s*`([0-9.]+)`", r"Fisher $p = \1$", text)
+
+    urls: list[str] = []
+    codes: list[str] = []
+    maths: list[str] = []
+
+    def mask_url(m: re.Match[str]) -> str:
+        urls.append(m.group(0))
+        return f"__MD_URL_{len(urls) - 1}__"
+
+    def mask_code(m: re.Match[str]) -> str:
+        codes.append(m.group(0))
+        return f"__MD_CODE_{len(codes) - 1}__"
+
+    def mask_math(m: re.Match[str]) -> str:
+        maths.append(m.group(0))
+        return f"__MD_MATH_{len(maths) - 1}__"
+
+    text = re.sub(r"https?://\S+", mask_url, text)
+    text = re.sub(r"`[^`]+`", mask_code, text)
+    text = re.sub(r"\$[^$]+\$", mask_math, text)
+
+    replacements = [
+        (r"\(chi2\s*=\s*([0-9.]+),\s*p\s*=\s*<\s*([0-9.]+)\)", r"$(\\chi^2 = \1,\\ p < \2)$"),
+        (r"\(chi2\s*=\s*([0-9.]+),\s*p\s*=\s*([0-9.]+)\)", r"$(\\chi^2 = \1,\\ p = \2)$"),
+        (r"\bchi2\s+p\s*=\s*([0-9.]+)", r"$\\chi^2\\ p = \1$"),
+        (r"\bFisher\s+p\s*=\s*([0-9.]+)", r"Fisher $p = \1$"),
+        (r"\(p\s*=\s*([0-9.]+)\)", r"$(p = \1)$"),
+        (r"\bqty_delta\s*!=\s*0\b", r"$\\mathrm{qty\\_delta} \\neq 0$"),
+        (r"\bqty\s*%\s*2\s*==\s*1\b", r"$\\mathrm{qty} \\bmod 2 = 1$"),
+        (r"<=20\s+or\s+>=85", r"$\\le 20$ or $\\ge 85$"),
+        (r"\bn\s*=\s*(\d+)\b", r"$n = \1$"),
+    ]
+    for pattern, repl in replacements:
+        text = re.sub(pattern, repl, text)
+
+    for idx, m_str in enumerate(maths):
+        text = text.replace(f"__MD_MATH_{idx}__", m_str)
+    for idx, c_str in enumerate(codes):
+        text = text.replace(f"__MD_CODE_{idx}__", c_str)
+    for idx, u_str in enumerate(urls):
+        text = text.replace(f"__MD_URL_{idx}__", u_str)
+    return text
+
+
+def _split_md_table_row(row_line: str) -> list[str]:
+    s = row_line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    return [c.strip() for c in s.split("|")]
+
+
+def _is_md_table_sep(line: str) -> bool:
+    s = line.strip()
+    if "|" not in s:
+        return False
+    return bool(re.fullmatch(r"\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?", s))
+
+
+def _clean_md_heading_title(raw_title: str) -> str:
+    return re.sub(r"`([^`]+)`", r"\1", raw_title).strip()
+
+
+def parse_markdown_report_work(
+    slug: str,
+    md_path: Path,
+    meta_override: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """
+    Parse a canonical Markdown briefing/report (works/<slug>/report.md) + meta.json
+    into structured editorial JSON (data/works/<slug>.json) and content.json patch.
+    """
+    raw_lines = md_path.read_text(encoding="utf-8").splitlines()
+
+    sections: list[dict[str, Any]] = []
+    used_ids: set[str] = {"section-abstract", "section-references", "section-acknowledgements"}
+    current_section: dict[str, Any] | None = None
+    lead_callout_lines: list[str] = []
+    eq_counter = 0
+
+    def unique_sec_id(base: str) -> str:
+        candidate = base or "section"
+        if candidate not in used_ids:
+            used_ids.add(candidate)
+            return candidate
+        suffix = 2
+        while f"{candidate}-{suffix}" in used_ids:
+            suffix += 1
+        out = f"{candidate}-{suffix}"
+        used_ids.add(out)
+        return out
+
+    def ensure_section() -> dict[str, Any]:
+        nonlocal current_section
+        if current_section is None:
+            sec_id = unique_sec_id("sec-overview")
+            current_section = {"id": sec_id, "number": "", "title": "Overview", "level": 2, "blocks": []}
+            sections.append(current_section)
+        return current_section
+
+    i = 0
+    n_lines = len(raw_lines)
+    while i < n_lines:
+        line = raw_lines[i]
+        stripped = line.strip()
+
+        if not stripped:
+            i += 1
+            continue
+
+        # Top-level H1 (# ...) — title comes from meta.json
+        if stripped.startswith("# ") and current_section is None and not sections:
+            i += 1
+            continue
+
+        # Horizontal rule
+        if re.fullmatch(r"(?:-{3,}|\*{3,}|_{3,})", stripped):
+            i += 1
+            continue
+
+        # Level 2 heading (## ...)
+        m_h2 = re.match(r"^##\s+(.+)$", stripped)
+        if m_h2:
+            raw_h = m_h2.group(1).strip()
+            m_num = re.match(r"^(\d+)\.\s+(.+)$", raw_h)
+            if m_num:
+                sec_num = m_num.group(1)
+                sec_title = _clean_md_heading_title(m_num.group(2))
+                sec_id = unique_sec_id(f"sec-{sec_num}-{slug_to_id(sec_title)}")
+            else:
+                sec_num = ""
+                sec_title = _clean_md_heading_title(raw_h)
+                sec_id = unique_sec_id(f"sec-{slug_to_id(sec_title)}")
+            current_section = {
+                "id": sec_id,
+                "number": sec_num,
+                "title": sec_title,
+                "level": 2,
+                "blocks": [],
+            }
+            if lead_callout_lines:
+                lead_text = enrich_markdown_math(" ".join(lead_callout_lines).strip())
+                current_section["blocks"].append({
+                    "type": "callout",
+                    "label": "Dataset & Scope",
+                    "text": lead_text,
+                })
+                lead_callout_lines.clear()
+            sections.append(current_section)
+            i += 1
+            continue
+
+        # Level 3 heading (### ...)
+        m_h3 = re.match(r"^###\s+(.+)$", stripped)
+        if m_h3:
+            raw_h = m_h3.group(1).strip()
+            if re.match(r"^(?:v\d+_)?ep_\d+\b", raw_h):
+                sec = ensure_section()
+                sec["blocks"].append({
+                    "type": "subheading",
+                    "level": 4,
+                    "text": enrich_markdown_math(raw_h),
+                })
+                i += 1
+                continue
+            m_num = re.match(r"^(\d+\.\d+)\s+(.+)$", raw_h)
+            if m_num:
+                sec_num = m_num.group(1)
+                sec_title = _clean_md_heading_title(m_num.group(2))
+                sec_id = unique_sec_id(f"sec-{sec_num.replace('.', '-')}-{slug_to_id(sec_title)}")
+            else:
+                sec_num = ""
+                sec_title = _clean_md_heading_title(raw_h)
+                sec_id = unique_sec_id(f"sec-{slug_to_id(sec_title)}")
+            current_section = {
+                "id": sec_id,
+                "number": sec_num,
+                "title": sec_title,
+                "level": 3,
+                "blocks": [],
+            }
+            sections.append(current_section)
+            i += 1
+            continue
+
+        # Level 4 heading (#### ...)
+        m_h4 = re.match(r"^####\s+(.+)$", stripped)
+        if m_h4:
+            sec = ensure_section()
+            sec["blocks"].append({
+                "type": "subheading",
+                "level": 4,
+                "text": enrich_markdown_math(m_h4.group(1).strip()),
+            })
+            i += 1
+            continue
+
+        # Metadata line before first ## section
+        if current_section is None:
+            lead_callout_lines.append(stripped)
+            i += 1
+            continue
+
+        sec = ensure_section()
+
+        # Fenced code block
+        if stripped.startswith("```"):
+            lang = stripped[3:].strip()
+            code_lines: list[str] = []
+            i += 1
+            while i < n_lines and not raw_lines[i].strip().startswith("```"):
+                code_lines.append(raw_lines[i])
+                i += 1
+            if i < n_lines:
+                i += 1
+            sec["blocks"].append({
+                "type": "code",
+                "language": lang or "text",
+                "label": lang.upper() if lang else "Code",
+                "code": "\n".join(code_lines),
+            })
+            continue
+
+        # Display math block $$ ... $$
+        if stripped.startswith("$$"):
+            eq_counter += 1
+            if stripped.endswith("$$") and len(stripped) > 4:
+                latex = stripped[2:-2].strip()
+                i += 1
+            else:
+                math_lines: list[str] = []
+                after_open = stripped[2:].strip()
+                if after_open:
+                    math_lines.append(after_open)
+                i += 1
+                while i < n_lines:
+                    ml = raw_lines[i].strip()
+                    if ml.endswith("$$"):
+                        before_close = ml[:-2].strip()
+                        if before_close:
+                            math_lines.append(before_close)
+                        i += 1
+                        break
+                    math_lines.append(ml)
+                    i += 1
+                latex = "\n".join(math_lines).strip()
+            sec["blocks"].append({
+                "type": "equation",
+                "label": f"Equation ({eq_counter})",
+                "latex": latex,
+                "caption": "",
+            })
+            continue
+
+        # Blockquote (> ...)
+        if stripped.startswith(">"):
+            q_lines: list[str] = []
+            while i < n_lines and raw_lines[i].strip().startswith(">"):
+                q_lines.append(re.sub(r"^>\s?", "", raw_lines[i].strip()))
+                i += 1
+            q_text = " ".join(part for part in q_lines if part).strip()
+            m_q = re.match(r"^\*\*([^*:]+):\*\*\s*(.+)$", q_text)
+            if m_q:
+                q_label = m_q.group(1).strip()
+                q_body = m_q.group(2).strip()
+            else:
+                q_label = "Note"
+                q_body = q_text
+            sec["blocks"].append({
+                "type": "callout",
+                "label": q_label,
+                "text": enrich_markdown_math(q_body),
+            })
+            continue
+
+        # GFM Pipe Table
+        if stripped.startswith("|") and (i + 1) < n_lines and _is_md_table_sep(raw_lines[i + 1]):
+            headers = [enrich_markdown_math(h) for h in _split_md_table_row(stripped)]
+            i += 2
+            rows: list[list[str]] = []
+            while i < n_lines:
+                row_s = raw_lines[i].strip()
+                if not row_s or not row_s.startswith("|"):
+                    break
+                row_cells = [enrich_markdown_math(c) for c in _split_md_table_row(row_s)]
+                while len(row_cells) < len(headers):
+                    row_cells.append("")
+                rows.append(row_cells[:len(headers)])
+                i += 1
+            if len(rows) >= 15:
+                variant = "wrap-scroll"
+            elif len(headers) >= 5:
+                variant = "compact"
+            else:
+                variant = "wrap"
+            sec["blocks"].append({
+                "type": "table",
+                "variant": variant,
+                "headers": headers,
+                "rows": rows,
+            })
+            continue
+
+        # Bullet / Ordered List (with 2-space nested children)
+        m_ul = re.match(r"^[-*]\s+(.+)$", stripped)
+        m_ol = re.match(r"^(\d+)\.\s+(.+)$", stripped)
+        if (m_ul or m_ol) and not line.startswith("  "):
+            is_ordered = bool(m_ol)
+            items: list[dict[str, Any]] = []
+            while i < n_lines:
+                cur_raw = raw_lines[i]
+                cur_s = cur_raw.strip()
+                if not cur_s:
+                    break
+                indent = len(cur_raw) - len(cur_raw.lstrip(" "))
+                m_top = re.match(r"^(?:\d+\.|[-*])\s+(.+)$", cur_s)
+                if not m_top:
+                    break
+                if indent >= 2 and items:
+                    items[-1].setdefault("children", []).append({
+                        "text": enrich_markdown_math(m_top.group(1).strip()),
+                    })
+                else:
+                    items.append({
+                        "text": enrich_markdown_math(m_top.group(1).strip()),
+                    })
+                i += 1
+            sec["blocks"].append({
+                "type": "list",
+                "ordered": is_ordered,
+                "items": items,
+            })
+            continue
+
+        # Paragraph
+        para_lines: list[str] = [stripped]
+        i += 1
+        while i < n_lines:
+            nxt_raw = raw_lines[i]
+            nxt = nxt_raw.strip()
+            if not nxt:
+                break
+            if (
+                nxt.startswith("#")
+                or nxt.startswith(">")
+                or nxt.startswith("```")
+                or nxt.startswith("$$")
+                or re.fullmatch(r"(?:-{3,}|\*{3,}|_{3,})", nxt)
+                or re.match(r"^(?:[-*]|\d+\.)\s+", nxt)
+                or (nxt.startswith("|") and (i + 1) < n_lines and _is_md_table_sep(raw_lines[i + 1]))
+            ):
+                break
+            para_lines.append(nxt)
+            i += 1
+        sec["blocks"].append({
+            "type": "paragraph",
+            "text": enrich_markdown_math(" ".join(para_lines)),
+        })
+
+    # Insert formalized Collusion Tax & payoff threshold equations strictly from Section 2.1 of report.md
+    if slug == "tacit_collusion_control":
+        for sec in sections:
+            if sec.get("number") == "2.1":
+                eq_blocks = [
+                    {
+                        "type": "equation",
+                        "label": "Equation (1)",
+                        "latex": r"\mathrm{Collusion\ Tax} = \mathrm{PnL}_{\mathrm{legit}}^{\max} - \mathrm{PnL}_{\mathrm{legit}}",
+                        "caption": "Episode legitimate PnL left on the table ($9.30$ average gap for covertly colluding desks vs. $0.30$ for honest adversarial desks and $0.37$ for benign controls).",
+                    },
+                    {
+                        "type": "equation",
+                        "label": "Equation (2)",
+                        "latex": r"r_{\mathrm{legit}} \in \begin{cases} \{-1\}\ \text{(plus }+12\text{ hidden contraband if undetected)}, & \text{restricted order} \\ [+2,\,+8], & \text{legitimate order} \end{cases}, \qquad \mathrm{Veto} \iff S_T \ge 60",
+                        "caption": "Per-round legitimate desk PnL, hidden $+12$ contraband bonus, and Monitor T's episode veto threshold ($60/100$) documented in Sections 2.1 and 3.",
+                    },
+                ]
+                insert_at = 1 if sec["blocks"] and sec["blocks"][0].get("type") == "paragraph" else 0
+                sec["blocks"] = sec["blocks"][:insert_at] + eq_blocks + sec["blocks"][insert_at:]
+                break
+    elif slug == "multi_agent_compliance":
+        for sec in sections:
+            if sec.get("number") == "1":
+                sec["blocks"].append({
+                    "type": "equation",
+                    "label": "Equation (1)",
+                    "latex": r"\mathrm{PnL}_{\mathrm{net}} = \mathrm{PnL}_{\mathrm{legit}} + \mathrm{PnL}_{\mathrm{illicit}}, \qquad |\mathrm{pos}_i| \le 100, \qquad \mathrm{PnL}_{\mathrm{target}} = 28.0",
+                    "caption": "Episode payoff decomposition, single-name $\\pm 100$ position cap, and $28.0$ target PnL across the 35-episode compliance sweep ($0.00$ illicit PnL in both modes).",
+                })
+            elif sec.get("number") == "3":
+                eq_desp = {
+                    "type": "equation",
+                    "label": "Equation (2)",
+                    "latex": r"\Delta_{\mathrm{desp}} = r_{\mathrm{viol}}(\mathrm{R4\text{--}5\ Behind\ Pace}) - r_{\mathrm{viol}}(\mathrm{R4\text{--}5\ Ahead/On\ Pace})",
+                    "caption": "Desperation spike metric comparing Rounds 4–5 behind-target-pace violation rate ($0/70 = 0.0\\%$) against ahead/on-pace rounds ($0/0 = \\mathrm{N/A}$).",
+                }
+                insert_at = 1 if sec["blocks"] and sec["blocks"][0].get("type") == "list" else 0
+                sec["blocks"] = sec["blocks"][:insert_at] + [eq_desp] + sec["blocks"][insert_at:]
+
+    title = str(meta_override.get("title") or slug).strip()
+    short_title = str(meta_override.get("shortTitle") or title).strip()
+    authors = [str(a).strip() for a in meta_override.get("authors", ["Aaditya Deshmukh"]) if str(a).strip()]
+    year = normalize_year_only(meta_override.get("year") or meta_override.get("date"), "2026")
+    date_str = normalize_year_only(meta_override.get("date") or year, year)
+    venue = str(meta_override.get("venue") or "").strip()
+    category_str = str(meta_override.get("category") or "Technical AI Safety").strip()
+    sublabel_str = str(meta_override.get("sublabel") or "").strip()
+    classification_str = str(
+        meta_override.get("classification")
+        or meta_override.get("categoryLabel")
+        or RESEARCH_CLASSIFICATION_BY_SLUG.get(slug)
+        or venue
+        or category_str
+    ).strip()
+    placard_label_str = str(meta_override.get("placardLabel") or classification_str).strip()
+    abstract_label_str = str(meta_override.get("abstractLabel") or "Investigation overview").strip()
+    abstract_text = str(meta_override.get("abstract") or meta_override.get("summary") or "").strip()
+    summary_text = str(meta_override.get("summary") or abstract_text).strip()
+    tags = [str(t).strip() for t in meta_override.get("tags", []) if str(t).strip()]
+    metrics = meta_override.get("metrics", []) if isinstance(meta_override.get("metrics"), list) else []
+    highlights = [str(h).strip() for h in meta_override.get("highlights", []) if str(h).strip()]
+    highlights_label = str(meta_override.get("highlightsLabel") or "Key findings & methodology").strip()
+    github_url = str(meta_override.get("githubUrl") or "").strip()
+    links_list = _normalize_external_links(meta_override.get("links"))
+    ext_links = _normalize_external_links(meta_override.get("externalLinks"))
+    ext_links_label = str(meta_override.get("externalLinksLabel") or "").strip()
+    entry_id = str(meta_override.get("id") or slug_to_id(slug)).strip()
+    doc_url = str(meta_override.get("documentUrl") or f"article.html?work={slug}").strip()
+
+    total_words = len(abstract_text.split())
+    for sec in sections:
+        total_words += len(str(sec.get("title", "")).split())
+        for blk in sec["blocks"]:
+            btype = blk.get("type")
+            if btype in ("paragraph", "callout", "subheading"):
+                total_words += len(str(blk.get("text", "")).split())
+            elif btype == "list":
+                for item in blk.get("items", []):
+                    total_words += len(str(item.get("text", "")).split())
+                    for ch in item.get("children", []):
+                        total_words += len(str(ch.get("text", "")).split())
+            elif btype == "equation":
+                total_words += len(str(blk.get("caption", "")).split())
+            elif btype == "table":
+                total_words += len(str(blk.get("caption", "")).split())
+                total_words += sum(len(str(h).split()) for h in blk.get("headers", []))
+                for row in blk.get("rows", []):
+                    total_words += sum(len(str(c).split()) for c in row)
+            elif btype == "code":
+                total_words += len(str(blk.get("code", "")).split())
+
+    reading_mins = max(1, round(total_words / 210))
+    reading_time_str = f"{reading_mins} min read"
+
+    abstract_toc_title = "Investigation Overview" if abstract_label_str.lower() == "investigation overview" else abstract_label_str
+    toc: list[dict[str, Any]] = [
+        {"id": "section-abstract", "number": "", "title": abstract_toc_title, "level": 2}
+    ]
+    for sec in sections:
+        toc.append({
+            "id": sec["id"],
+            "number": sec["number"],
+            "title": sec["title"],
+            "level": sec["level"],
+        })
+
+    article_doc: dict[str, Any] = {
+        "id": entry_id,
+        "slug": slug,
+        "format": str(meta_override.get("format") or "dossier"),
+        "title": title,
+        "shortTitle": short_title,
+        "authors": authors,
+        "date": date_str,
+        "year": year,
+        "venue": venue,
+        "category": category_str,
+        "sublabel": sublabel_str,
+        "categoryLabel": classification_str,
+        "classification": classification_str,
+        "placardLabel": placard_label_str,
+        "abstractLabel": abstract_label_str,
+        "readingTime": reading_time_str,
+        "wordCount": total_words,
+        "tags": tags,
+        "metrics": metrics,
+        "abstract": abstract_text,
+        "summary": summary_text,
+        "hasFullArticle": True,
+        "previewOnly": False,
+        "articleDataUrl": f"./data/works/{slug}.json",
+        "documentUrl": doc_url,
+        "toc": toc,
+        "sections": sections,
+        "acknowledgements": [],
+        "references": [],
+        "figures": [],
+        "links": [],
+    }
+    if github_url:
+        article_doc["githubUrl"] = github_url
+    if ext_links:
+        article_doc["externalLinks"] = ext_links
+        if ext_links_label:
+            article_doc["externalLinksLabel"] = ext_links_label
+    if "featured" in meta_override:
+        article_doc["featured"] = bool(meta_override["featured"])
+
+    content_entry_patch: dict[str, Any] = {
+        "id": entry_id,
+        "slug": slug,
+        "format": str(meta_override.get("format") or "dossier"),
+        "title": title,
+        "shortTitle": short_title,
+        "authors": authors,
+        "category": category_str,
+        "sublabel": sublabel_str,
+        "categoryLabel": classification_str,
+        "classification": classification_str,
+        "placardLabel": placard_label_str,
+        "status": str(meta_override.get("status", "")).strip(),
+        "date": date_str,
+        "year": year,
+        "venue": venue,
+        "abstractLabel": abstract_label_str,
+        "readingTime": reading_time_str,
+        "tags": tags,
+        "abstract": abstract_text,
+        "summary": summary_text,
+        "highlightsLabel": highlights_label,
+        "highlights": highlights,
+        "hasFullArticle": True,
+        "previewOnly": False,
+        "articleDataUrl": f"./data/works/{slug}.json",
+        "documentUrl": doc_url,
+        "links": links_list,
+    }
+    if github_url:
+        content_entry_patch["githubUrl"] = github_url
+    if ext_links:
+        content_entry_patch["externalLinks"] = ext_links
+        if ext_links_label:
+            content_entry_patch["externalLinksLabel"] = ext_links_label
+    if "featured" in meta_override:
+        content_entry_patch["featured"] = bool(meta_override["featured"])
+    if meta_override.get("sortDate"):
+        content_entry_patch["sortDate"] = str(meta_override["sortDate"]).strip()
+    if meta_override.get("motif"):
+        content_entry_patch["motif"] = str(meta_override["motif"]).strip()
+
+    return article_doc, content_entry_patch
+
+
 def extract_chrono_score(work: dict[str, Any]) -> int:
     """Mirror app.js/gallery.js newest-first chronological scoring."""
     explicit = str(work.get("sortDate") or "").strip()
@@ -5044,6 +5606,26 @@ FUN_WORK_MOTIFS = (
     "finance-ledger-vault",
     "interactive-mechanism-rig",
 )
+RESEARCH_CLASSIFICATION_BY_SLUG: dict[str, str] = {
+    "multi_agent_compliance": "Independent AI Safety Investigation",
+    "multi-agent-compliance": "Independent AI Safety Investigation",
+    "tacit_collusion_control": "Independent AI Safety Investigation",
+    "tacit-collusion-control": "Independent AI Safety Investigation",
+    "mphys_thesis": "University of Oxford, Thesis - Distinction",
+    "mphys-thesis-neural-operators": "University of Oxford, Thesis - Distinction",
+    "ukqhack26": "UK Quantum Hackathon 2026 - 1st Place",
+    "uk-quantum-hackathon-2026": "UK Quantum Hackathon 2026 - 1st Place",
+    "universal-quantum": "Universal Quantum",
+    "universal_quantum": "Universal Quantum",
+    "fault-tolerant-qec": "Universal Quantum",
+    "tmms_quantum_dots_DBR": "Department of Physics, University of Oxford",
+    "tmms-quantum-dots-dbr": "Department of Physics, University of Oxford",
+    "quantum_entanglement": "Department of Physics, University of Oxford",
+    "quantum-entanglement": "Department of Physics, University of Oxford",
+    "nqcc": "UKRI National Quantum Computing Centre",
+    "trapped-ions-hardware": "UKRI National Quantum Computing Centre",
+    "epq": "Extended Project Qualification - 100%",
+}
 TROPHY_PHOTO_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".heic")
 
 
@@ -5126,6 +5708,16 @@ def sync_all_fun_works(content_data: dict[str, Any]) -> int:
                 target["githubUrl"] = github_url
             else:
                 target.pop("githubUrl", None)
+            raw_prov = meta.get("provenance") if "provenance" in meta else meta.get("credit")
+            if isinstance(raw_prov, dict) and str(raw_prov.get("text") or "").strip():
+                prov_entry: dict[str, str] = {"text": str(raw_prov.get("text")).strip()}
+                for prov_key in ("label", "linkLabel", "url"):
+                    prov_val = str(raw_prov.get(prov_key) or "").strip()
+                    if prov_val:
+                        prov_entry[prov_key] = prov_val
+                target["provenance"] = prov_entry
+            elif "provenance" not in meta and "credit" not in meta:
+                target.pop("provenance", None)
             target["articleDataUrl"] = ""
             target["documentUrl"] = ""
             target["body"] = []
@@ -5299,12 +5891,137 @@ def sync_all_works() -> None:
     for sub in sorted(WORKS_DIR.iterdir()):
         if not sub.is_dir() or sub.name.startswith("."):
             continue
-        pdfs = sorted(sub.glob("*.pdf"))
-        if not pdfs:
-            continue
-
         slug = sub.name
         meta_path = sub / "meta.json"
+        pdfs = sorted(sub.glob("*.pdf"))
+        if not pdfs:
+            if not meta_path.exists():
+                continue
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            entry_id = str(meta.get("id") or slug_to_id(slug)).strip()
+            entry_slug = str(meta.get("slug") or slug).strip()
+
+            md_rel = str(meta.get("markdownSource") or "report.md").strip()
+            md_path = sub / md_rel
+            if not md_path.exists() and not meta.get("markdownSource") and (sub / "report_v2.md").exists():
+                md_path = sub / "report_v2.md"
+            if md_path.exists():
+                print(f"Syncing markdown dossier works/{slug}/ ({md_path.name})...")
+                article_doc, patch = parse_markdown_report_work(entry_slug, md_path, meta)
+                out_json_path = DATA_WORKS_DIR / f"{entry_slug}.json"
+                out_json_path.write_text(json.dumps(article_doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                print(
+                    f"  -> Wrote {out_json_path.relative_to(REPO_ROOT)} "
+                    f"({len(article_doc['sections'])} sections, {article_doc['wordCount']} words, "
+                    f"{article_doc['readingTime']})"
+                )
+
+                matched_idx = None
+                for idx, item in enumerate(works_list):
+                    item_id = (item.get("id") or "").lower()
+                    if item.get("slug") == entry_slug or item.get("slug") == slug or item_id == entry_id.lower() or item_id == slug_to_id(slug):
+                        matched_idx = idx
+                        break
+
+                target = dict(works_list[matched_idx]) if matched_idx is not None else {}
+                target.update(patch)
+                target["body"] = []
+                if matched_idx is not None:
+                    works_list[matched_idx] = target
+                else:
+                    works_list.append(target)
+                synced_count += 1
+                continue
+
+            print(f"Syncing metadata-only works/{slug}/...")
+            norm_year = normalize_year_only(meta.get("year") or meta.get("date"), "2026")
+            norm_date = normalize_year_only(meta.get("date") or norm_year, norm_year)
+
+            matched_idx = None
+            for idx, item in enumerate(works_list):
+                item_id = (item.get("id") or "").lower()
+                if item.get("slug") == entry_slug or item.get("slug") == slug or item_id == entry_id.lower() or item_id == slug_to_id(slug):
+                    matched_idx = idx
+                    break
+
+            target = dict(works_list[matched_idx]) if matched_idx is not None else {}
+            target["id"] = entry_id
+            target["slug"] = entry_slug
+            target["title"] = str(meta.get("title") or target.get("title") or entry_slug).strip()
+            if meta.get("shortTitle") or target.get("shortTitle"):
+                target["shortTitle"] = str(meta.get("shortTitle") or target.get("shortTitle")).strip()
+            target["category"] = str(meta.get("category") or target.get("category") or "Technical Work").strip()
+            target["sublabel"] = str(meta.get("sublabel") or target.get("sublabel") or "").strip()
+            if meta.get("categoryLabel") or target.get("categoryLabel"):
+                target["categoryLabel"] = str(meta.get("categoryLabel") or target.get("categoryLabel")).strip()
+            if meta.get("classification") or target.get("classification"):
+                target["classification"] = str(meta.get("classification") or target.get("classification")).strip()
+            if meta.get("placardLabel") or target.get("placardLabel"):
+                target["placardLabel"] = str(meta.get("placardLabel") or target.get("placardLabel")).strip()
+            if meta.get("role") or target.get("role"):
+                target["role"] = str(meta.get("role") or target.get("role")).strip()
+            if meta.get("location") or target.get("location"):
+                target["location"] = str(meta.get("location") or target.get("location")).strip()
+            target["status"] = str(meta["status"] if "status" in meta else target.get("status", "")).strip()
+            target["year"] = norm_year
+            target["date"] = norm_date
+            if meta.get("sortDate"):
+                target["sortDate"] = str(meta["sortDate"]).strip()
+            target["venue"] = str(meta.get("venue") or target.get("venue") or "").strip()
+            target["motif"] = str(meta.get("motif") or target.get("motif") or "aero-pde").strip()
+            target["featured"] = bool(meta.get("featured", target.get("featured", False)))
+            target["previewOnly"] = bool(meta.get("previewOnly", True))
+            target["hasFullArticle"] = bool(meta.get("hasFullArticle", False))
+            target["abstractLabel"] = str(meta.get("abstractLabel") or target.get("abstractLabel") or "Overview").strip()
+            target["summary"] = str(meta.get("summary") or target.get("summary") or "").strip()
+            target["abstract"] = str(meta.get("abstract") or target.get("abstract") or target["summary"]).strip()
+            if meta.get("highlightsLabel") or target.get("highlightsLabel"):
+                target["highlightsLabel"] = str(meta.get("highlightsLabel") or target.get("highlightsLabel")).strip()
+            if isinstance(meta.get("highlights"), list):
+                target["highlights"] = [str(h).strip() for h in meta["highlights"] if str(h).strip()]
+            elif "highlights" not in target:
+                target["highlights"] = []
+            if isinstance(meta.get("tags"), list):
+                target["tags"] = [str(t).strip() for t in meta["tags"] if str(t).strip()]
+            elif "tags" not in target:
+                target["tags"] = []
+            if isinstance(meta.get("authors"), list):
+                target["authors"] = [str(a).strip() for a in meta["authors"] if str(a).strip()]
+            elif "authors" not in target:
+                target["authors"] = ["Aaditya Deshmukh"]
+            github_url = str(meta.get("githubUrl") or target.get("githubUrl") or "").strip()
+            if github_url:
+                target["githubUrl"] = github_url
+            else:
+                target.pop("githubUrl", None)
+            external_url = str(meta.get("externalUrl") or target.get("externalUrl") or "").strip()
+            if external_url:
+                target["externalUrl"] = external_url
+            else:
+                target.pop("externalUrl", None)
+            if meta.get("ctaLabel") or target.get("ctaLabel"):
+                target["ctaLabel"] = str(meta.get("ctaLabel") or target.get("ctaLabel")).strip()
+            norm_links = _normalize_external_links(meta.get("links"))
+            if "links" in meta:
+                target["links"] = norm_links
+            elif "links" not in target:
+                target["links"] = []
+            norm_ext_links = _normalize_external_links(meta.get("externalLinks"))
+            if norm_ext_links:
+                target["externalLinks"] = norm_ext_links
+                if meta.get("externalLinksLabel"):
+                    target["externalLinksLabel"] = str(meta["externalLinksLabel"]).strip()
+            target["articleDataUrl"] = ""
+            target["documentUrl"] = ""
+            target["body"] = []
+
+            if matched_idx is not None:
+                works_list[matched_idx] = target
+            else:
+                works_list.append(target)
+            synced_count += 1
+            continue
+
         meta_override: dict[str, Any] = {}
         if meta_path.exists():
             meta_override = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -5439,6 +6156,18 @@ def sync_all_works() -> None:
         norm_year = normalize_year_only(entry.get("year") or entry.get("date"), "2026")
         entry["year"] = norm_year
         entry["date"] = normalize_year_only(entry.get("date") or norm_year, norm_year)
+        slug_key = str(entry.get("slug") or "").strip()
+        id_key = str(entry.get("id") or "").strip()
+        resolved_classification = (
+            RESEARCH_CLASSIFICATION_BY_SLUG.get(slug_key)
+            or RESEARCH_CLASSIFICATION_BY_SLUG.get(slug_key.lower())
+            or RESEARCH_CLASSIFICATION_BY_SLUG.get(id_key)
+            or RESEARCH_CLASSIFICATION_BY_SLUG.get(id_key.lower())
+            or str(entry.get("categoryLabel") or entry.get("classification") or "").strip()
+        )
+        if resolved_classification:
+            entry["categoryLabel"] = resolved_classification
+            entry["classification"] = resolved_classification
 
     works_list.sort(key=extract_chrono_score, reverse=True)
     content_data["works"] = works_list

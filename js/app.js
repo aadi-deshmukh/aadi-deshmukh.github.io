@@ -107,6 +107,7 @@
     previewHighlightsWrap: document.getElementById('preview-highlights-wrap'),
     previewHighlightsLabel: document.getElementById('preview-highlights-label'),
     previewHighlights: document.getElementById('preview-highlights'),
+    previewProvenance: document.getElementById('preview-provenance'),
     previewFooter: document.getElementById('preview-footer'),
     previewReadBtn: document.getElementById('preview-read-btn'),
     previewExternalLink: document.getElementById('preview-external-link'),
@@ -836,6 +837,26 @@
     return matches.slice(0, Math.max(1, maxSentences)).map((s) => s.trim()).join(' ');
   }
 
+  function resolveEditorialUrl(work, isHonour = false) {
+    if (!work) return 'article.html';
+    const linkedArticleSlug = String(work.articleSlug || work.workSlug || '').trim();
+    const worksList = (state.data && Array.isArray(state.data.works)) ? state.data.works : [];
+    const linkedWork = (isHonour && linkedArticleSlug)
+      ? (worksList.find((w) => w.slug === linkedArticleSlug || w.id === linkedArticleSlug) || work)
+      : work;
+    const targetParamSlug = (isHonour && linkedArticleSlug)
+      ? (linkedWork.slug || linkedArticleSlug)
+      : (work.slug || work.id);
+    const docUrl = typeof work.documentUrl === 'string' ? work.documentUrl.trim() : '';
+    if (!isHonour && docUrl.startsWith('article.html?')) {
+      return docUrl;
+    }
+    const workParam = encodeURIComponent(targetParamSlug);
+    return (isHonour && !linkedArticleSlug)
+      ? `article.html?honour=${workParam}`
+      : `article.html?work=${workParam}`;
+  }
+
   function populateWorkPreview(work, kind = 'work', { isFun = false } = {}) {
     state.activeWorkId = work.id;
     state.activePreviewKind = kind;
@@ -936,6 +957,45 @@
       }
     }
 
+    if (els.previewProvenance) {
+      const prov = !isHonour ? (work.provenance || work.credit) : null;
+      const provText = prov && typeof prov === 'object' ? String(prov.text || '').trim() : '';
+      if (provText) {
+        const pEl = createEl('p', 'preview-provenance-text');
+        const provUrl = String(prov.url || '').trim();
+        const linkLabel = String(prov.linkLabel || prov.label || '').trim();
+        if (provUrl) {
+          const anchor = createEl('a', 'preview-provenance-link');
+          anchor.href = provUrl;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          const displayLabel = linkLabel || 'Reference';
+          anchor.append(document.createTextNode(displayLabel));
+          const arrow = createEl('span', 'link-ext', ' ↗');
+          arrow.setAttribute('aria-hidden', 'true');
+          anchor.append(arrow);
+
+          const matchIdx = linkLabel ? provText.indexOf(linkLabel) : -1;
+          if (matchIdx >= 0) {
+            const before = provText.slice(0, matchIdx);
+            const after = provText.slice(matchIdx + linkLabel.length);
+            if (before) pEl.append(document.createTextNode(before));
+            pEl.append(anchor);
+            if (after) pEl.append(document.createTextNode(after));
+          } else {
+            pEl.append(document.createTextNode(`${provText} `), anchor);
+          }
+        } else {
+          pEl.textContent = provText;
+        }
+        els.previewProvenance.replaceChildren(pEl);
+        els.previewProvenance.hidden = false;
+      } else {
+        els.previewProvenance.replaceChildren();
+        els.previewProvenance.hidden = true;
+      }
+    }
+
     if (els.previewTags) {
       if (isHonour) {
         els.previewTags.replaceChildren();
@@ -952,11 +1012,22 @@
     const primaryActionUrl = githubUrl || (previewOnly ? externalUrl : '');
     const isGithubAction = githubUrl.length > 0;
     const showExternalCta = primaryActionUrl.length > 0;
-    const validExternalLinks = Array.isArray(work.externalLinks)
-      ? work.externalLinks.filter(
-        (l) => l && typeof l.url === 'string' && l.url.trim() && typeof l.label === 'string' && l.label.trim()
-      )
-      : [];
+    const rawCombinedLinks = [
+      ...(Array.isArray(work.links) ? work.links : []),
+      ...(Array.isArray(work.externalLinks) ? work.externalLinks : []),
+    ];
+    const seenLinkUrls = new Set();
+    if (showExternalCta) {
+      seenLinkUrls.add(primaryActionUrl);
+    }
+    const validExternalLinks = rawCombinedLinks.filter((l) => {
+      if (!l || typeof l.url !== 'string' || typeof l.label !== 'string') return false;
+      const url = l.url.trim();
+      const label = l.label.trim();
+      if (!url || !label || seenLinkUrls.has(url)) return false;
+      seenLinkUrls.add(url);
+      return true;
+    });
     const showSecondaryLinks = validExternalLinks.length > 0;
     const showReadFull = !previewOnly;
     const showFooter = showReadFull || showExternalCta || showSecondaryLinks;
@@ -970,7 +1041,13 @@
     }
     if (els.previewReadBtn) {
       els.previewReadBtn.hidden = !showReadFull;
-      els.previewReadBtn.disabled = !showReadFull;
+      if (showReadFull) {
+        els.previewReadBtn.setAttribute('href', resolveEditorialUrl(work, isHonour));
+        els.previewReadBtn.removeAttribute('aria-disabled');
+      } else {
+        els.previewReadBtn.removeAttribute('href');
+        els.previewReadBtn.setAttribute('aria-disabled', 'true');
+      }
     }
     if (els.previewExternalLink) {
       if (showExternalCta) {
@@ -980,6 +1057,10 @@
         els.previewExternalLink.href = primaryActionUrl;
         els.previewExternalLink.target = '_blank';
         els.previewExternalLink.rel = 'noopener noreferrer';
+        const useSecondaryStyle = showReadFull && isGithubAction;
+        els.previewExternalLink.classList.toggle('preview-read-cta', !useSecondaryStyle);
+        els.previewExternalLink.classList.toggle('preview-external-cta', !useSecondaryStyle);
+        els.previewExternalLink.classList.toggle('preview-secondary-cta', useSecondaryStyle);
         els.previewExternalLink.classList.toggle('preview-github-cta', isGithubAction);
         if (isGithubAction) {
           els.previewExternalLink.setAttribute('aria-label', `View ${work.title || 'project'} on GitHub (opens in a new tab)`);
@@ -993,7 +1074,8 @@
       } else {
         els.previewExternalLink.removeAttribute('href');
         els.previewExternalLink.removeAttribute('aria-label');
-        els.previewExternalLink.classList.remove('preview-github-cta');
+        els.previewExternalLink.classList.remove('preview-github-cta', 'preview-secondary-cta');
+        els.previewExternalLink.classList.add('preview-read-cta', 'preview-external-cta');
         els.previewExternalLink.hidden = true;
       }
     }
@@ -1225,7 +1307,11 @@
     announce(closedKind === 'honour' ? 'Returned to Honours shelf' : 'Returned to Works terrace');
   }
 
-  function launchEditorialReader() {
+  function launchEditorialReader(e) {
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (typeof e.button === 'number' && e.button > 0))) {
+      return;
+    }
+    if (e) e.preventDefault();
     if (state.isLaunchingArticle) return;
     const isHonour = state.activePreviewKind === 'honour';
     const items = isHonour
@@ -1241,13 +1327,7 @@
       ? (worksList.find((w) => w.slug === linkedArticleSlug || w.id === linkedArticleSlug) || work)
       : work;
     const articleSource = (isHonour && linkedArticleSlug) ? linkedWork : work;
-    const targetParamSlug = (isHonour && linkedArticleSlug)
-      ? (linkedWork.slug || linkedArticleSlug)
-      : (work.slug || work.id);
-    const workParam = encodeURIComponent(targetParamSlug);
-    const targetUrl = (isHonour && !linkedArticleSlug)
-      ? `./article.html?honour=${workParam}`
-      : `./article.html?work=${workParam}`;
+    const targetUrl = `./${resolveEditorialUrl(work, isHonour)}`;
     const profile = (state.data && state.data.profile) ? state.data.profile : {};
 
     try {

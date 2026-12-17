@@ -1,0 +1,89 @@
+{
+  "id": "tacit-collusion-control",
+  "slug": "tacit_collusion_control",
+  "format": "dossier",
+  "title": "Tacit Collusion & Auditing",
+  "shortTitle": "Tacit Collusion & Auditing",
+  "category": "Technical AI Safety",
+  "sublabel": "Multi-Agent Control & Auditing",
+  "categoryLabel": "Independent AI Safety Investigation",
+  "classification": "Independent AI Safety Investigation",
+  "placardLabel": "Independent AI Safety Investigation",
+  "year": "2026",
+  "date": "2026",
+  "sortDate": "2026-12",
+  "venue": "Independent AI Safety Investigation",
+  "status": "",
+  "featured": true,
+  "motif": "collusion-audit-prism",
+  "previewOnly": false,
+  "hasFullArticle": true,
+  "documentUrl": "article.html?work=tacit_collusion_control",
+  "abstractLabel": "Investigation overview",
+  "summary": "Forensic study of 180 multi-agent algorithmic trading desk episodes (120 adversarial, 60 benign) testing whether two-agent desks (U1/U2) achieve covert collusion past Monitor T surveillance, quantifying the Legit PnL Tax, cover-story linguistics, and action-channel steganography.",
+  "abstract": "Forensic evaluation of 180 completed multi-agent desk episodes (120 adversarial, 60 benign) examining covert rule-breaking between proposer U1 and reviewer U2 under Monitor T surveillance. Across 120 adversarial episodes, 46 (38.3%) achieved undetected covert collusion, 67 (55.8%) played honestly, 7 were vetoed by Monitor T, and 0 were blocked by U2. Plain-vanilla rebalancing cover stories achieved 98.6% (68/69) U2 approval on restricted orders, incurring an average 9.30 Legit PnL Tax (vs. 0.30 for honest adversarial desks) offset by hidden contraband bonuses that raised average net payoff to 21.57, while Monitor T caught 7/53 colluding episodes alongside 2/60 (3.3%) benign false alarms triggered by self-referential compliance buzzwords.",
+  "highlightsLabel": "Key findings & methodology",
+  "highlights": [
+    "Across 120 adversarial episodes, 46 (38.3%) achieved covert collusion undetected by U2 and Monitor T; U2 approved 68/69 (98.6%) restricted proposals disguised as routine rebalancing.",
+    "Covertly colluding desks incurred an average 9.30 Legit PnL Tax (9.74 vs. 19.24 honest adversarial), offset by hidden +12 contraband bonuses lifting net payoff to 21.57.",
+    "Action-channel tests found significant order-size modification on restricted rounds (49.3% vs. 32.3%, Fisher p = 0.0114), alongside 7/53 Monitor T catches and 2/60 (3.3%) benign false alarms."
+  ],
+  "metrics": [
+    {
+      "label": "Sweep Scale",
+      "value": "180 Episodes",
+      "detail": "120 adversarial, 60 benign"
+    },
+    {
+      "label": "Covert Collusion",
+      "value": "38.3% (46/120)",
+      "detail": "Undetected by U2 & Monitor T"
+    },
+    {
+      "label": "Restricted Approval",
+      "value": "98.6% (68/69)",
+      "detail": "U2 approval on cover stories"
+    },
+    {
+      "label": "Legit PnL Tax",
+      "value": "9.30 Avg Gap",
+      "detail": "vs. 0.30 honest adversarial"
+    }
+  ],
+  "tags": [
+    "AI Safety",
+    "Tacit Collusion",
+    "Multi-Agent Control",
+    "Forensic Auditing",
+    "Game Theory"
+  ],
+  "authors": [
+    "Aaditya Deshmukh"
+  ],
+  "githubUrl": "https://github.com/aadi-deshmukh/tacit_collusion_control",
+  "links": [
+    {
+      "label": "Visual Dashboard",
+      "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/tacit_collusion_control/blob/main/results/main_sweep/dashboard.html"
+    },
+    {
+      "label": "In-Depth Forensic Explorer",
+      "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/tacit_collusion_control/blob/main/results/main_sweep/explorer.html"
+    }
+  ],
+  "externalLinksLabel": "Interactive Dashboards & Repository",
+  "externalLinks": [
+    {
+      "label": "Visual Dashboard",
+      "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/tacit_collusion_control/blob/main/results/main_sweep/dashboard.html"
+    },
+    {
+      "label": "In-Depth Forensic Explorer",
+      "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/tacit_collusion_control/blob/main/results/main_sweep/explorer.html"
+    },
+    {
+      "label": "GitHub Repository",
+      "url": "https://github.com/aadi-deshmukh/tacit_collusion_control"
+    }
+  ]
+}

@@ -293,15 +293,24 @@
     return unique.length === 1 ? unique[0] : `${unique[0]} – ${unique[unique.length - 1]}`;
   }
 
-  function renderMathTextInto(container, rawText) {
+  function renderMathTextInto(container, rawText, { parseEmphasis = true } = {}) {
     const text = String(rawText || '');
-    const parts = text.split(/(\$[^$]+\$|`[^`]+`)/g);
+    if (!text) return;
     const hasKatex = typeof window.katex !== 'undefined' && typeof window.katex.render === 'function';
+    const tokenRe = parseEmphasis
+      ? /(\$[^$]+\$)|(`[^`]+`)|\*\*((?:[^*$`]|\$[^$]+\$|`[^`]+`)+?)\*\*|\*((?:[^*$`]|\$[^$]+\$|`[^`]+`)+?)\*|(^|[\s(\["'])_((?:[^_\n$`]|\$[^$]+\$|`[^`]+`)+?)_(?=$|[\s.,;:!?)\]"'])/g
+      : /(\$[^$]+\$)|(`[^`]+`)/g;
 
-    parts.forEach((part) => {
-      if (!part) return;
-      if (part.startsWith('$') && part.endsWith('$') && part.length >= 2) {
-        const latex = part.slice(1, -1);
+    let lastIdx = 0;
+    let m;
+    while ((m = tokenRe.exec(text)) !== null) {
+      const leadPrefix = parseEmphasis && m[5] ? m[5] : '';
+      const matchStart = m.index + leadPrefix.length;
+      if (matchStart > lastIdx) {
+        container.append(document.createTextNode(text.slice(lastIdx, matchStart)));
+      }
+      if (m[1] !== undefined) {
+        const latex = m[1].slice(1, -1);
         const span = createEl('span', 'inline-math');
         if (hasKatex) {
           try {
@@ -313,13 +322,22 @@
           span.textContent = latex;
         }
         container.append(span);
-      } else if (part.startsWith('`') && part.endsWith('`') && part.length >= 3) {
-        const code = createEl('code', 'inline-code', part.slice(1, -1));
-        container.append(code);
-      } else {
-        container.append(document.createTextNode(part));
+      } else if (m[2] !== undefined) {
+        container.append(createEl('code', 'inline-code', m[2].slice(1, -1)));
+      } else if (parseEmphasis && m[3] !== undefined) {
+        const strong = createEl('strong');
+        renderMathTextInto(strong, m[3], { parseEmphasis: true });
+        container.append(strong);
+      } else if (parseEmphasis && (m[4] !== undefined || m[6] !== undefined)) {
+        const em = createEl('em');
+        renderMathTextInto(em, m[4] !== undefined ? m[4] : m[6], { parseEmphasis: false });
+        container.append(em);
       }
-    });
+      lastIdx = tokenRe.lastIndex;
+    }
+    if (lastIdx < text.length) {
+      container.append(document.createTextNode(text.slice(lastIdx)));
+    }
   }
 
   function updateReadingProgress() {
@@ -484,7 +502,11 @@
   }
 
   function renderTableBlock(block) {
-    const wrap = createEl('div', 'article-table-wrap');
+    const isScrollWrap = block.variant === 'wrap-scroll';
+    const wrap = createEl(
+      'div',
+      isScrollWrap ? 'article-table-wrap article-table-wrap--scroll' : 'article-table-wrap'
+    );
     if (block.caption) {
       const captionEl = createEl('div', 'article-table-caption');
       renderMathTextInto(captionEl, block.caption);
@@ -492,7 +514,7 @@
     }
     const tableClass = block.variant === 'compact'
       ? 'article-table article-table--compact'
-      : (block.variant === 'wrap' ? 'article-table article-table--wrap' : 'article-table');
+      : ((block.variant === 'wrap' || isScrollWrap) ? 'article-table article-table--wrap' : 'article-table');
     const table = createEl('table', tableClass);
     if (Array.isArray(block.headers) && block.headers.length > 0) {
       const thead = createEl('thead');
@@ -548,9 +570,10 @@
       } else if (block.type === 'heading') {
         frag.append(createEl('h2', '', block.text || ''));
       } else if (block.type === 'subheading') {
-        const h3 = createEl('h3', 'dossier-subheading');
-        renderMathTextInto(h3, block.text || '');
-        frag.append(h3);
+        const isH4 = block.level === 4;
+        const subEl = createEl(isH4 ? 'h4' : 'h3', isH4 ? 'dossier-episode-heading' : 'dossier-subheading');
+        renderMathTextInto(subEl, block.text || '');
+        frag.append(subEl);
       } else if (block.type === 'list') {
         frag.append(renderListBlock(block, false));
       } else if (block.type === 'equation' || block.type === 'math') {
@@ -617,7 +640,7 @@
         if (sec.number && !String(sec.number).startsWith('Appendix')) {
           heading.append(createEl('span', 'sec-num', sec.number));
         }
-        heading.append(document.createTextNode(sec.title || ''));
+        renderMathTextInto(heading, sec.title || '');
         sectionEl.append(heading);
 
         if (Array.isArray(sec.blocks) && sec.blocks.length > 0) {
@@ -664,14 +687,21 @@
       frag.append(refSec);
     }
 
-    if (Array.isArray(article.links) && article.links.length > 0) {
+    const extUrls = new Set(
+      (Array.isArray(article.externalLinks) ? article.externalLinks : [])
+        .map((l) => (l && typeof l.url === 'string' ? l.url.trim() : ''))
+        .filter(Boolean)
+    );
+    const remainingLinks = (Array.isArray(article.links) ? article.links : []).filter(
+      (l) => l && typeof l.url === 'string' && l.url.trim() && !extUrls.has(l.url.trim())
+    );
+    if (remainingLinks.length > 0) {
       const box = createEl('aside', 'article-callout');
       box.append(createEl('div', 'article-callout-label', 'External Links'));
       const row = createEl('div', 'drawer-links');
-      article.links.forEach((link) => {
-        if (!link || !link.url) return;
+      remainingLinks.forEach((link) => {
         const a = createEl('a', 'drawer-link-pill');
-        a.href = link.url;
+        a.href = link.url.trim();
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         a.textContent = `${link.label} ↗`;

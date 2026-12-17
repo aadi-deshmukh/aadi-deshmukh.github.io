@@ -309,6 +309,7 @@
     const HONOURS_SHELF_DEPTH = 0.86;
     const SHELF_WALL_OFFSET = 0.62;
     const SCULPTURE_REST_Y = 0.44;
+    const RESEARCH_SEAT_OFFSET_Y = -0.080;
     const MOTIF_KEYS = [
       'aero-pde',
       'quantum-bifurcation',
@@ -317,11 +318,31 @@
       'entangled-photons',
       'dbr-cavity',
       'spacetime-quanta',
+      'collusion-audit-prism',
+      'compliance-gate-prism',
       'command-directive-prism',
       'wardrobe-lens-lattice',
       'finance-ledger-vault',
       'interactive-mechanism-rig',
     ];
+    const RESEARCH_MOTIF_SET = new Set([
+      'collusion-audit-prism',
+      'compliance-gate-prism',
+      'aero-pde',
+      'quantum-bifurcation',
+      'qec-lattice',
+      'dbr-cavity',
+      'entangled-photons',
+      'trapped-ions',
+      'spacetime-quanta',
+    ]);
+    const FUN_MOTIF_SET = new Set([
+      'command-directive-prism',
+      'wardrobe-lens-lattice',
+      'finance-ledger-vault',
+      'interactive-mechanism-rig',
+    ]);
+    const isNormalizedWorkMotif = (motif) => RESEARCH_MOTIF_SET.has(motif) || FUN_MOTIF_SET.has(motif);
     const HONOUR_MOTIF_KEYS = [
       'oxford-mphys-scroll',
       'ukqhack26-trophy',
@@ -335,38 +356,13 @@
       'keynote-spire',
       'shield-monolith',
     ];
-    const HONOUR_MOTIF_SCALE_MULT = {
-      'oxford-mphys-scroll': 1.24,
-    };
-    const HONOUR_MOTIF_BASE_OFFSET = {
-      'oxford-mphys-scroll': 0.4300,
-      'ukqhack26-trophy': 0.3680,
-      'osis-panel-crest': 0.3590,
-      'fives-efa-trophy': 0.4480,
-      'oxford-summit-emblem': 0.4050,
-      'oups-president-crest': 0.3680,
-      'fives-u18-trophy': 0.4200,
-      'chalice-prism': 0.3514,
-      'laurel-gimbal': 0.3606,
-      'keynote-spire': 0.3606,
-      'shield-monolith': 0.3606,
-    };
-    const HONOUR_MOTIF_GEOM_BOTTOM = {
-      'oxford-mphys-scroll': 0.3150,
-      'osis-panel-crest': 0.2438,
-      'fives-efa-trophy': 0.3358,
-      'oxford-summit-emblem': 0.2900,
-      'oups-president-crest': 0.2530,
-      'fives-u18-trophy': 0.3036,
-    };
-    const HONOUR_MOTIF_LEVITATION = {
-      'oxford-mphys-scroll': { bobAmp: 0.019, bobFreq: 1.08 },
-      'osis-panel-crest': { bobAmp: 0.020, bobFreq: 1.16 },
-      'fives-efa-trophy': { bobAmp: 0.021, bobFreq: 1.18 },
-      'oxford-summit-emblem': { bobAmp: 0.019, bobFreq: 1.12 },
-      'oups-president-crest': { bobAmp: 0.020, bobFreq: 1.22 },
-      'fives-u18-trophy': { bobAmp: 0.022, bobFreq: 1.15 },
-    };
+    const HONOUR_TARGET_HEIGHT = 0.680;
+    const HONOUR_MAX_SPAN_XZ = 0.665;
+    const HONOUR_BASE_OFFSET = 0.3312;
+    const HONOUR_MOTIF_SCALE_MULT = {};
+    const HONOUR_MOTIF_BASE_OFFSET = {};
+    const HONOUR_MOTIF_GEOM_BOTTOM = {};
+    const HONOUR_MOTIF_LEVITATION = {};
 
     const workEntries = [];
     const workSlots = [];
@@ -814,13 +810,16 @@
 
             vec3 warmChampagne = vec3(0.96, 0.86, 0.64);
             vec3 softSapphire = vec3(0.58, 0.72, 0.90);
+            vec3 researchCyan = vec3(0.32, 0.82, 0.95);
+            vec3 researchViolet = vec3(0.54, 0.38, 0.90);
             vec3 mineralTeal = vec3(0.42, 0.68, 0.74);
             vec3 mineralSage = vec3(0.42, 0.66, 0.56);
             vec3 mineralRose = vec3(0.68, 0.44, 0.54);
             vec3 ivoryLight = vec3(1.0, 0.98, 0.93);
 
             float wave = sin(a * 2.0 - uTime * 0.5 + uPhase) * 0.5 + 0.5;
-            vec3 researchCol = mix(softSapphire, warmChampagne, 0.58 + 0.28 * wave + uHover * 0.18);
+            vec3 researchSpectrum = mix(researchCyan, mix(softSapphire, researchViolet, wave), 0.55 + 0.25 * cos(a + uTime * 0.35));
+            vec3 researchCol = mix(researchSpectrum, warmChampagne, 0.42 + 0.24 * wave + uHover * 0.16);
             vec3 jewelMixCol = mix(mineralTeal, mix(mineralSage, mineralRose, 0.5 + 0.5 * cos(a * 2.0 + uPhase)), wave);
             vec3 col = mix(researchCol, mix(warmChampagne, jewelMixCol, 0.52), clamp(uJewelMix, 0.0, 1.0));
             col = mix(col, ivoryLight, core * 0.42);
@@ -1148,6 +1147,864 @@
           metalness: 0.02,
           envMapIntensity: 0.65,
         })),
+        // Dedicated Hybrid Signature PBR materials for the 9 Professional Research sculptures
+        resClearGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0xCFE2F8,
+          transmission: 0.78,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.62,
+          thickness: 1.35,
+          roughness: 0.025,
+          metalness: 0.0,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.015,
+          specularIntensity: 1.0,
+          iridescence: 0.82,
+          iridescenceIOR: 1.44,
+          iridescenceThicknessRange: [240, 580],
+          attenuationColor: new THREE.Color(0x1E4B8A),
+          attenuationDistance: 0.85,
+          sheen: 0.48,
+          sheenRoughness: 0.18,
+          sheenColor: new THREE.Color(0x3B6FD8),
+          envMapIntensity: 2.95,
+          clippingPlanes: worksClipPlanes,
+        })),
+        resFrostAlabaster: track(new THREE.MeshPhysicalMaterial({
+          color: 0xD2E0F2,
+          transmission: 0.46,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.52,
+          thickness: 0.95,
+          roughness: 0.20,
+          metalness: 0.0,
+          clearcoat: 0.78,
+          clearcoatRoughness: 0.10,
+          iridescence: 0.36,
+          iridescenceIOR: 1.35,
+          iridescenceThicknessRange: [190, 440],
+          attenuationColor: new THREE.Color(0x284E8A),
+          attenuationDistance: 0.82,
+          sheen: 0.42,
+          sheenRoughness: 0.24,
+          sheenColor: new THREE.Color(0x2B53A8),
+          envMapIntensity: 2.30,
+          clippingPlanes: worksClipPlanes,
+        })),
+        resOxfordNavy: track(new THREE.MeshPhysicalMaterial({
+          color: 0x071A38,
+          metalness: 0.30,
+          roughness: 0.15,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05,
+          iridescence: 0.36,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [240, 520],
+          envMapIntensity: 2.35,
+          clippingPlanes: worksClipPlanes,
+        })),
+        resBrushedGold: track(new THREE.MeshPhysicalMaterial({
+          color: 0xD8B05C,
+          metalness: 0.95,
+          roughness: 0.18,
+          roughnessMap: brushedTex,
+          bumpMap: brushedTex,
+          bumpScale: 0.006,
+          clearcoat: 0.45,
+          clearcoatRoughness: 0.14,
+          envMapIntensity: 2.35,
+          clippingPlanes: worksClipPlanes,
+        })),
+        resCyanGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0x1FB6DE,
+          transmission: 0.62,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.64,
+          thickness: 1.05,
+          roughness: 0.03,
+          metalness: 0.02,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.85,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [220, 540],
+          attenuationColor: new THREE.Color(0x085A8A),
+          attenuationDistance: 0.56,
+          emissive: new THREE.Color(0x0A4F73),
+          emissiveIntensity: 0.24,
+          sheen: 0.45,
+          sheenRoughness: 0.18,
+          sheenColor: new THREE.Color(0x7CE8FF),
+          envMapIntensity: 2.80,
+          side: THREE.DoubleSide,
+          clippingPlanes: worksClipPlanes,
+        })),
+        resIndigoGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0x183D96,
+          transmission: 0.58,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.74,
+          thickness: 1.20,
+          roughness: 0.035,
+          metalness: 0.03,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.80,
+          iridescenceIOR: 1.44,
+          iridescenceThicknessRange: [240, 580],
+          attenuationColor: new THREE.Color(0x071546),
+          attenuationDistance: 0.52,
+          emissive: new THREE.Color(0x11256B),
+          emissiveIntensity: 0.24,
+          sheen: 0.45,
+          sheenRoughness: 0.18,
+          sheenColor: new THREE.Color(0x4E7BFF),
+          envMapIntensity: 2.85,
+          side: THREE.DoubleSide,
+          clippingPlanes: worksClipPlanes,
+        })),
+        resVioletGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0x5B35C6,
+          transmission: 0.60,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.70,
+          thickness: 1.10,
+          roughness: 0.035,
+          metalness: 0.02,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.88,
+          iridescenceIOR: 1.45,
+          iridescenceThicknessRange: [260, 600],
+          attenuationColor: new THREE.Color(0x260F6B),
+          attenuationDistance: 0.54,
+          emissive: new THREE.Color(0x2C1678),
+          emissiveIntensity: 0.26,
+          sheen: 0.48,
+          sheenRoughness: 0.18,
+          sheenColor: new THREE.Color(0x9C7CFF),
+          envMapIntensity: 2.85,
+          clippingPlanes: worksClipPlanes,
+        })),
+        resCrystalWindow: track(new THREE.MeshPhysicalMaterial({
+          color: 0x9BD8FF,
+          transparent: true,
+          opacity: 0.30,
+          roughness: 0.03,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.88,
+          iridescenceIOR: 1.40,
+          iridescenceThicknessRange: [240, 580],
+          emissive: new THREE.Color(0x103B6B),
+          emissiveIntensity: 0.18,
+          envMapIntensity: 2.90,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          clippingPlanes: worksClipPlanes,
+        })),
+        // Dedicated jewel-toned translucent PBR materials for the 4 Fun Projects sculptures
+        funEmeraldGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0x16A68C,
+          transmission: 0.62,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.66,
+          thickness: 1.05,
+          roughness: 0.03,
+          metalness: 0.02,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.85,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [210, 520],
+          attenuationColor: new THREE.Color(0x065A4C),
+          attenuationDistance: 0.56,
+          emissive: new THREE.Color(0x08483E),
+          emissiveIntensity: 0.24,
+          sheen: 0.48,
+          sheenRoughness: 0.18,
+          sheenColor: new THREE.Color(0x62F0D2),
+          envMapIntensity: 2.85,
+          side: THREE.DoubleSide,
+          clippingPlanes: worksClipPlanes,
+        })),
+        funAmberGoldGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0xE6A14A,
+          transmission: 0.60,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.64,
+          thickness: 1.02,
+          roughness: 0.032,
+          metalness: 0.03,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.84,
+          iridescenceIOR: 1.44,
+          iridescenceThicknessRange: [240, 560],
+          attenuationColor: new THREE.Color(0x8F4D12),
+          attenuationDistance: 0.55,
+          emissive: new THREE.Color(0x6B3A0E),
+          emissiveIntensity: 0.24,
+          sheen: 0.48,
+          sheenRoughness: 0.18,
+          sheenColor: new THREE.Color(0xFFD699),
+          envMapIntensity: 2.85,
+          side: THREE.DoubleSide,
+          clippingPlanes: worksClipPlanes,
+        })),
+        funRoseAmberGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0xD98478,
+          transmission: 0.60,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.64,
+          thickness: 1.00,
+          roughness: 0.032,
+          metalness: 0.02,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          iridescence: 0.88,
+          iridescenceIOR: 1.44,
+          iridescenceThicknessRange: [230, 580],
+          attenuationColor: new THREE.Color(0x7A2F38),
+          attenuationDistance: 0.58,
+          emissive: new THREE.Color(0x52212A),
+          emissiveIntensity: 0.22,
+          sheen: 0.50,
+          sheenRoughness: 0.18,
+          sheenColor: new THREE.Color(0xF7B8A8),
+          envMapIntensity: 2.80,
+          side: THREE.DoubleSide,
+          clippingPlanes: worksClipPlanes,
+        })),
+      };
+    }
+
+    function createSlotResearchMaterials(slotIdx) {
+      const uniforms = {
+        uTime: { value: 0 },
+        uPhase: { value: slotIdx * 0.78 },
+        uHoverGlow: { value: 0 },
+        uHoverPulse: { value: 0 },
+        uReduced: { value: 0 },
+      };
+
+      const spectralVert = `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        #include <clipping_planes_pars_vertex>
+        void main() {
+          vUv = uv;
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mvPosition.xyz);
+          gl_Position = projectionMatrix * mvPosition;
+          #include <clipping_planes_vertex>
+        }
+      `;
+
+      const makeSpectralFrag = (isDouble) => `
+        uniform float uTime;
+        uniform float uPhase;
+        uniform float uHoverGlow;
+        uniform float uHoverPulse;
+        uniform float uReduced;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        #include <clipping_planes_pars_fragment>
+
+        vec3 evalSpectrum(float t) {
+          vec3 cCyan = vec3(0.05, 0.68, 0.90);
+          vec3 cOxford = vec3(0.03, 0.13, 0.38);
+          vec3 cIndigo = vec3(0.16, 0.22, 0.78);
+          vec3 cViolet = vec3(0.42, 0.18, 0.84);
+          float w = fract(t) * 4.0;
+          if (w < 1.0) return mix(cCyan, cOxford, smoothstep(0.0, 1.0, w));
+          if (w < 2.0) return mix(cOxford, cIndigo, smoothstep(0.0, 1.0, w - 1.0));
+          if (w < 3.0) return mix(cIndigo, cViolet, smoothstep(0.0, 1.0, w - 2.0));
+          return mix(cViolet, cCyan, smoothstep(0.0, 1.0, w - 3.0));
+        }
+
+        void main() {
+          #include <clipping_planes_fragment>
+          vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+          vec3 V = normalize(vViewDir);
+          float ndv = abs(dot(N, V));
+          float fresnel = pow(1.0 - ndv, 2.1);
+
+          float drift = (1.0 - uReduced) * uTime * 0.085 + uPhase * 0.14;
+          float t = vUv.x * 1.15 + vUv.y * 0.25 + drift;
+          vec3 specCol = evalSpectrum(t);
+          vec3 rimCol = evalSpectrum(t + 0.32);
+
+          vec3 L1 = normalize(vec3(0.55, 0.78, 0.62));
+          vec3 L2 = normalize(vec3(-0.68, 0.45, 0.56));
+          vec3 R1 = reflect(-L1, N);
+          vec3 R2 = reflect(-L2, N);
+          float spec = pow(max(dot(R1, V), 0.0), 54.0) * 1.15 + pow(max(dot(R2, V), 0.0), 36.0) * 0.62;
+
+          vec3 edgeContour = mix(vec3(0.03, 0.11, 0.34), rimCol * 1.05, 0.58);
+          vec3 col = mix(specCol, edgeContour, fresnel * 0.62);
+          col += vec3(1.0, 0.98, 0.94) * spec * 0.74;
+          col += mix(vec3(0.18, 0.80, 0.96), vec3(0.56, 0.34, 0.94), 0.5 + 0.5 * sin(t * 6.28318))
+            * (0.08 + uHoverGlow * (0.18 + 0.20 * uHoverPulse));
+
+          float baseA = ${isDouble ? '0.62' : '0.74'};
+          float fresA = ${isDouble ? '0.34' : '0.24'};
+          float minA = ${isDouble ? '0.54' : '0.68'};
+          float maxA = ${isDouble ? '0.96' : '0.98'};
+          float alpha = clamp(baseA + fresnel * fresA + spec * 0.20 + uHoverGlow * 0.06, minA, maxA);
+
+          gl_FragColor = vec4(col, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `;
+
+      const spectralSolid = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: true,
+        side: THREE.FrontSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: spectralVert,
+        fragmentShader: makeSpectralFrag(false),
+      }));
+
+      const spectralDouble = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: spectralVert,
+        fragmentShader: makeSpectralFrag(true),
+      }));
+
+      const luminousCore = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: false,
+        depthWrite: true,
+        side: THREE.FrontSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: spectralVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          #include <clipping_planes_pars_fragment>
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 2.2);
+            float rimDark = pow(1.0 - ndv, 2.8);
+
+            float ph = (1.0 - uReduced) * uTime * 0.48 + uPhase;
+            float w = 0.5 + 0.5 * sin(ph + vUv.y * 2.2);
+            vec3 cCyan = vec3(0.10, 0.82, 0.98);
+            vec3 cIndigo = vec3(0.18, 0.26, 0.88);
+            vec3 cViolet = vec3(0.50, 0.22, 0.94);
+            vec3 cCenter = vec3(0.86, 0.98, 1.00);
+            vec3 cRimEdge = vec3(0.06, 0.14, 0.48);
+
+            vec3 tint = w < 0.5
+              ? mix(cCyan, cIndigo, w * 2.0)
+              : mix(cIndigo, cViolet, (w - 0.5) * 2.0);
+            vec3 L = normalize(vec3(0.45, 0.78, 0.65));
+            float spec = pow(max(dot(reflect(-L, N), V), 0.0), 44.0);
+
+            float pulseGain = uHoverGlow * (0.24 + 0.26 * uHoverPulse);
+            vec3 col = mix(cCenter, tint, 0.42 + 0.48 * fresnel);
+            col += tint * (0.20 + pulseGain);
+            col = mix(col, cRimEdge, rimDark * 0.65);
+            col += vec3(1.0, 0.99, 0.96) * spec * 0.86;
+
+            gl_FragColor = vec4(col, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const luminousIonChain = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: false,
+        depthWrite: true,
+        side: THREE.FrontSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: `
+          attribute float aParam;
+          varying float vParam;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          #include <clipping_planes_pars_vertex>
+          void main() {
+            vParam = aParam;
+            vNormal = normalize(normalMatrix * normal);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            vViewDir = normalize(-mvPosition.xyz);
+            gl_Position = projectionMatrix * mvPosition;
+            #include <clipping_planes_vertex>
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying float vParam;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          #include <clipping_planes_pars_fragment>
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 1.9);
+            float rimDark = pow(1.0 - ndv, 2.4);
+
+            float waveArg = (1.0 - uReduced) * uTime * 1.65 - vParam * 4.4 + uPhase * 0.5;
+            float wave = 0.5 + 0.5 * sin(waveArg);
+            float travel = mix(vParam, wave, 1.0 - uReduced * 0.65);
+
+            vec3 cCyan = vec3(0.06, 0.86, 0.98);
+            vec3 cIndigo = vec3(0.18, 0.28, 0.92);
+            vec3 cViolet = vec3(0.54, 0.22, 0.96);
+            vec3 cCore = vec3(0.88, 0.99, 1.00);
+            vec3 cRim = vec3(0.05, 0.12, 0.44);
+
+            vec3 ionCol = travel < 0.5
+              ? mix(cCyan, cIndigo, travel * 2.0)
+              : mix(cIndigo, cViolet, (travel - 0.5) * 2.0);
+
+            vec3 L = normalize(vec3(0.42, 0.80, 0.62));
+            float spec = pow(max(dot(reflect(-L, N), V), 0.0), 46.0);
+
+            float beadLum = 0.28 + 0.30 * wave + uHoverGlow * (0.22 + 0.24 * uHoverPulse);
+            vec3 col = mix(cCore, ionCol, 0.46 + 0.46 * fresnel);
+            col += ionCol * beadLum;
+            col = mix(col, cRim, rimDark * 0.52);
+            col += vec3(1.0) * spec * 0.88;
+
+            gl_FragColor = vec4(col, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const fresnelGlass = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: spectralVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          #include <clipping_planes_pars_fragment>
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 1.85);
+
+            float drift = (1.0 - uReduced) * uTime * 0.12 + uPhase * 0.2;
+            float hueMix = 0.5 + 0.5 * sin(vUv.x * 3.14159 + drift);
+            vec3 cOxford = vec3(0.03, 0.14, 0.42);
+            vec3 cCyan = vec3(0.08, 0.72, 0.94);
+            vec3 cViolet = vec3(0.40, 0.20, 0.84);
+            vec3 rimCol = mix(cOxford, mix(cCyan, cViolet, hueMix), 0.55);
+
+            vec3 L1 = normalize(vec3(0.55, 0.78, 0.62));
+            vec3 L2 = normalize(vec3(-0.68, 0.45, 0.56));
+            float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 64.0) * 1.20
+              + pow(max(dot(reflect(-L2, N), V), 0.0), 40.0) * 0.68;
+
+            vec3 col = mix(vec3(0.55, 0.82, 0.98), rimCol, clamp(0.28 + fresnel * 0.72, 0.0, 1.0));
+            col += vec3(1.0, 0.99, 0.96) * spec * 0.82;
+            col += mix(cCyan, cViolet, hueMix) * (uHoverGlow * (0.14 + 0.14 * uHoverPulse));
+
+            float alpha = clamp(0.13 + fresnel * 0.73 + spec * 0.18 + uHoverGlow * 0.05, 0.12, 0.88);
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      // Dedicated Fun Projects translucent jewel-toned & silk-glass shaders (sharing slot uniforms)
+      const makeFunSpectralShader = (cA, cB, cC, cRim, cGlow, { minA = 0.68, maxA = 0.96, baseA = 0.70, fresA = 0.26, depthWrite = true } = {}) => track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite,
+        side: THREE.DoubleSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: spectralVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          #include <clipping_planes_pars_fragment>
+
+          vec3 evalFunGrad(float t) {
+            vec3 a = vec3(${cA});
+            vec3 b = vec3(${cB});
+            vec3 c = vec3(${cC});
+            float w = fract(t) * 3.0;
+            if (w < 1.0) return mix(a, b, smoothstep(0.0, 1.0, w));
+            if (w < 2.0) return mix(b, c, smoothstep(0.0, 1.0, w - 1.0));
+            return mix(c, a, smoothstep(0.0, 1.0, w - 2.0));
+          }
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 2.0);
+
+            float drift = (1.0 - uReduced) * uTime * 0.095 + uPhase * 0.16;
+            float t = vUv.x * 1.1 + vUv.y * 0.35 + drift;
+            vec3 bodyCol = evalFunGrad(t);
+            vec3 rimCol = mix(vec3(${cRim}), bodyCol * 1.05, 0.42);
+
+            vec3 L1 = normalize(vec3(0.55, 0.78, 0.62));
+            vec3 L2 = normalize(vec3(-0.68, 0.45, 0.56));
+            float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 56.0) * 1.18
+              + pow(max(dot(reflect(-L2, N), V), 0.0), 38.0) * 0.64;
+
+            vec3 col = mix(bodyCol, rimCol, fresnel * 0.64);
+            col += vec3(1.0, 0.99, 0.95) * spec * 0.76;
+            col += vec3(${cGlow}) * (0.09 + uHoverGlow * (0.20 + 0.22 * uHoverPulse));
+
+            float alpha = clamp(${baseA.toFixed(2)} + fresnel * ${fresA.toFixed(2)} + spec * 0.18 + uHoverGlow * 0.05, ${minA.toFixed(2)}, ${maxA.toFixed(2)});
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const funEmeraldCyanShader = makeFunSpectralShader(
+        '0.05, 0.72, 0.58',
+        '0.08, 0.78, 0.94',
+        '0.05, 0.22, 0.56',
+        '0.02, 0.22, 0.30',
+        '0.22, 0.92, 0.80'
+      );
+
+      const funAmberGoldShader = makeFunSpectralShader(
+        '0.88, 0.70, 0.32',
+        '0.88, 0.54, 0.18',
+        '0.82, 0.45, 0.42',
+        '0.42, 0.20, 0.06',
+        '1.00, 0.78, 0.36'
+      );
+
+      const funSilkRibbonShader = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: spectralVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          #include <clipping_planes_pars_fragment>
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 1.72);
+
+            float drift = (1.0 - uReduced) * uTime * 0.10 + uPhase * 0.18;
+            float w = 0.5 + 0.5 * sin(vUv.x * 3.1 + vUv.y * 2.2 + drift);
+            vec3 cPearl = vec3(0.86, 0.84, 0.90);
+            vec3 cChampagne = vec3(0.86, 0.56, 0.52);
+            vec3 cIris = vec3(0.42, 0.32, 0.80);
+            vec3 cRimEdge = vec3(0.08, 0.13, 0.38);
+
+            float borderDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+            float bevelEdge = 1.0 - smoothstep(0.0, 0.11, borderDist);
+
+            vec3 sheenTint = mix(cChampagne, cIris, w);
+            vec3 L1 = normalize(vec3(0.55, 0.78, 0.62));
+            vec3 L2 = normalize(vec3(-0.68, 0.45, 0.56));
+            float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 64.0) * 1.18
+              + pow(max(dot(reflect(-L2, N), V), 0.0), 38.0) * 0.66;
+
+            vec3 col = mix(cPearl, sheenTint, clamp(0.32 + fresnel * 0.56 + bevelEdge * 0.36, 0.0, 1.0));
+            col = mix(col, cRimEdge, clamp(pow(1.0 - ndv, 2.35) * 0.68 + bevelEdge * 0.26, 0.0, 0.88));
+            col += vec3(1.0, 0.99, 0.97) * spec * 0.82;
+            col += sheenTint * (uHoverGlow * (0.18 + 0.18 * uHoverPulse));
+
+            float alpha = clamp(0.34 + fresnel * 0.48 + bevelEdge * 0.24 + spec * 0.14 + uHoverGlow * 0.06, 0.32, 0.92);
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const makeFunCoreShader = (cCenter, cA, cB, cRimEdge) => track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: false,
+        depthWrite: true,
+        side: THREE.FrontSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: spectralVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          #include <clipping_planes_pars_fragment>
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 2.1);
+            float rimDark = pow(1.0 - ndv, 2.8);
+
+            float ph = (1.0 - uReduced) * uTime * 0.46 + uPhase;
+            float w = 0.5 + 0.5 * sin(ph + vUv.y * 2.2);
+            vec3 cAVal = vec3(${cA});
+            vec3 cBVal = vec3(${cB});
+            vec3 cCent = vec3(${cCenter});
+            vec3 cRim = vec3(${cRimEdge});
+            vec3 tint = mix(cAVal, cBVal, w);
+
+            vec3 L = normalize(vec3(0.45, 0.78, 0.65));
+            float spec = pow(max(dot(reflect(-L, N), V), 0.0), 46.0);
+            float pulseGain = uHoverGlow * (0.24 + 0.26 * uHoverPulse);
+            vec3 col = mix(cCent, tint, 0.42 + 0.48 * fresnel);
+            col += tint * (0.18 + pulseGain);
+            col = mix(col, cRim, rimDark * 0.62);
+            col += vec3(1.0, 0.99, 0.96) * spec * 0.88;
+
+            gl_FragColor = vec4(col, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const funPearlMintCore = makeFunCoreShader(
+        '0.92, 0.99, 0.96',
+        '0.16, 0.88, 0.72',
+        '0.14, 0.84, 0.96',
+        '0.04, 0.24, 0.30'
+      );
+
+      const funAmberCore = makeFunCoreShader(
+        '1.00, 0.94, 0.76',
+        '0.96, 0.64, 0.16',
+        '0.88, 0.44, 0.30',
+        '0.38, 0.18, 0.06'
+      );
+
+      const funWarmFresnelGlass = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: spectralVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          #include <clipping_planes_pars_fragment>
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 1.85);
+
+            float drift = (1.0 - uReduced) * uTime * 0.12 + uPhase * 0.2;
+            float hueMix = 0.5 + 0.5 * sin(vUv.x * 3.14159 + drift);
+            vec3 cBronze = vec3(0.42, 0.22, 0.08);
+            vec3 cAmber = vec3(0.92, 0.64, 0.22);
+            vec3 cRose = vec3(0.84, 0.44, 0.42);
+            vec3 rimCol = mix(cBronze, mix(cAmber, cRose, hueMix), 0.60);
+
+            vec3 L1 = normalize(vec3(0.55, 0.78, 0.62));
+            vec3 L2 = normalize(vec3(-0.68, 0.45, 0.56));
+            float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 64.0) * 1.15
+              + pow(max(dot(reflect(-L2, N), V), 0.0), 40.0) * 0.65;
+
+            vec3 col = mix(vec3(1.00, 0.92, 0.72), rimCol, clamp(0.24 + fresnel * 0.76, 0.0, 1.0));
+            col += vec3(1.0, 0.98, 0.92) * spec * 0.80;
+            col += mix(cAmber, cRose, hueMix) * (uHoverGlow * (0.14 + 0.14 * uHoverPulse));
+
+            float alpha = clamp(0.11 + fresnel * 0.68 + spec * 0.16 + uHoverGlow * 0.05, 0.10, 0.84);
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const makeFunFolioShader = (cInner, cTintA, cTintB, cRimDark) => track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        clipping: true,
+        clippingPlanes: worksClipPlanes,
+        vertexShader: spectralVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+          #include <clipping_planes_pars_fragment>
+
+          void main() {
+            #include <clipping_planes_fragment>
+            vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 1.65);
+
+            float drift = (1.0 - uReduced) * uTime * 0.11 + uPhase * 0.20;
+            float w = 0.5 + 0.5 * sin(vUv.x * 2.8 + vUv.y * 1.4 + drift);
+            vec3 edgeTint = mix(vec3(${cTintA}), vec3(${cTintB}), w);
+            vec3 rimCol = mix(vec3(${cRimDark}), edgeTint, 0.52);
+
+            float borderDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+            float bevelEdge = 1.0 - smoothstep(0.0, 0.12, borderDist);
+
+            vec3 L1 = normalize(vec3(0.55, 0.78, 0.62));
+            vec3 L2 = normalize(vec3(-0.68, 0.45, 0.56));
+            float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 62.0) * 1.16
+              + pow(max(dot(reflect(-L2, N), V), 0.0), 40.0) * 0.66;
+
+            vec3 col = mix(vec3(${cInner}), rimCol, clamp(0.28 + fresnel * 0.62 + bevelEdge * 0.48, 0.0, 1.0));
+            col += vec3(1.0, 0.99, 0.96) * spec * 0.84;
+            col += edgeTint * (uHoverGlow * (0.16 + 0.16 * uHoverPulse));
+
+            float alpha = clamp(0.24 + fresnel * 0.54 + bevelEdge * 0.26 + spec * 0.16 + uHoverGlow * 0.06, 0.22, 0.88);
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const funFolioCyan = makeFunFolioShader(
+        '0.74, 0.91, 0.98',
+        '0.08, 0.72, 0.94',
+        '0.04, 0.24, 0.62',
+        '0.02, 0.14, 0.38'
+      );
+      const funFolioIndigo = makeFunFolioShader(
+        '0.76, 0.82, 0.98',
+        '0.16, 0.26, 0.86',
+        '0.06, 0.48, 0.84',
+        '0.04, 0.10, 0.40'
+      );
+      const funFolioViolet = makeFunFolioShader(
+        '0.84, 0.80, 0.97',
+        '0.46, 0.24, 0.88',
+        '0.68, 0.34, 0.74',
+        '0.18, 0.08, 0.42'
+      );
+      const funBlazerLapel = makeFunFolioShader(
+        '0.92, 0.78, 0.73',
+        '0.90, 0.52, 0.38',
+        '0.68, 0.36, 0.66',
+        '0.20, 0.10, 0.32'
+      );
+
+      return {
+        uniforms,
+        spectralSolid,
+        spectralDouble,
+        luminousCore,
+        luminousIonChain,
+        fresnelGlass,
+        funEmeraldCyanShader,
+        funAmberGoldShader,
+        funSilkRibbonShader,
+        funPearlMintCore,
+        funAmberCore,
+        funWarmFresnelGlass,
+        funFolioCyan,
+        funFolioIndigo,
+        funFolioViolet,
+        funBlazerLapel,
       };
     }
 
@@ -1339,131 +2196,267 @@
     }
 
     function createHonoursMaterials(mats) {
-      const cloneUnclipped = (mat) => {
+      const cloneUnclipped = (mat, overrides = null) => {
         const cloned = mat.clone();
         cloned.clippingPlanes = [];
+        if (overrides) Object.assign(cloned, overrides);
         track(cloned);
         return cloned;
       };
       const summitCrestTex = createSummitLogoCrestTexture();
       return {
         shelfContactShadow: cloneUnclipped(mats.shelfContactShadow),
-        opticalClearCrystal: cloneUnclipped(mats.opticalClearCrystal),
-        opticalSapphireCrystal: cloneUnclipped(mats.opticalSapphireCrystal),
-        opticalSapphireCore: cloneUnclipped(mats.opticalSapphireCore),
-        opticalFrostedSatin: cloneUnclipped(mats.opticalFrostedSatin),
-        iridescentPearlCore: cloneUnclipped(mats.iridescentPearlCore),
-        brushedChampagneGold: cloneUnclipped(mats.brushedChampagneGold),
-        etherealIridescentCrystal: track(new THREE.MeshPhysicalMaterial({
-          color: 0xF5F8FF,
-          transmission: 0.86,
+        opticalClearCrystal: cloneUnclipped(mats.opticalClearCrystal, {
+          color: new THREE.Color(0xFAFDFE),
+          transmission: 0.93,
+          ior: 1.54,
+          thickness: 1.15,
+          roughness: 0.022,
+          metalness: 0.0,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.015,
+          iridescence: 0.65,
+          iridescenceIOR: 1.38,
+          iridescenceThicknessRange: [220, 520],
+          attenuationColor: new THREE.Color(0xE2F1FF),
+          attenuationDistance: 2.40,
+          sheen: 0.35,
+          sheenRoughness: 0.16,
+          sheenColor: new THREE.Color(0xFFF4DC),
+          envMapIntensity: 2.65,
+        }),
+        luminousOpalGlass: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF2F7FF,
+          transmission: 0.84,
           transparent: false,
           opacity: 1.0,
+          ior: 1.58,
+          thickness: 1.05,
+          roughness: 0.032,
+          metalness: 0.02,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.018,
+          specularIntensity: 1.0,
+          iridescence: 0.88,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [260, 620],
+          attenuationColor: new THREE.Color(0xCBE4FF),
+          attenuationDistance: 1.85,
+          sheen: 0.68,
+          sheenRoughness: 0.16,
+          sheenColor: new THREE.Color(0xE8F4FF),
+          emissive: new THREE.Color(0xEEF6FF),
+          emissiveIntensity: 0.14,
+          envMapIntensity: 2.75,
+        })),
+        opticalSapphireCrystal: cloneUnclipped(mats.opticalSapphireCrystal, {
+          color: new THREE.Color(0x9AC4F8),
+          transmission: 0.84,
           ior: 1.62,
-          thickness: 1.40,
-          roughness: 0.035,
-          metalness: 0.04,
+          thickness: 1.10,
+          roughness: 0.032,
+          metalness: 0.02,
           clearcoat: 1.0,
           clearcoatRoughness: 0.02,
-          specularIntensity: 1.0,
-          iridescence: 1.0,
-          iridescenceIOR: 1.46,
-          iridescenceThicknessRange: [280, 760],
-          sheen: 0.65,
+          iridescence: 0.72,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [240, 560],
+          attenuationColor: new THREE.Color(0x84B6F5),
+          attenuationDistance: 1.55,
+          emissive: new THREE.Color(0xC8E0FF),
+          emissiveIntensity: 0.12,
+          envMapIntensity: 2.70,
+        }),
+        opticalSapphireCore: cloneUnclipped(mats.opticalSapphireCore, {
+          color: new THREE.Color(0x163D86),
+          metalness: 0.22,
+          roughness: 0.12,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          iridescence: 0.50,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [240, 540],
+          envMapIntensity: 2.35,
+        }),
+        opticalFrostedSatin: cloneUnclipped(mats.opticalFrostedSatin, {
+          color: new THREE.Color(0xF6F9FD),
+          transmission: 0.72,
+          ior: 1.48,
+          thickness: 0.85,
+          roughness: 0.20,
+          metalness: 0.04,
+          clearcoat: 0.80,
+          clearcoatRoughness: 0.10,
+          iridescence: 0.48,
+          iridescenceIOR: 1.36,
+          iridescenceThicknessRange: [190, 480],
+          attenuationColor: new THREE.Color(0xDCEBFF),
+          attenuationDistance: 1.85,
+          sheen: 0.55,
           sheenRoughness: 0.18,
-          sheenColor: new THREE.Color(0xC6B8FF),
-          attenuationColor: new THREE.Color(0x88C8FF),
-          attenuationDistance: 1.25,
-          envMapIntensity: 2.95,
+          sheenColor: new THREE.Color(0xFFFFFF),
+          envMapIntensity: 2.30,
+        }),
+        iridescentPearlCore: cloneUnclipped(mats.iridescentPearlCore, {
+          color: new THREE.Color(0xFCF9F2),
+          metalness: 0.14,
+          roughness: 0.11,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          iridescence: 0.96,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [260, 620],
+          sheen: 0.90,
+          sheenRoughness: 0.16,
+          sheenColor: new THREE.Color(0xE2F2FF),
+          emissive: new THREE.Color(0xFFF9EE),
+          emissiveIntensity: 0.10,
+          envMapIntensity: 2.35,
+        }),
+        brushedChampagneGold: cloneUnclipped(mats.brushedChampagneGold, {
+          color: new THREE.Color(0xDAB35E),
+          metalness: 0.95,
+          roughness: 0.17,
+          bumpScale: 0.007,
+          clearcoat: 0.52,
+          clearcoatRoughness: 0.11,
+          envMapIntensity: 2.55,
+        }),
+        honourOxfordNavy: track(new THREE.MeshPhysicalMaterial({
+          color: 0x06193B,
+          metalness: 0.28,
+          roughness: 0.14,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          iridescence: 0.40,
+          iridescenceIOR: 1.44,
+          iridescenceThicknessRange: [240, 540],
+          envMapIntensity: 2.35,
         })),
-        etherealPrismBevel: track(new THREE.MeshPhysicalMaterial({
-          color: 0xEEF5FF,
-          transmission: 0.88,
+        brushedSilverPearl: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF0F4FA,
+          metalness: 0.84,
+          roughness: 0.16,
+          roughnessMap: mats.brushedChampagneGold.roughnessMap || null,
+          bumpMap: mats.brushedChampagneGold.bumpMap || null,
+          bumpScale: 0.005,
+          clearcoat: 0.78,
+          clearcoatRoughness: 0.09,
+          iridescence: 0.36,
+          iridescenceIOR: 1.38,
+          iridescenceThicknessRange: [200, 480],
+          envMapIntensity: 2.45,
+        })),
+        etherealIridescentCrystal: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF9FCFF,
+          transmission: 0.90,
           transparent: false,
           opacity: 1.0,
-          ior: 1.72,
-          thickness: 1.55,
+          ior: 1.56,
+          thickness: 1.15,
           roughness: 0.025,
-          metalness: 0.06,
+          metalness: 0.02,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.015,
+          specularIntensity: 1.0,
+          iridescence: 0.95,
+          iridescenceIOR: 1.42,
+          iridescenceThicknessRange: [260, 680],
+          sheen: 0.65,
+          sheenRoughness: 0.16,
+          sheenColor: new THREE.Color(0xE6F2FF),
+          attenuationColor: new THREE.Color(0xD8ECFF),
+          attenuationDistance: 2.10,
+          envMapIntensity: 2.85,
+        })),
+        etherealPrismBevel: track(new THREE.MeshPhysicalMaterial({
+          color: 0xF6FAFF,
+          transmission: 0.90,
+          transparent: false,
+          opacity: 1.0,
+          ior: 1.64,
+          thickness: 1.25,
+          roughness: 0.022,
+          metalness: 0.03,
           clearcoat: 1.0,
           clearcoatRoughness: 0.015,
           specularIntensity: 1.0,
           iridescence: 1.0,
-          iridescenceIOR: 1.56,
-          iridescenceThicknessRange: [320, 860],
-          sheen: 0.90,
+          iridescenceIOR: 1.48,
+          iridescenceThicknessRange: [300, 760],
+          sheen: 0.88,
           sheenRoughness: 0.14,
-          sheenColor: new THREE.Color(0xFFE3A8),
-          attenuationColor: new THREE.Color(0x6BA8FF),
-          attenuationDistance: 1.05,
-          envMapIntensity: 3.15,
+          sheenColor: new THREE.Color(0xFFF0CC),
+          attenuationColor: new THREE.Color(0xCEE6FF),
+          attenuationDistance: 1.95,
+          envMapIntensity: 2.95,
         })),
         iridescentOpalescentGlass: track(new THREE.MeshPhysicalMaterial({
-          color: 0xDDEAFF,
-          transmission: 0.72,
+          color: 0xEDF4FF,
+          transmission: 0.80,
           transparent: false,
           opacity: 1.0,
-          ior: 1.68,
-          thickness: 1.15,
-          roughness: 0.06,
-          metalness: 0.12,
+          ior: 1.60,
+          thickness: 1.00,
+          roughness: 0.042,
+          metalness: 0.06,
           clearcoat: 1.0,
-          clearcoatRoughness: 0.03,
+          clearcoatRoughness: 0.02,
           iridescence: 1.0,
-          iridescenceIOR: 1.52,
-          iridescenceThicknessRange: [340, 820],
-          emissive: new THREE.Color(0x3B5CA8),
+          iridescenceIOR: 1.48,
+          iridescenceThicknessRange: [300, 760],
+          emissive: new THREE.Color(0xDCEBFF),
           emissiveIntensity: 0.14,
-          attenuationColor: new THREE.Color(0x7468D8),
-          attenuationDistance: 0.95,
+          attenuationColor: new THREE.Color(0xC6DCFF),
+          attenuationDistance: 1.75,
           envMapIntensity: 2.85,
         })),
         luminousPearlGlow: track(new THREE.MeshPhysicalMaterial({
-          color: 0xFFFDF7,
-          metalness: 0.14,
-          roughness: 0.10,
+          color: 0xFFFDF8,
+          metalness: 0.12,
+          roughness: 0.09,
           clearcoat: 1.0,
           clearcoatRoughness: 0.04,
           iridescence: 1.0,
-          iridescenceIOR: 1.45,
+          iridescenceIOR: 1.44,
           iridescenceThicknessRange: [300, 720],
-          emissive: new THREE.Color(0xE8D8FF),
-          emissiveIntensity: 0.24,
+          emissive: new THREE.Color(0xF4ECFF),
+          emissiveIntensity: 0.16,
           sheen: 0.95,
           sheenRoughness: 0.16,
-          sheenColor: new THREE.Color(0x9CE2FF),
+          sheenColor: new THREE.Color(0xA6E0FF),
           envMapIntensity: 2.45,
         })),
         etherealDegreeVellum: track(new THREE.MeshPhysicalMaterial({
           color: 0xFDF9F1,
-          metalness: 0.10,
-          roughness: 0.12,
+          metalness: 0.06,
+          roughness: 0.10,
           clearcoat: 1.0,
-          clearcoatRoughness: 0.04,
+          clearcoatRoughness: 0.03,
           iridescence: 1.0,
-          iridescenceIOR: 1.48,
-          iridescenceThicknessRange: [260, 780],
-          sheen: 1.0,
+          iridescenceIOR: 1.46,
+          iridescenceThicknessRange: [260, 760],
+          sheen: 0.95,
           sheenRoughness: 0.14,
-          sheenColor: new THREE.Color(0xC8DCFF),
-          emissive: new THREE.Color(0xECE2FF),
-          emissiveIntensity: 0.12,
-          envMapIntensity: 2.45,
+          sheenColor: new THREE.Color(0xC6DEFF),
+          emissive: new THREE.Color(0xF6F0FF),
+          emissiveIntensity: 0.10,
+          envMapIntensity: 2.35,
         })),
         summitCrestPlaque: track(new THREE.MeshPhysicalMaterial({
           map: summitCrestTex,
           color: 0xFFFFFF,
-          metalness: 0.34,
-          roughness: 0.24,
-          clearcoat: 1.0,
+          metalness: 0.24,
+          roughness: 0.22,
+          clearcoat: 0.92,
           clearcoatRoughness: 0.05,
-          iridescence: 0.42,
+          iridescence: 0.36,
           iridescenceIOR: 1.38,
           iridescenceThicknessRange: [220, 520],
           emissive: new THREE.Color(0xD8B468),
           emissiveMap: summitCrestTex,
           emissiveIntensity: 0.16,
-          envMapIntensity: 1.65,
+          envMapIntensity: 1.40,
         })),
         trophyShelfAlabaster: track(new THREE.MeshPhysicalMaterial({
           color: 0xF7F2E8,
@@ -1487,6 +2480,314 @@
           clearcoatRoughness: 0.18,
           envMapIntensity: 2.15,
         })),
+      };
+    }
+
+    function createHonoursSlotShaders(slotIdx) {
+      const uniforms = {
+        uTime: { value: 0 },
+        uPhase: { value: slotIdx * 0.91 },
+        uHoverGlow: { value: 0 },
+        uHoverPulse: { value: 0 },
+        uReduced: { value: 0 },
+      };
+
+      const baseVert = `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vUv = uv;
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mvPosition.xyz);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `;
+
+      const medallionHaloSheen = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: true,
+        side: THREE.DoubleSide,
+        vertexShader: baseVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+
+          void main() {
+            vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 1.75);
+
+            float drift = (1.0 - uReduced) * uTime * 0.16 + uPhase * 0.22;
+            float w = 0.5 + 0.5 * sin(vUv.x * 6.28318 * 2.0 - drift * 2.0);
+            float glint = exp(-pow(sin(vUv.x * 6.28318 - drift * 1.4) * 3.0, 2.0));
+
+            vec3 cPearl = vec3(0.96, 0.97, 1.00);
+            vec3 cIceCyan = vec3(0.76, 0.92, 0.99);
+            vec3 cChampagne = vec3(0.97, 0.87, 0.62);
+            vec3 cSkyRim = vec3(0.46, 0.68, 0.90);
+
+            vec3 L1 = normalize(vec3(0.55, 0.78, 0.62));
+            vec3 L2 = normalize(vec3(-0.66, 0.44, 0.58));
+            float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 64.0) * 1.15
+              + pow(max(dot(reflect(-L2, N), V), 0.0), 40.0) * 0.62;
+
+            vec3 sheenCol = mix(mix(cPearl, cIceCyan, w), cChampagne, 0.22 + 0.46 * glint);
+            vec3 col = mix(cPearl, sheenCol, 0.72);
+            col = mix(col, cSkyRim, fresnel * 0.34);
+            col += vec3(1.0, 0.99, 0.96) * spec * 0.85;
+            col += mix(cIceCyan, cChampagne, 0.5) * (uHoverGlow * (0.14 + 0.16 * uHoverPulse));
+
+            float alpha = clamp(0.62 + fresnel * 0.26 + spec * 0.14 + uHoverGlow * 0.06, 0.58, 0.92);
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const medallionCrystalSheen = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.FrontSide,
+        vertexShader: baseVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+
+          void main() {
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 2.2);
+
+            float drift = (1.0 - uReduced) * uTime * 0.11 + uPhase * 0.14;
+            float diag = vUv.x * 0.76 + vUv.y * 0.62 - fract(drift) * 1.5 + 0.28;
+            float sweep = exp(-pow(diag * 4.8, 2.0));
+
+            vec3 L = normalize(vec3(0.55, 0.78, 0.62));
+            float spec = pow(max(dot(reflect(-L, N), V), 0.0), 70.0) * 0.86;
+
+            vec3 col = mix(vec3(0.90, 0.96, 1.0), vec3(1.0, 0.95, 0.84), 0.42);
+            col += vec3(1.0) * spec;
+
+            float alpha = clamp(0.03 + fresnel * 0.14 + sweep * (0.08 + 0.07 * uHoverGlow) + spec * 0.12 + uHoverGlow * 0.03 * uHoverPulse, 0.03, 0.20);
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const armillaryIndigoGlass = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: true,
+        side: THREE.DoubleSide,
+        vertexShader: baseVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+
+          void main() {
+            vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 1.95);
+
+            float drift = (1.0 - uReduced) * uTime * 0.10 + uPhase * 0.15;
+            float bandMix = 0.5 + 0.5 * sin(vUv.x * 6.28318 * 2.0 + drift * 2.2);
+
+            vec3 cIndigo = vec3(0.14, 0.20, 0.72);
+            vec3 cViolet = vec3(0.42, 0.18, 0.82);
+            vec3 cOxford = vec3(0.03, 0.09, 0.30);
+            vec3 cCyan = vec3(0.14, 0.74, 0.94);
+
+            vec3 L1 = normalize(vec3(0.55, 0.78, 0.62));
+            vec3 L2 = normalize(vec3(-0.68, 0.45, 0.56));
+            float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 58.0) * 1.18
+              + pow(max(dot(reflect(-L2, N), V), 0.0), 38.0) * 0.64;
+
+            vec3 bodyCol = mix(cIndigo, cViolet, bandMix);
+            vec3 col = mix(bodyCol, cOxford, fresnel * 0.66);
+            col += vec3(1.0, 0.98, 0.95) * spec * 0.78;
+            col += mix(cCyan, cViolet, bandMix) * (0.08 + uHoverGlow * (0.18 + 0.16 * uHoverPulse));
+
+            float alpha = clamp(0.66 + fresnel * 0.28 + spec * 0.16 + uHoverGlow * 0.05, 0.62, 0.96);
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const armillaryCoreSphere = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: false,
+        depthWrite: true,
+        side: THREE.FrontSide,
+        vertexShader: baseVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+
+          void main() {
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 2.0);
+            float rimDark = pow(1.0 - ndv, 2.8);
+
+            float ph = (1.0 - uReduced) * uTime * 0.44 + uPhase;
+            float w = 0.5 + 0.5 * sin(ph + vUv.y * 3.14159 + vUv.x * 1.4);
+
+            vec3 cCyan = vec3(0.06, 0.84, 0.98);
+            vec3 cSapphire = vec3(0.08, 0.22, 0.84);
+            vec3 cViolet = vec3(0.46, 0.16, 0.92);
+            vec3 cCenter = vec3(0.24, 0.88, 1.00);
+            vec3 cRimEdge = vec3(0.03, 0.10, 0.36);
+
+            vec3 tint = w < 0.5
+              ? mix(cCyan, cSapphire, w * 2.0)
+              : mix(cSapphire, cViolet, (w - 0.5) * 2.0);
+
+            vec3 L1 = normalize(vec3(0.48, 0.80, 0.64));
+            vec3 L2 = normalize(vec3(-0.62, 0.42, 0.54));
+            float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 48.0) * 1.05
+              + pow(max(dot(reflect(-L2, N), V), 0.0), 32.0) * 0.48;
+
+            vec3 col = mix(cCenter, tint, 0.56 + 0.40 * fresnel);
+            col += tint * (0.22 + uHoverGlow * (0.24 + 0.22 * uHoverPulse));
+            col = mix(col, cRimEdge, rimDark * 0.78);
+            col += vec3(1.0, 0.99, 0.96) * spec * 0.88;
+
+            gl_FragColor = vec4(col, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const armillaryCoreGlassShell = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.FrontSide,
+        vertexShader: baseVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+
+          void main() {
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 1.75);
+
+            float drift = (1.0 - uReduced) * uTime * 0.16 + uPhase;
+            float hue = 0.5 + 0.5 * sin(vUv.x * 3.14159 + drift);
+            vec3 cCyan = vec3(0.14, 0.80, 0.98);
+            vec3 cViolet = vec3(0.46, 0.24, 0.92);
+            vec3 cOxford = vec3(0.04, 0.14, 0.44);
+
+            vec3 L = normalize(vec3(0.52, 0.78, 0.62));
+            float spec = pow(max(dot(reflect(-L, N), V), 0.0), 66.0) * 1.25;
+
+            vec3 rimCol = mix(cOxford, mix(cCyan, cViolet, hue), 0.60);
+            vec3 col = mix(vec3(0.66, 0.90, 1.0), rimCol, clamp(0.26 + fresnel * 0.74, 0.0, 1.0));
+            col += vec3(1.0, 0.99, 0.97) * spec * 0.84;
+            col += mix(cCyan, cViolet, hue) * (uHoverGlow * (0.14 + 0.14 * uHoverPulse));
+
+            float alpha = clamp(0.05 + fresnel * 0.68 + spec * 0.22 + uHoverGlow * 0.05, 0.04, 0.82);
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      const certFrontSheen = track(new THREE.ShaderMaterial({
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.FrontSide,
+        vertexShader: baseVert,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uPhase;
+          uniform float uHoverGlow;
+          uniform float uHoverPulse;
+          uniform float uReduced;
+          varying vec2 vUv;
+          varying vec3 vNormal;
+          varying vec3 vViewDir;
+
+          void main() {
+            vec3 N = normalize(vNormal);
+            vec3 V = normalize(vViewDir);
+            float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+            float fresnel = pow(1.0 - ndv, 2.2);
+
+            float drift = (1.0 - uReduced) * uTime * 0.10 + uPhase * 0.12;
+            float diag = vUv.x * 0.72 + vUv.y * 0.58 - fract(drift) * 1.6 + 0.35;
+            float sweep = exp(-pow(diag * 4.5, 2.0));
+
+            vec3 L = normalize(vec3(0.55, 0.78, 0.62));
+            float spec = pow(max(dot(reflect(-L, N), V), 0.0), 68.0) * 0.90;
+
+            vec3 col = mix(vec3(0.86, 0.93, 1.0), vec3(1.0, 0.95, 0.82), 0.45);
+            col += vec3(1.0) * spec;
+
+            float alpha = clamp(0.04 + fresnel * 0.18 + sweep * (0.09 + 0.08 * uHoverGlow) + spec * 0.14 + uHoverGlow * 0.03 * uHoverPulse, 0.04, 0.24);
+            gl_FragColor = vec4(col, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }));
+
+      return {
+        uniforms,
+        medallionHaloSheen,
+        medallionCrystalSheen,
+        armillaryIndigoGlass,
+        armillaryCoreSphere,
+        armillaryCoreGlassShell,
+        certFrontSheen,
       };
     }
 
@@ -2531,20 +3832,23 @@
       const pts = curve.getSpacedPoints(pathSegs);
       const positions = [];
       const normals = [];
+      const uvs = [];
       const indices = [];
       const p = new THREE.Vector3();
       const n = new THREE.Vector3();
 
       for (let i = 0; i <= pathSegs; i += 1) {
+        const uFrac = i / pathSegs;
         const center = pts[i];
         const normal = frames.normals[i];
         const binormal = frames.binormals[i];
-        const taper = Math.sin((i / pathSegs) * Math.PI);
+        const taper = Math.sin(uFrac * Math.PI);
         const wScale = 0.42 + 0.58 * Math.pow(taper, 0.45);
         const tScale = 0.52 + 0.48 * Math.pow(taper, 0.45);
 
         for (let j = 0; j <= radialSegs; j += 1) {
-          const theta = (j / radialSegs) * Math.PI * 2;
+          const vFrac = j / radialSegs;
+          const theta = vFrac * Math.PI * 2;
           const cosT = Math.cos(theta);
           const sinT = Math.sin(theta);
 
@@ -2558,6 +3862,7 @@
             .addScaledVector(binormal, sinT / Math.max(halfThick * tScale, 0.01))
             .normalize();
           normals.push(n.x, n.y, n.z);
+          uvs.push(uFrac, vFrac);
         }
       }
 
@@ -2575,165 +3880,718 @@
       const geo = track(new THREE.BufferGeometry());
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       geo.setIndex(indices);
+      return geo;
+    }
+
+    function createShieldArcGeo(radius, polarHalfAng, azimHalfAng, thickness, uSegs = 12, vSegs = 10) {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const rOut = radius + thickness * 0.5;
+      const rIn = Math.max(0.01, radius - thickness * 0.5);
+
+      const pushShell = (r, flip) => {
+        const base = positions.length / 3;
+        for (let iu = 0; iu <= uSegs; iu += 1) {
+          const u = iu / uSegs;
+          const phi = (u * 2 - 1) * azimHalfAng;
+          const sinP = Math.sin(phi);
+          const cosP = Math.cos(phi);
+          for (let iv = 0; iv <= vSegs; iv += 1) {
+            const v = iv / vSegs;
+            const theta = (v * 2 - 1) * polarHalfAng;
+            const cosT = Math.cos(theta);
+            const sinT = Math.sin(theta);
+            positions.push(r * cosT * sinP, r * sinT, r * cosT * cosP);
+            uvs.push(u, v);
+          }
+        }
+        const stride = vSegs + 1;
+        for (let iu = 0; iu < uSegs; iu += 1) {
+          for (let iv = 0; iv < vSegs; iv += 1) {
+            const a = base + iu * stride + iv;
+            const b = base + (iu + 1) * stride + iv;
+            const c = base + (iu + 1) * stride + (iv + 1);
+            const d = base + iu * stride + (iv + 1);
+            if (flip) indices.push(a, b, d, b, c, d);
+            else indices.push(a, d, b, b, d, c);
+          }
+        }
+        return base;
+      };
+
+      const outBase = pushShell(rOut, false);
+      const inBase = pushShell(rIn, true);
+      const stride = vSegs + 1;
+
+      const stitchEdge = (getIdxA, getIdxB, steps) => {
+        for (let k = 0; k < steps; k += 1) {
+          const o0 = outBase + getIdxA(k);
+          const o1 = outBase + getIdxA(k + 1);
+          const i0 = inBase + getIdxB(k);
+          const i1 = inBase + getIdxB(k + 1);
+          indices.push(o0, i0, o1, o1, i0, i1);
+        }
+      };
+
+      // Left, right, bottom, top perimeter thickness walls
+      stitchEdge((iv) => iv, (iv) => iv, vSegs);
+      stitchEdge((iv) => uSegs * stride + (vSegs - iv), (iv) => uSegs * stride + (vSegs - iv), vSegs);
+      stitchEdge((iu) => (uSegs - iu) * stride, (iu) => (uSegs - iu) * stride, uSegs);
+      stitchEdge((iu) => iu * stride + vSegs, (iu) => iu * stride + vSegs, uSegs);
+
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createMergedBufferGeo(geoList) {
+      const nonIndexed = [];
+      let totalVerts = 0;
+      let hasAParam = false;
+      for (let i = 0; i < geoList.length; i += 1) {
+        const src = geoList[i];
+        const g = src.index ? src.toNonIndexed() : src;
+        if (!g.attributes.normal) g.computeVertexNormals();
+        if (g.attributes.aParam) hasAParam = true;
+        totalVerts += g.attributes.position.count;
+        nonIndexed.push(g);
+        if (g !== src) src.dispose();
+      }
+      const posArr = new Float32Array(totalVerts * 3);
+      const normArr = new Float32Array(totalVerts * 3);
+      const uvArr = new Float32Array(totalVerts * 2);
+      const paramArr = hasAParam ? new Float32Array(totalVerts) : null;
+      let offset = 0;
+      for (let i = 0; i < nonIndexed.length; i += 1) {
+        const g = nonIndexed[i];
+        const count = g.attributes.position.count;
+        posArr.set(g.attributes.position.array, offset * 3);
+        normArr.set(g.attributes.normal.array, offset * 3);
+        if (g.attributes.uv) {
+          uvArr.set(g.attributes.uv.array, offset * 2);
+        }
+        if (paramArr) {
+          if (g.attributes.aParam) {
+            paramArr.set(g.attributes.aParam.array, offset);
+          }
+        }
+        offset += count;
+        g.dispose();
+      }
+      const merged = track(new THREE.BufferGeometry());
+      merged.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+      merged.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
+      merged.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+      if (paramArr) {
+        merged.setAttribute('aParam', new THREE.BufferAttribute(paramArr, 1));
+      }
+      return merged;
+    }
+
+    function createBeveledCrystalBladeGeo(width, depth, height, taperTop = 0.44, skewTopX = 0.04) {
+      // Chamfered 6-sided architectural monolith blade tapering to a slanted crystal tip
+      const hw = width * 0.5;
+      const hd = depth * 0.5;
+      const botPts = [
+        [-hw * 0.82, -height * 0.5, hd * 0.62],
+        [0, -height * 0.5, hd],
+        [hw * 0.82, -height * 0.5, hd * 0.62],
+        [hw * 0.82, -height * 0.5, -hd * 0.62],
+        [0, -height * 0.5, -hd],
+        [-hw * 0.82, -height * 0.5, -hd * 0.62],
+      ];
+      const topPts = botPts.map((p, idx) => [
+        p[0] * taperTop + skewTopX,
+        height * 0.5 + (idx === 1 || idx === 2 ? 0.028 : idx === 0 || idx === 3 ? 0.01 : -0.018),
+        p[2] * taperTop,
+      ]);
+      const positions = [];
+      const uvs = [];
+      const pushTri = (a, b, c, ua, ub, uc) => {
+        positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        uvs.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+      };
+      const n = botPts.length;
+      for (let i = 0; i < n; i += 1) {
+        const j = (i + 1) % n;
+        const u0 = i / n;
+        const u1 = (i + 1) / n;
+        pushTri(botPts[i], botPts[j], topPts[j], [u0, 0], [u1, 0], [u1, 1]);
+        pushTri(botPts[i], topPts[j], topPts[i], [u0, 0], [u1, 1], [u0, 1]);
+      }
+      const botCenter = [0, -height * 0.5, 0];
+      const topCenter = [skewTopX, height * 0.5 + 0.012, 0];
+      for (let i = 0; i < n; i += 1) {
+        const j = (i + 1) % n;
+        pushTri(botCenter, botPts[j], botPts[i], [0.5, 0], [(j / n), 0], [(i / n), 0]);
+        pushTri(topCenter, topPts[i], topPts[j], [0.5, 1], [(i / n), 1], [(j / n), 1]);
+      }
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createParametricWaveSheetGeo(uSegs, vSegs, spanX, spanZ, phaseOff = 0, ampScale = 1.0) {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      for (let iu = 0; iu <= uSegs; iu += 1) {
+        const u = iu / uSegs;
+        const x = (u - 0.5) * spanX;
+        const env = Math.pow(Math.sin(u * Math.PI), 0.55);
+        for (let iv = 0; iv <= vSegs; iv += 1) {
+          const v = iv / vSegs;
+          const z = (v - 0.5) * spanZ;
+          const y =
+            (Math.sin(u * Math.PI * 2.4 + phaseOff) * 0.11 +
+              Math.cos(v * Math.PI * 1.4 - u * Math.PI * 1.2 + phaseOff * 0.7) * 0.055) *
+            ampScale *
+            (0.35 + 0.65 * env);
+          positions.push(x, y, z);
+          uvs.push(u, v);
+        }
+      }
+      const stride = vSegs + 1;
+      for (let iu = 0; iu < uSegs; iu += 1) {
+        for (let iv = 0; iv < vSegs; iv += 1) {
+          const a = iu * stride + iv;
+          const b = (iu + 1) * stride + iv;
+          const c = (iu + 1) * stride + (iv + 1);
+          const d = iu * stride + (iv + 1);
+          indices.push(a, c, b, a, d, c);
+        }
+      }
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createSweptArchGeo(spanHalf, apexY, baseY, halfW, halfThick, pathSegs = 28, radialSegs = 10) {
+      const pts = [];
+      for (let i = 0; i <= pathSegs; i += 1) {
+        const u = i / pathSegs;
+        const s = u * 2 - 1;
+        const x = s * spanHalf;
+        const y = baseY + (apexY - baseY) * (1 - s * s);
+        pts.push(new THREE.Vector3(x, y, 0));
+      }
+      const positions = [];
+      const normals = [];
+      const uvs = [];
+      const indices = [];
+      const tang = new THREE.Vector3();
+      const inPlaneN = new THREE.Vector3();
+      const zAxis = new THREE.Vector3(0, 0, 1);
+      const p = new THREE.Vector3();
+      const n = new THREE.Vector3();
+
+      for (let i = 0; i <= pathSegs; i += 1) {
+        const u = i / pathSegs;
+        const prev = pts[Math.max(0, i - 1)];
+        const next = pts[Math.min(pathSegs, i + 1)];
+        tang.subVectors(next, prev).normalize();
+        inPlaneN.crossVectors(zAxis, tang).normalize();
+        const taper = 0.86 + 0.14 * Math.sin(u * Math.PI);
+        for (let j = 0; j <= radialSegs; j += 1) {
+          const v = j / radialSegs;
+          const th = v * Math.PI * 2;
+          const cosT = Math.cos(th);
+          const sinT = Math.sin(th);
+          p.copy(pts[i])
+            .addScaledVector(inPlaneN, cosT * halfW * taper)
+            .addScaledVector(zAxis, sinT * halfThick * taper);
+          positions.push(p.x, p.y, p.z);
+          n.set(0, 0, 0)
+            .addScaledVector(inPlaneN, cosT / Math.max(halfW * taper, 0.005))
+            .addScaledVector(zAxis, sinT / Math.max(halfThick * taper, 0.005))
+            .normalize();
+          normals.push(n.x, n.y, n.z);
+          uvs.push(u, v);
+        }
+      }
+      const stride = radialSegs + 1;
+      for (let i = 0; i < pathSegs; i += 1) {
+        for (let j = 0; j < radialSegs; j += 1) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      return geo;
+    }
+
+    function createShieldArcGeo(radius, polarHalfAng, azimHalfAng, thickness, uSegs = 12, vSegs = 10) {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const rOut = radius + thickness * 0.5;
+      const rIn = Math.max(0.01, radius - thickness * 0.5);
+
+      const pushShell = (r, flip) => {
+        const base = positions.length / 3;
+        for (let iu = 0; iu <= uSegs; iu += 1) {
+          const u = iu / uSegs;
+          const phi = (u * 2 - 1) * azimHalfAng;
+          const sinP = Math.sin(phi);
+          const cosP = Math.cos(phi);
+          for (let iv = 0; iv <= vSegs; iv += 1) {
+            const v = iv / vSegs;
+            const theta = (v * 2 - 1) * polarHalfAng;
+            const cosT = Math.cos(theta);
+            const sinT = Math.sin(theta);
+            positions.push(r * cosT * sinP, r * sinT, r * cosT * cosP);
+            uvs.push(u, v);
+          }
+        }
+        const stride = vSegs + 1;
+        for (let iu = 0; iu < uSegs; iu += 1) {
+          for (let iv = 0; iv < vSegs; iv += 1) {
+            const a = base + iu * stride + iv;
+            const b = base + (iu + 1) * stride + iv;
+            const c = base + (iu + 1) * stride + (iv + 1);
+            const d = base + iu * stride + (iv + 1);
+            if (flip) indices.push(a, b, d, b, c, d);
+            else indices.push(a, d, b, b, d, c);
+          }
+        }
+        return base;
+      };
+
+      const outBase = pushShell(rOut, false);
+      const inBase = pushShell(rIn, true);
+      const stride = vSegs + 1;
+
+      const stitchEdge = (getIdxA, getIdxB, steps) => {
+        for (let k = 0; k < steps; k += 1) {
+          const o0 = outBase + getIdxA(k);
+          const o1 = outBase + getIdxA(k + 1);
+          const i0 = inBase + getIdxB(k);
+          const i1 = inBase + getIdxB(k + 1);
+          indices.push(o0, i0, o1, o1, i0, i1);
+        }
+      };
+
+      // Left, right, bottom, top perimeter thickness walls
+      stitchEdge((iv) => iv, (iv) => iv, vSegs);
+      stitchEdge((iv) => uSegs * stride + (vSegs - iv), (iv) => uSegs * stride + (vSegs - iv), vSegs);
+      stitchEdge((iu) => (uSegs - iu) * stride, (iu) => (uSegs - iu) * stride, uSegs);
+      stitchEdge((iu) => iu * stride + vSegs, (iu) => iu * stride + vSegs, uSegs);
+
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createMobiusInfinityGeo(uSegs = 72, vSegs = 8, halfW = 0.052, halfThick = 0.014) {
+      // Smooth 3D lemniscate/infinity ribbon with twist-free parallel reference framing + 1 full twist
+      const evalPos = (t, out) => {
+        const x = 0.285 * Math.sin(t);
+        const y = 0.148 * Math.sin(t) * Math.cos(t) * 2.0;
+        const z = 0.068 * Math.cos(t);
+        return out.set(x, y, z);
+      };
+      const positions = [];
+      const normals = [];
+      const uvs = [];
+      const indices = [];
+      const cPos = new THREE.Vector3();
+      const pPrev = new THREE.Vector3();
+      const pNext = new THREE.Vector3();
+      const tang = new THREE.Vector3();
+      const refUp = new THREE.Vector3(0, 0, 1);
+      const binorm = new THREE.Vector3();
+      const norm = new THREE.Vector3();
+      const rotN = new THREE.Vector3();
+      const rotB = new THREE.Vector3();
+      const p = new THREE.Vector3();
+      const n = new THREE.Vector3();
+
+      for (let i = 0; i <= uSegs; i += 1) {
+        const u = i / uSegs;
+        const t = u * Math.PI * 2;
+        evalPos(t, cPos);
+        evalPos(t - 0.002, pPrev);
+        evalPos(t + 0.002, pNext);
+        tang.subVectors(pNext, pPrev).normalize();
+        binorm.crossVectors(tang, refUp).normalize();
+        norm.crossVectors(binorm, tang).normalize();
+
+        const twist = t; // 1 full twist around closed loop ensures seamless stitch at u=0 and u=1
+        const cosTw = Math.cos(twist);
+        const sinTw = Math.sin(twist);
+        rotN.copy(norm).multiplyScalar(cosTw).addScaledVector(binorm, sinTw);
+        rotB.copy(binorm).multiplyScalar(cosTw).addScaledVector(norm, -sinTw);
+
+        for (let j = 0; j <= vSegs; j += 1) {
+          const v = j / vSegs;
+          const th = v * Math.PI * 2;
+          const cosT = Math.cos(th);
+          const sinT = Math.sin(th);
+          p.copy(cPos)
+            .addScaledVector(rotN, cosT * halfW)
+            .addScaledVector(rotB, sinT * halfThick);
+          positions.push(p.x, p.y, p.z);
+          n.set(0, 0, 0)
+            .addScaledVector(rotN, cosT / halfW)
+            .addScaledVector(rotB, sinT / halfThick)
+            .normalize();
+          normals.push(n.x, n.y, n.z);
+          uvs.push(u, v);
+        }
+      }
+      const stride = vSegs + 1;
+      for (let i = 0; i < uSegs; i += 1) {
+        for (let j = 0; j < vSegs; j += 1) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      return geo;
+    }
+
+    function createShieldArcGeo(radius, polarHalfAng, azimHalfAng, thickness, uSegs = 12, vSegs = 10) {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const rOut = radius + thickness * 0.5;
+      const rIn = Math.max(0.01, radius - thickness * 0.5);
+
+      const pushShell = (r, flip) => {
+        const base = positions.length / 3;
+        for (let iu = 0; iu <= uSegs; iu += 1) {
+          const u = iu / uSegs;
+          const phi = (u * 2 - 1) * azimHalfAng;
+          const sinP = Math.sin(phi);
+          const cosP = Math.cos(phi);
+          for (let iv = 0; iv <= vSegs; iv += 1) {
+            const v = iv / vSegs;
+            const theta = (v * 2 - 1) * polarHalfAng;
+            const cosT = Math.cos(theta);
+            const sinT = Math.sin(theta);
+            positions.push(r * cosT * sinP, r * sinT, r * cosT * cosP);
+            uvs.push(u, v);
+          }
+        }
+        const stride = vSegs + 1;
+        for (let iu = 0; iu < uSegs; iu += 1) {
+          for (let iv = 0; iv < vSegs; iv += 1) {
+            const a = base + iu * stride + iv;
+            const b = base + (iu + 1) * stride + iv;
+            const c = base + (iu + 1) * stride + (iv + 1);
+            const d = base + iu * stride + (iv + 1);
+            if (flip) indices.push(a, b, d, b, c, d);
+            else indices.push(a, d, b, b, d, c);
+          }
+        }
+        return base;
+      };
+
+      const outBase = pushShell(rOut, false);
+      const inBase = pushShell(rIn, true);
+      const stride = vSegs + 1;
+
+      const stitchEdge = (getIdxA, getIdxB, steps) => {
+        for (let k = 0; k < steps; k += 1) {
+          const o0 = outBase + getIdxA(k);
+          const o1 = outBase + getIdxA(k + 1);
+          const i0 = inBase + getIdxB(k);
+          const i1 = inBase + getIdxB(k + 1);
+          indices.push(o0, i0, o1, o1, i0, i1);
+        }
+      };
+
+      // Left, right, bottom, top perimeter thickness walls
+      stitchEdge((iv) => iv, (iv) => iv, vSegs);
+      stitchEdge((iv) => uSegs * stride + (vSegs - iv), (iv) => uSegs * stride + (vSegs - iv), vSegs);
+      stitchEdge((iu) => (uSegs - iu) * stride, (iu) => (uSegs - iu) * stride, uSegs);
+      stitchEdge((iu) => iu * stride + vSegs, (iu) => iu * stride + vSegs, uSegs);
+
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createRibbonStripGeo(curve, halfWidthFn, halfThick, uSegs = 40, vSegs = 10) {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const pts = curve.getSpacedPoints(uSegs);
+      const tangs = [];
+      for (let i = 0; i <= uSegs; i += 1) {
+        const prev = pts[Math.max(0, i - 1)];
+        const next = pts[Math.min(uSegs, i + 1)];
+        tangs.push(new THREE.Vector3().subVectors(next, prev).normalize());
+      }
+      // Parallel-transport frame to avoid twist pinches along flowing silk curves
+      const refHint = new THREE.Vector3(0, 0, 1);
+      let prevN = new THREE.Vector3().crossVectors(tangs[0], refHint);
+      if (prevN.lengthSq() < 1e-4) prevN.set(1, 0, 0);
+      prevN.normalize();
+      const rotAxis = new THREE.Vector3();
+      const rotQ = new THREE.Quaternion();
+      const bVec = new THREE.Vector3();
+      const vPos = new THREE.Vector3();
+
+      for (let i = 0; i <= uSegs; i += 1) {
+        const u = i / uSegs;
+        const T = tangs[i];
+        if (i > 0) {
+          const Tprev = tangs[i - 1];
+          rotAxis.crossVectors(Tprev, T);
+          const len = rotAxis.length();
+          if (len > 1e-5) {
+            rotAxis.divideScalar(len);
+            const ang = Math.acos(clamp(Tprev.dot(T), -1, 1));
+            rotQ.setFromAxisAngle(rotAxis, ang);
+            prevN.applyQuaternion(rotQ).normalize();
+          }
+        }
+        bVec.crossVectors(T, prevN).normalize();
+        const hw = typeof halfWidthFn === 'function' ? halfWidthFn(u) : halfWidthFn;
+        const cPos = pts[i];
+        for (let j = 0; j <= vSegs; j += 1) {
+          const v = j / vSegs;
+          const th = v * Math.PI * 2;
+          const cosT = Math.cos(th);
+          const sinT = Math.sin(th);
+          vPos.copy(cPos)
+            .addScaledVector(prevN, cosT * hw)
+            .addScaledVector(bVec, sinT * halfThick);
+          positions.push(vPos.x, vPos.y, vPos.z);
+          uvs.push(u, v);
+        }
+      }
+      const stride = vSegs + 1;
+      for (let i = 0; i < uSegs; i += 1) {
+        for (let j = 0; j < vSegs; j += 1) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createCurvedFolioGeo(width, height, archDepth, thickness, uSegs = 14, vSegs = 10) {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const halfW = width * 0.5;
+      const halfH = height * 0.5;
+      const halfT = thickness * 0.5;
+      const evalArchZ = (u) => {
+        const s = u * 2 - 1;
+        return archDepth * (1 - s * s);
+      };
+      const pushFace = (zOffset, flip) => {
+        const base = positions.length / 3;
+        for (let iu = 0; iu <= uSegs; iu += 1) {
+          const u = iu / uSegs;
+          const x = (u - 0.5) * width;
+          const zArch = evalArchZ(u);
+          for (let iv = 0; iv <= vSegs; iv += 1) {
+            const v = iv / vSegs;
+            const y = (v - 0.5) * height;
+            positions.push(x, y, zArch + zOffset);
+            uvs.push(u, v);
+          }
+        }
+        const stride = vSegs + 1;
+        for (let iu = 0; iu < uSegs; iu += 1) {
+          for (let iv = 0; iv < vSegs; iv += 1) {
+            const a = base + iu * stride + iv;
+            const b = base + (iu + 1) * stride + iv;
+            const c = base + (iu + 1) * stride + (iv + 1);
+            const d = base + iu * stride + (iv + 1);
+            if (flip) indices.push(a, d, b, b, d, c);
+            else indices.push(a, b, d, b, c, d);
+          }
+        }
+        return base;
+      };
+      const frontBase = pushFace(halfT, false);
+      const backBase = pushFace(-halfT, true);
+      const stride = vSegs + 1;
+      const stitchRim = (getIdx, steps) => {
+        for (let k = 0; k < steps; k += 1) {
+          const f0 = frontBase + getIdx(k);
+          const f1 = frontBase + getIdx(k + 1);
+          const b0 = backBase + getIdx(k);
+          const b1 = backBase + getIdx(k + 1);
+          indices.push(f0, b0, f1, f1, b0, b1);
+        }
+      };
+      // Left, right, bottom, top edge bevel walls
+      stitchRim((iv) => iv, vSegs);
+      stitchRim((iv) => uSegs * stride + (vSegs - iv), vSegs);
+      stitchRim((iu) => (uSegs - iu) * stride, uSegs);
+      stitchRim((iu) => iu * stride + vSegs, uSegs);
+
+      // Keep subtle corner bevel feel via vertex-normal smoothing
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      // Prevent unused-var lint concern on halfW/halfH
+      void halfW;
+      void halfH;
+      return geo;
+    }
+
+    function createCurvedFolioRimGeo(width, height, archDepth, tubeRadius = 0.0046) {
+      const pts = [];
+      const halfW = width * 0.5;
+      const halfH = height * 0.5;
+      const evalArchZ = (u) => {
+        const s = u * 2 - 1;
+        return archDepth * (1 - s * s);
+      };
+      const xSteps = 10;
+      for (let i = 0; i <= xSteps; i += 1) {
+        const u = i / xSteps;
+        pts.push(new THREE.Vector3((u - 0.5) * width, halfH, evalArchZ(u)));
+      }
+      pts.push(new THREE.Vector3(halfW, 0, evalArchZ(1)));
+      for (let i = xSteps; i >= 0; i -= 1) {
+        const u = i / xSteps;
+        pts.push(new THREE.Vector3((u - 0.5) * width, -halfH, evalArchZ(u)));
+      }
+      pts.push(new THREE.Vector3(-halfW, 0, evalArchZ(0)));
+      return track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 52, tubeRadius, 8, true));
+    }
+
+    function createParametricShellGeo(evalPt, thickness, uSegs = 12, vSegs = 16) {
+      const cols = uSegs + 1;
+      const rows = vSegs + 1;
+      const grid = new Array(cols * rows);
+      for (let iu = 0; iu <= uSegs; iu += 1) {
+        const u = iu / uSegs;
+        for (let iv = 0; iv <= vSegs; iv += 1) {
+          const v = iv / vSegs;
+          grid[iu * rows + iv] = evalPt(u, v);
+        }
+      }
+
+      const normals = new Array(cols * rows);
+      const duVec = new THREE.Vector3();
+      const dvVec = new THREE.Vector3();
+      for (let iu = 0; iu <= uSegs; iu += 1) {
+        const iu0 = Math.max(0, iu - 1);
+        const iu1 = Math.min(uSegs, iu + 1);
+        for (let iv = 0; iv <= vSegs; iv += 1) {
+          const iv0 = Math.max(0, iv - 1);
+          const iv1 = Math.min(vSegs, iv + 1);
+          duVec.subVectors(grid[iu1 * rows + iv], grid[iu0 * rows + iv]);
+          dvVec.subVectors(grid[iu * rows + iv1], grid[iu * rows + iv0]);
+          const n = new THREE.Vector3().crossVectors(duVec, dvVec);
+          if (n.lengthSq() < 1e-10) n.set(0, 0, 1);
+          else n.normalize();
+          normals[iu * rows + iv] = n;
+        }
+      }
+
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const halfT = thickness * 0.5;
+      const pushShell = (sign, flip) => {
+        const base = positions.length / 3;
+        for (let iu = 0; iu <= uSegs; iu += 1) {
+          const u = iu / uSegs;
+          for (let iv = 0; iv <= vSegs; iv += 1) {
+            const v = iv / vSegs;
+            const p = grid[iu * rows + iv];
+            const n = normals[iu * rows + iv];
+            positions.push(
+              p.x + n.x * sign * halfT,
+              p.y + n.y * sign * halfT,
+              p.z + n.z * sign * halfT
+            );
+            uvs.push(u, v);
+          }
+        }
+        for (let iu = 0; iu < uSegs; iu += 1) {
+          for (let iv = 0; iv < vSegs; iv += 1) {
+            const a = base + iu * rows + iv;
+            const b = base + (iu + 1) * rows + iv;
+            const c = base + (iu + 1) * rows + (iv + 1);
+            const d = base + iu * rows + (iv + 1);
+            if (flip) indices.push(a, d, b, b, d, c);
+            else indices.push(a, b, d, b, c, d);
+          }
+        }
+        return base;
+      };
+
+      const outerBase = pushShell(1, false);
+      const innerBase = pushShell(-1, true);
+      const stitchRim = (getIdx, steps) => {
+        for (let k = 0; k < steps; k += 1) {
+          const i0 = getIdx(k);
+          const i1 = getIdx(k + 1);
+          const f0 = outerBase + i0;
+          const f1 = outerBase + i1;
+          const b0 = innerBase + i0;
+          const b1 = innerBase + i1;
+          indices.push(f0, f1, b0, f1, b1, b0);
+        }
+      };
+
+      stitchRim((iv) => iv, vSegs);
+      stitchRim((iu) => iu * rows + vSegs, uSegs);
+      stitchRim((iv) => uSegs * rows + (vSegs - iv), vSegs);
+      stitchRim((iu) => (uSegs - iu) * rows, uSegs);
+
+      const geo = track(new THREE.BufferGeometry());
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
       return geo;
     }
 
     function getMotifGeoCache() {
       if (motifGeoCache) return motifGeoCache;
-
-      // Motif A: Twisted Optical Prism & Gold Collar
-      const prismOuter = createTwistedPrismGeo(0.24, 0.70, 6, 0.92, 16);
-      const prismInner = createTwistedPrismGeo(0.135, 0.60, 6, 0.92, 16);
-      const prismCollar = track(new THREE.TorusGeometry(0.245, 0.036, 18, 48));
-      prismCollar.scale(1.06, 0.96, 1.06);
-      const prismBaseFoot = track(new THREE.CylinderGeometry(0.145, 0.195, 0.056, 28));
-      const prismTopCap = track(new THREE.CylinderGeometry(0.08, 0.13, 0.044, 24));
-
-      // Motif B: Flowing Frosted Ribbon & Iridescent Pearl Core
-      const pearlCore = track(new THREE.SphereGeometry(0.185, 32, 24));
-      const pearlGem = track(new THREE.OctahedronGeometry(0.068, 0)).toNonIndexed();
-      pearlGem.computeVertexNormals();
-      track(pearlGem);
-
-      const ribbonPtsA = [];
-      const ribbonPtsB = [];
-      const goldSpinePts = [];
-      for (let i = 0; i <= 32; i += 1) {
-        const u = i / 32;
-        const a = (u - 0.5) * Math.PI * 1.85;
-        const env = Math.sin(u * Math.PI);
-        ribbonPtsA.push(new THREE.Vector3(
-          Math.sin(a) * 0.34,
-          (u - 0.5) * 0.58 + Math.cos(a * 1.5) * 0.06,
-          Math.cos(a) * 0.28 * env
-        ));
-        ribbonPtsB.push(new THREE.Vector3(
-          -Math.sin(a + 0.55) * 0.31,
-          (0.5 - u) * 0.54 + Math.sin(a * 1.4) * 0.07,
-          Math.cos(a + 0.6) * 0.26 * env
-        ));
-        goldSpinePts.push(new THREE.Vector3(
-          Math.sin(a * 0.95) * 0.36,
-          (u - 0.5) * 0.62,
-          -Math.cos(a * 0.95) * 0.24 * env
-        ));
-      }
-      const ribbonGeoA = createRibbonSweepGeo(new THREE.CatmullRomCurve3(ribbonPtsA), 48, 0.082, 0.028, 14);
-      const ribbonGeoB = createRibbonSweepGeo(new THREE.CatmullRomCurve3(ribbonPtsB), 48, 0.072, 0.025, 14);
-      const ribbonGoldSpine = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(goldSpinePts), 44, 0.028, 12, false));
-      const ribbonFerrule = track(new THREE.SphereGeometry(0.048, 18, 14));
-      const ribbonBase = track(new THREE.CylinderGeometry(0.13, 0.18, 0.052, 24));
-
-      // Motif C: Faceted Sapphire Octahedron & Precision Gold Gimbal
-      const qecOuter = track(new THREE.OctahedronGeometry(0.32, 0)).toNonIndexed();
-      qecOuter.computeVertexNormals();
-      track(qecOuter);
-      const qecInner = track(new THREE.OctahedronGeometry(0.185, 0)).toNonIndexed();
-      qecInner.computeVertexNormals();
-      track(qecInner);
-      const qecHeart = track(new THREE.SphereGeometry(0.095, 24, 18));
-      const qecGimbalOuter = track(new THREE.TorusGeometry(0.38, 0.034, 18, 56));
-      const qecGimbalArch = track(new THREE.TorusGeometry(0.35, 0.026, 16, 48));
-      const qecApexSphere = track(new THREE.SphereGeometry(0.050, 20, 16));
-      const qecBase = track(new THREE.CylinderGeometry(0.12, 0.17, 0.050, 24));
-
-      // Motif D: Optical Crystal Torus / Lens Assembly & Brushed-Gold Ribs
-      const lensOuterTorus = track(new THREE.TorusGeometry(0.25, 0.102, 28, 56));
-      lensOuterTorus.scale(1.0, 1.0, 0.86);
-      const lensInnerSapphire = track(new THREE.TorusGeometry(0.15, 0.044, 20, 44));
-      const lensFocalBead = track(new THREE.SphereGeometry(0.050, 20, 16));
-      const lensRibs = [];
-      for (let r = 0; r < 4; r += 1) {
-        const phi = (r / 4) * Math.PI * 2 + Math.PI * 0.25;
-        const ribPts = [];
-        for (let k = 0; k <= 16; k += 1) {
-          const theta = (k / 16) * Math.PI * 2;
-          const R = 0.25;
-          const tubeR = 0.126;
-          const radial = R + Math.cos(theta) * tubeR;
-          ribPts.push(new THREE.Vector3(
-            Math.cos(phi) * radial,
-            Math.sin(phi) * radial,
-            Math.sin(theta) * tubeR * 0.92
-          ));
-        }
-        lensRibs.push(track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribPts, true), 28, 0.028, 12, true)));
-      }
-      const lensCollar = track(new THREE.CylinderGeometry(0.14, 0.18, 0.052, 24));
-
-      // Motif E: Entangled Photon Pair — Twin Faceted Crystal Bipyramids, Pearl Interference Node & Swept Gold Phase Arcs
-      const entPhotonCrystal = track(new THREE.OctahedronGeometry(0.145, 0)).toNonIndexed();
-      entPhotonCrystal.scale(0.95, 1.38, 0.95);
-      entPhotonCrystal.computeVertexNormals();
-      track(entPhotonCrystal);
-      const entPearlNode = track(new THREE.SphereGeometry(0.105, 28, 22));
-      const entFerrule = track(new THREE.SphereGeometry(0.036, 16, 12));
-      const entCollar = track(new THREE.CylinderGeometry(0.135, 0.18, 0.052, 24));
-
-      const entArcPtsA = [];
-      const entArcPtsB = [];
-      for (let i = 0; i < 40; i += 1) {
-        const theta = (i / 40) * Math.PI * 2;
-        entArcPtsA.push(new THREE.Vector3(
-          Math.cos(theta) * 0.34,
-          Math.sin(theta) * 0.24 + Math.sin(theta * 2.0) * 0.04,
-          Math.sin(theta) * 0.16
-        ));
-        entArcPtsB.push(new THREE.Vector3(
-          Math.cos(theta + 0.55) * 0.32,
-          -Math.sin(theta + 0.55) * 0.23,
-          Math.cos(theta + 0.55) * 0.18
-        ));
-      }
-      const entPhaseArcA = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(entArcPtsA, true), 52, 0.026, 12, true));
-      const entPhaseArcB = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(entArcPtsB, true), 52, 0.024, 12, true));
-
-      // Motif F: DBR Microcavity & Quantum Dot Resonator — Alternating Optical Bragg Plates, Pearl QD Core & Gold Brackets
-      const dbrMirrorHex = track(new THREE.CylinderGeometry(0.24, 0.24, 0.030, 6)).toNonIndexed();
-      dbrMirrorHex.computeVertexNormals();
-      track(dbrMirrorHex);
-      const dbrSpacerBead = track(new THREE.SphereGeometry(0.036, 16, 12));
-      const dbrQuantumDot = track(new THREE.SphereGeometry(0.088, 28, 22));
-      const dbrCavityShell = track(new THREE.SphereGeometry(0.132, 28, 22));
-      const dbrBracketArc = track(new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3([
-          new THREE.Vector3(0.255, -0.275, 0),
-          new THREE.Vector3(0.305, 0.0, 0),
-          new THREE.Vector3(0.255, 0.275, 0),
-        ]),
-        28,
-        0.025,
-        12,
-        false
-      ));
-      const dbrCrownCollar = track(new THREE.TorusGeometry(0.18, 0.022, 16, 42));
-      dbrCrownCollar.rotateX(Math.PI * 0.5);
-      const dbrBase = track(new THREE.CylinderGeometry(0.14, 0.185, 0.052, 24));
-
-      // Motif G: Spacetime Funnel & Quantum Core — Hyperbolic Optical Crystal Funnel, Pearl Saddle Core & Gold Geodesic Ring
-      const stOuterPts = [];
-      const stInnerPts = [];
-      for (let i = 0; i <= 24; i += 1) {
-        const u = i / 24;
-        const t = 2 * u - 1;
-        stOuterPts.push(new THREE.Vector2(0.095 + 0.165 * t * t, (u - 0.5) * 0.62));
-      }
-      for (let i = 0; i <= 20; i += 1) {
-        const u = i / 20;
-        const t = 2 * u - 1;
-        stInnerPts.push(new THREE.Vector2(0.068 + 0.125 * t * t, (u - 0.5) * 0.54));
-      }
-      const stFunnelOuter = track(new THREE.LatheGeometry(stOuterPts, 40));
-      const stFunnelInner = track(new THREE.LatheGeometry(stInnerPts, 36));
-      const stPearlCore = track(new THREE.SphereGeometry(0.082, 28, 22));
-      const stQuantumNode = track(new THREE.OctahedronGeometry(0.044, 0)).toNonIndexed();
-      stQuantumNode.computeVertexNormals();
-      track(stQuantumNode);
-      const stRimCollar = track(new THREE.TorusGeometry(0.255, 0.022, 16, 48));
-      stRimCollar.rotateX(Math.PI * 0.5);
-      const stGeodesicBand = track(new THREE.TorusGeometry(0.285, 0.024, 16, 56));
-      const stBase = track(new THREE.CylinderGeometry(0.14, 0.185, 0.052, 24));
 
       const makeTrackedNonIndexedOcta = (radius, sx = 1, sy = 1, sz = 1) => {
         const tmp = new THREE.OctahedronGeometry(radius, 0);
@@ -2751,1300 +4609,1391 @@
         return track(geo);
       };
 
-      // Fun Motif H: Command Directive Prism (My Command Centre) — Executive Planner / Agenda Folio
-      const cdpCoverBoard = makeCenteredExtrude(createRoundedRectShape(0.36, 0.50, 0.028), {
-        depth: 0.016,
-        bevelEnabled: true,
-        bevelThickness: 0.004,
-        bevelSize: 0.004,
-        bevelSegments: 2,
-        curveSegments: 12,
-      });
-      const cdpPageBlock = makeCenteredExtrude(createRoundedRectShape(0.336, 0.468, 0.018), {
-        depth: 0.068,
+      // Shared Hybrid Signature Research Plinths (flush bottom at y = -0.386, matching y = -0.36 anchor)
+      const resPlinthDiscGold = track(new THREE.CylinderGeometry(0.188, 0.200, 0.014, 32));
+      const resPlinthDiscNavy = track(new THREE.CylinderGeometry(0.172, 0.186, 0.022, 32));
+      const resPlinthDiscInlay = track(new THREE.TorusGeometry(0.158, 0.0046, 8, 36));
+      resPlinthDiscInlay.rotateX(Math.PI * 0.5);
+      const resPlinthDiscPad = track(new THREE.CylinderGeometry(0.144, 0.148, 0.006, 28));
+
+      const resPlinthBarGold = makeCenteredExtrude(createRoundedRectShape(0.46, 0.185, 0.086), {
+        depth: 0.014,
         bevelEnabled: true,
         bevelThickness: 0.002,
         bevelSize: 0.002,
         bevelSegments: 1,
         curveSegments: 10,
       });
-      const cdpInnerCore = track(new THREE.BoxGeometry(0.285, 0.41, 0.012));
-      const cdpPageEdgeGroove = track(new THREE.BoxGeometry(0.008, 0.435, 0.006));
-      const cdpSpineCylinder = track(new THREE.CylinderGeometry(0.056, 0.056, 0.506, 20));
-      const cdpSpineChannel = track(new THREE.CylinderGeometry(0.016, 0.016, 0.476, 14));
-      const cdpBindingRing = track(new THREE.TorusGeometry(0.064, 0.0085, 10, 28));
-      cdpBindingRing.rotateX(Math.PI * 0.5);
-      const cdpHeaderBar = track(new THREE.BoxGeometry(0.22, 0.022, 0.010));
-      const cdpHeaderDot = track(new THREE.SphereGeometry(0.015, 14, 12));
-      const cdpScheduleLine = track(new THREE.BoxGeometry(0.185, 0.009, 0.008));
-      const cdpCheckPill = track(new THREE.BoxGeometry(0.032, 0.018, 0.011));
-      const cdpBackFrameBarV = track(new THREE.BoxGeometry(0.010, 0.39, 0.008));
-      const cdpBackFrameBarH = track(new THREE.BoxGeometry(0.25, 0.010, 0.008));
-      const cdpClaspStrap = makeCenteredExtrude(createRoundedRectShape(0.11, 0.062, 0.016), {
-        depth: 0.118,
+      resPlinthBarGold.rotateX(-Math.PI * 0.5);
+      const resPlinthBarNavy = makeCenteredExtrude(createRoundedRectShape(0.43, 0.160, 0.074), {
+        depth: 0.022,
         bevelEnabled: true,
-        bevelThickness: 0.003,
-        bevelSize: 0.003,
-        bevelSegments: 2,
-        curveSegments: 8,
+        bevelThickness: 0.002,
+        bevelSize: 0.002,
+        bevelSegments: 1,
+        curveSegments: 10,
       });
-      const cdpClaspJewel = makeTrackedNonIndexedOcta(0.024, 1.15, 0.72, 0.45);
-      const cdpIndexTab = track(new THREE.BoxGeometry(0.036, 0.056, 0.016));
-      const cdpBookmarkRibbon = track(new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3([
-          new THREE.Vector3(0.035, -0.225, 0.010),
-          new THREE.Vector3(0.055, -0.268, 0.032),
-          new THREE.Vector3(0.032, -0.304, 0.022),
-        ]),
-        20,
-        0.010,
-        10,
-        false
-      ));
-      const cdpRibbonTip = makeTrackedNonIndexedOcta(0.018, 0.9, 1.3, 0.35);
-      const cdpCradleStem = track(new THREE.CylinderGeometry(0.052, 0.088, 0.130, 16));
-      const cdpBaseRing = track(new THREE.TorusGeometry(0.152, 0.013, 12, 36));
-      cdpBaseRing.rotateX(Math.PI * 0.5);
-      const cdpBase = track(new THREE.CylinderGeometry(0.162, 0.202, 0.052, 24));
+      resPlinthBarNavy.rotateX(-Math.PI * 0.5);
+      const resPlinthBarRail = track(new THREE.BoxGeometry(0.31, 0.0055, 0.0065));
 
-      // Fun Motif I: Wardrobe Lens Lattice (Wardrobe Scout) — Sculptural Couturier Hanger & Tailored Lapel Silhouette
-      const wllHangerHook = track(new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3([
-          new THREE.Vector3(0, 0.185, 0),
-          new THREE.Vector3(0, 0.238, 0),
-          new THREE.Vector3(-0.044, 0.285, 0),
-          new THREE.Vector3(-0.028, 0.342, 0),
-          new THREE.Vector3(0.032, 0.352, 0),
-          new THREE.Vector3(0.066, 0.312, 0),
-          new THREE.Vector3(0.052, 0.272, 0),
-        ]),
-        36,
-        0.0135,
+      // 1. tacit_collusion_control ('collusion-audit-prism'): Twin Architectural Crystal Blades + Orbiting Audit Ring
+      const tacBladeTallOuter = createBeveledCrystalBladeGeo(0.156, 0.088, 0.58, 0.40, 0.048);
+      const tacBladeTallCore = createBeveledCrystalBladeGeo(0.084, 0.048, 0.50, 0.42, 0.040);
+      const tacBladeShortOuter = createBeveledCrystalBladeGeo(0.132, 0.078, 0.44, 0.46, -0.036);
+      const tacBladeShortCore = createBeveledCrystalBladeGeo(0.072, 0.044, 0.37, 0.46, -0.030);
+      const tacBladeSeat = track(new THREE.CylinderGeometry(0.072, 0.086, 0.022, 6));
+      const tacEdgeStripTall = track(new THREE.BoxGeometry(0.008, 0.54, 0.008));
+      const tacEdgeStripShort = track(new THREE.BoxGeometry(0.007, 0.40, 0.007));
+      const tacHighlightFacet = track(new THREE.BoxGeometry(0.012, 0.32, 0.036));
+      const tacSignalNode = track(new THREE.SphereGeometry(0.034, 16, 12));
+      const tacAuditRingPts = [];
+      for (let i = 0; i < 40; i += 1) {
+        const a = (i / 40) * Math.PI * 2;
+        tacAuditRingPts.push(new THREE.Vector3(Math.cos(a) * 0.285, Math.sin(a) * 0.205, 0));
+      }
+      const tacAuditRingCurve = new THREE.CatmullRomCurve3(tacAuditRingPts, true);
+      const tacAuditRingGold = track(new THREE.TubeGeometry(tacAuditRingCurve, 44, 0.0075, 8, true));
+      const tacAuditRingGlass = track(new THREE.TubeGeometry(tacAuditRingCurve, 40, 0.0135, 8, true));
+      const tacAuditBead = track(new THREE.SphereGeometry(0.020, 14, 10));
+
+      // 2. multi_agent_compliance ('compliance-gate-prism'): Luminous Architectural Arch Portal
+      const cgpOuterArch = createSweptArchGeo(0.242, 0.285, -0.348, 0.036, 0.034, 28, 10);
+      const cgpNavyArch = createSweptArchGeo(0.194, 0.226, -0.348, 0.019, 0.024, 24, 10);
+      const cgpSpectralArch = createSweptArchGeo(0.168, 0.192, -0.348, 0.015, 0.018, 24, 10);
+      const cgpGoldArchPts = [];
+      for (let i = 0; i <= 24; i += 1) {
+        const s = (i / 24) * 2 - 1;
+        cgpGoldArchPts.push(new THREE.Vector3(s * 0.142, -0.348 + 0.462 * (1 - s * s), 0));
+      }
+      const cgpGoldArch = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cgpGoldArchPts), 28, 0.0062, 8, false));
+      const cgpCrestHalo = createSweptArchGeo(0.118, 0.314, 0.232, 0.014, 0.014, 16, 8);
+      const cgpBaseShoe = track(new THREE.CylinderGeometry(0.044, 0.052, 0.024, 16));
+      const cgpPortalCore = track(new THREE.SphereGeometry(0.080, 20, 14));
+      const cgpPortalShell = track(new THREE.SphereGeometry(0.105, 22, 16));
+      const cgpPortalHalo = track(new THREE.TorusGeometry(0.126, 0.0055, 8, 32));
+
+      // 3. mphys_thesis ('aero-pde'): Flowing Spectral Wave Ribbon (no mechanical legs)
+      const pdeWaveMain = createParametricWaveSheetGeo(32, 8, 0.58, 0.25, 0.0, 1.08);
+      const pdeWaveUpper = createParametricWaveSheetGeo(28, 6, 0.52, 0.19, 1.15, 0.90);
+      const pdeWaveLower = createParametricWaveSheetGeo(26, 6, 0.48, 0.17, -1.05, 0.78);
+      const pdeRimFrontPts = [];
+      const pdeRimBackPts = [];
+      for (let i = 0; i <= 28; i += 1) {
+        const u = i / 28;
+        const x = (u - 0.5) * 0.58;
+        const env = Math.pow(Math.sin(u * Math.PI), 0.55);
+        const yF = (Math.sin(u * Math.PI * 2.4) * 0.11 + Math.cos(Math.PI * 1.4 - u * Math.PI * 1.2) * 0.055) * 1.08 * (0.35 + 0.65 * env);
+        const yB = (Math.sin(u * Math.PI * 2.4) * 0.11 + Math.cos(-u * Math.PI * 1.2) * 0.055) * 1.08 * (0.35 + 0.65 * env);
+        pdeRimFrontPts.push(new THREE.Vector3(x, yF, 0.125));
+        pdeRimBackPts.push(new THREE.Vector3(x, yB, -0.125));
+      }
+      const pdeGoldRimFront = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pdeRimFrontPts), 30, 0.0062, 7, false));
+      const pdeGoldRimBack = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pdeRimBackPts), 30, 0.0062, 7, false));
+      const pdeFocalNode = track(new THREE.SphereGeometry(0.036, 16, 12));
+
+      // 4. ukqhack26 ('quantum-bifurcation'): Swirling Orbital Glass & Gold Ribbon Core
+      const ranCoreTmp = new THREE.IcosahedronGeometry(0.112, 1);
+      const ranCoreFaceted = ranCoreTmp.toNonIndexed();
+      ranCoreTmp.dispose();
+      ranCoreFaceted.computeVertexNormals();
+      track(ranCoreFaceted);
+      const ranCoreShell = track(new THREE.SphereGeometry(0.142, 22, 16));
+      const ranStemCollar = track(new THREE.CylinderGeometry(0.044, 0.088, 0.11, 24));
+      const makeRanOrbitCurve = (rx, rz, tiltWave, phase) => {
+        const pts = [];
+        for (let i = 0; i <= 28; i += 1) {
+          const u = i / 28;
+          const a = (u - 0.5) * Math.PI * 1.92 + phase;
+          const env = 0.30 + 0.70 * Math.sin(u * Math.PI);
+          pts.push(new THREE.Vector3(
+            Math.cos(a) * rx,
+            Math.sin(a * 1.25) * tiltWave * env,
+            Math.sin(a) * rz
+          ));
+        }
+        return new THREE.CatmullRomCurve3(pts);
+      };
+      const ranRibbonA = createRibbonSweepGeo(makeRanOrbitCurve(0.285, 0.225, 0.21, 0.0), 34, 0.044, 0.012, 10);
+      const ranRibbonB = createRibbonSweepGeo(makeRanOrbitCurve(0.265, 0.245, 0.23, 1.45), 34, 0.038, 0.011, 10);
+      const ranRibbonC = createRibbonSweepGeo(makeRanOrbitCurve(0.248, 0.210, 0.19, 2.75), 32, 0.034, 0.010, 10);
+      const ranGoldOrbitA = track(new THREE.TorusGeometry(0.282, 0.0062, 8, 40));
+      const ranGoldOrbitB = track(new THREE.TorusGeometry(0.242, 0.0052, 8, 36));
+      const ranOrbitalBead = track(new THREE.SphereGeometry(0.021, 14, 10));
+
+      // 5. universal-quantum ('qec-lattice'): Concentric Protective Stabilizer Shell around Luminous Logical Core
+      const qecLogicalCore = track(new THREE.SphereGeometry(0.096, 22, 16));
+      const qecCoreMeridian = track(new THREE.TorusGeometry(0.122, 0.0046, 8, 36));
+      const qecInnerShieldArc = createShieldArcGeo(0.178, 0.88, 0.30, 0.014, 12, 10);
+      const qecOuterShieldArc = createShieldArcGeo(0.244, 0.96, 0.22, 0.012, 14, 8);
+      const qecInnerGoldGeos = [];
+      for (let k = 0; k < 4; k += 1) {
+        const yaw = k * Math.PI * 0.5;
+        [-0.30, 0.30].forEach((az) => {
+          const pts = [];
+          for (let s = 0; s <= 12; s += 1) {
+            const th = ((s / 12) * 2 - 1) * 0.88;
+            const r = 0.178;
+            const lx = r * Math.cos(th) * Math.sin(az);
+            const ly = r * Math.sin(th);
+            const lz = r * Math.cos(th) * Math.cos(az);
+            pts.push(new THREE.Vector3(
+              lx * Math.cos(yaw) + lz * Math.sin(yaw),
+              ly,
+              -lx * Math.sin(yaw) + lz * Math.cos(yaw)
+            ));
+          }
+          qecInnerGoldGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.0046, 6, false));
+        });
+      }
+      const qecInnerGoldFrame = createMergedBufferGeo(qecInnerGoldGeos);
+      const qecOuterRingGeos = [];
+      const qecOuterRingA = new THREE.TorusGeometry(0.252, 0.0058, 8, 44);
+      qecOuterRingGeos.push(qecOuterRingA);
+      const qecOuterRingB = new THREE.TorusGeometry(0.252, 0.0058, 8, 44);
+      qecOuterRingB.rotateY(Math.PI * 0.5);
+      qecOuterRingGeos.push(qecOuterRingB);
+      const qecEquatorialRing = new THREE.TorusGeometry(0.246, 0.0062, 8, 44);
+      qecEquatorialRing.rotateX(Math.PI * 0.5);
+      qecOuterRingGeos.push(qecEquatorialRing);
+      const qecOuterGoldArches = createMergedBufferGeo(qecOuterRingGeos);
+      const qecAncillaGeos = [];
+      for (let k = 0; k < 4; k += 1) {
+        const ang = k * Math.PI * 0.5 + Math.PI * 0.25;
+        const n = new THREE.OctahedronGeometry(0.022, 0);
+        n.translate(Math.cos(ang) * 0.246, 0, Math.sin(ang) * 0.246);
+        qecAncillaGeos.push(n);
+      }
+      [-0.254, 0.254].forEach((py) => {
+        const p = new THREE.OctahedronGeometry(0.020, 0);
+        p.translate(0, py, 0);
+        qecAncillaGeos.push(p);
+      });
+      const qecAncillaNodes = createMergedBufferGeo(qecAncillaGeos);
+      const qecBaseCup = track(new THREE.CylinderGeometry(0.078, 0.106, 0.044, 24));
+
+      // 6. tmms_quantum_dots_DBR ('dbr-cavity'): Faceted Crystal Prism & Gold-Edged Cavity
+      const dbrPrismOuter = makeTrackedNonIndexedOcta(0.258, 0.90, 1.24, 0.90);
+      const dbrPrismInner = makeTrackedNonIndexedOcta(0.172, 0.90, 1.18, 0.90);
+      const dbrQdCore = track(new THREE.SphereGeometry(0.092, 20, 14));
+      const dbrMicroRing = track(new THREE.TorusGeometry(0.104, 0.0050, 8, 28));
+      const dbrApexCollar = track(new THREE.CylinderGeometry(0.042, 0.086, 0.056, 8));
+      // Merge 12 fine gold crystal edge struts + 6 vertex beads into a single crisp draw call
+      const dbrEdgeGeos = [];
+      const rx = 0.258 * 0.90;
+      const ry = 0.258 * 1.24;
+      const rz = 0.258 * 0.90;
+      const octVerts = [
+        new THREE.Vector3(0, ry, 0),
+        new THREE.Vector3(0, -ry, 0),
+        new THREE.Vector3(rx, 0, 0),
+        new THREE.Vector3(0, 0, rz),
+        new THREE.Vector3(-rx, 0, 0),
+        new THREE.Vector3(0, 0, -rz),
+      ];
+      const octEdges = [
+        [0, 2], [0, 3], [0, 4], [0, 5],
+        [1, 2], [1, 3], [1, 4], [1, 5],
+        [2, 3], [3, 4], [4, 5], [5, 2],
+      ];
+      octEdges.forEach(([ia, ib]) => {
+        dbrEdgeGeos.push(new THREE.TubeGeometry(new THREE.LineCurve3(octVerts[ia], octVerts[ib]), 1, 0.0052, 6, false));
+      });
+      octVerts.forEach((v) => {
+        const b = new THREE.SphereGeometry(0.0125, 8, 6);
+        b.translate(v.x, v.y, v.z);
+        dbrEdgeGeos.push(b);
+      });
+      const dbrGoldFrame = createMergedBufferGeo(dbrEdgeGeos);
+
+      // 7. quantum_entanglement ('entangled-photons'): Floating Mobius / Infinity Ribbon
+      const entMobiusSpectral = createMobiusInfinityGeo(72, 8, 0.058, 0.015);
+      const entMobiusClear = createMobiusInfinityGeo(64, 6, 0.030, 0.020);
+      const entLoopPts = [];
+      for (let i = 0; i < 64; i += 1) {
+        const t = (i / 64) * Math.PI * 2;
+        entLoopPts.push(new THREE.Vector3(
+          0.285 * Math.sin(t),
+          0.148 * Math.sin(t) * Math.cos(t) * 2.0,
+          0.068 * Math.cos(t)
+        ));
+      }
+      const entGoldArc = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(entLoopPts, true), 64, 0.0062, 7, true));
+      const entPhotonNode = track(new THREE.SphereGeometry(0.040, 16, 12));
+      const entWhisperRing = track(new THREE.TorusGeometry(0.118, 0.0060, 8, 32));
+      entWhisperRing.rotateX(Math.PI * 0.5);
+
+      // 8. nqcc ('trapped-ions'): Sweeping Fluid Open-Rail Hyperbolic Optical Conduit with Glowing Ion Beads
+      const ionFlarePts = [];
+      for (let i = 0; i <= 14; i += 1) {
+        const s = i / 14;
+        const r = 0.092 + 0.068 * s * s;
+        const x = 0.135 + 0.125 * s;
+        ionFlarePts.push(new THREE.Vector2(r, x));
+      }
+      const ionEndFlare = track(new THREE.LatheGeometry(ionFlarePts, 28));
+      ionEndFlare.rotateZ(-Math.PI * 0.5);
+
+      const ionFlareRimGeos = [];
+      [-1, 1].forEach((sx) => {
+        const outerLip = new THREE.TorusGeometry(0.160, 0.0068, 10, 32);
+        outerLip.rotateY(Math.PI * 0.5);
+        outerLip.translate(sx * 0.260, 0, 0);
+        ionFlareRimGeos.push(outerLip);
+
+        const waistCollar = new THREE.TorusGeometry(0.094, 0.0054, 8, 28);
+        waistCollar.rotateY(Math.PI * 0.5);
+        waistCollar.translate(sx * 0.135, 0, 0);
+        ionFlareRimGeos.push(waistCollar);
+      });
+      const ionFlareGoldRims = createMergedBufferGeo(ionFlareRimGeos);
+
+      const makeHyperRailCurve = (ang) => {
+        const pts = [];
+        for (let i = 0; i <= 20; i += 1) {
+          const u = i / 20;
+          const x = (u - 0.5) * 0.504;
+          const norm = x / 0.252;
+          const r = 0.088 + 0.064 * norm * norm;
+          pts.push(new THREE.Vector3(x, Math.sin(ang) * r, Math.cos(ang) * r));
+        }
+        return new THREE.CatmullRomCurve3(pts);
+      };
+
+      const ionGoldRailGeos = [0, 2].map((k) => {
+        const ang = (k * Math.PI) / 2 + Math.PI * 0.25;
+        return new THREE.TubeGeometry(makeHyperRailCurve(ang), 24, 0.0066, 8, false);
+      });
+      // Sweeping S-curved cradle arcs joining the bar plinth cleanly to the flared collars
+      [-1, 1].forEach((sx) => {
+        const cradleCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(sx * 0.125, -0.354, 0),
+          new THREE.Vector3(sx * 0.185, -0.245, 0),
+          new THREE.Vector3(sx * 0.212, -0.155, 0),
+          new THREE.Vector3(sx * 0.195, -0.100, 0),
+        ]);
+        ionGoldRailGeos.push(new THREE.TubeGeometry(cradleCurve, 16, 0.0082, 8, false));
+      });
+      const ionHyperRailsGold = createMergedBufferGeo(ionGoldRailGeos);
+
+      const ionGlassRailGeos = [1, 3].map((k) => {
+        const ang = (k * Math.PI) / 2 + Math.PI * 0.25;
+        return new THREE.TubeGeometry(makeHyperRailCurve(ang), 24, 0.0085, 8, false);
+      });
+      [1, -1].forEach((sy) => {
+        const arcPts = [];
+        for (let i = 0; i <= 22; i += 1) {
+          const u = i / 22;
+          const x = (u - 0.5) * 0.510;
+          const y = sy * (0.125 + 0.078 * Math.cos((u - 0.5) * Math.PI));
+          arcPts.push(new THREE.Vector3(x, y, 0));
+        }
+        ionGlassRailGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPts), 24, 0.0092, 8, false));
+      });
+      const ionHyperRailsGlass = createMergedBufferGeo(ionGlassRailGeos);
+
+      const ionUpperHaloPts = [];
+      for (let i = 0; i <= 22; i += 1) {
+        const u = i / 22;
+        const x = (u - 0.5) * 0.510;
+        const y = 0.132 + 0.082 * Math.cos((u - 0.5) * Math.PI);
+        ionUpperHaloPts.push(new THREE.Vector3(x, y, 0));
+      }
+      const ionUpperHaloGold = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ionUpperHaloPts), 24, 0.0052, 7, false));
+
+      const ionAxisFilament = track(new THREE.CylinderGeometry(0.0055, 0.0055, 0.36, 8));
+      ionAxisFilament.rotateZ(Math.PI * 0.5);
+      // Merge 5 evenly spaced ion beads into 1 draw call carrying aParam ∈ [0..1]
+      const ionBeadGeos = [];
+      for (let i = 0; i < 5; i += 1) {
+        const param = i / 4;
+        const xPos = (param - 0.5) * 0.312;
+        const raw = new THREE.SphereGeometry(0.046, 14, 10);
+        const g = raw.toNonIndexed();
+        raw.dispose();
+        g.translate(xPos, 0, 0);
+        const count = g.attributes.position.count;
+        const arr = new Float32Array(count);
+        arr.fill(param);
+        g.setAttribute('aParam', new THREE.BufferAttribute(arr, 1));
+        ionBeadGeos.push(g);
+      }
+      const ionBeadsMerged = createMergedBufferGeo(ionBeadGeos);
+
+      // 9. epq ('spacetime-quanta'): Curved Spacetime Well + Suspended Dual Spheres
+      const stWellPts = [];
+      for (let i = 0; i <= 18; i += 1) {
+        const s = i / 18;
+        const r = 0.055 + 0.241 * s;
+        const y = -0.295 + 0.350 * s * s;
+        stWellPts.push(new THREE.Vector2(r, y));
+      }
+      const stWellSurface = track(new THREE.LatheGeometry(stWellPts, 34));
+      const stWellRimGlass = track(new THREE.TorusGeometry(0.296, 0.010, 10, 36));
+      stWellRimGlass.rotateX(Math.PI * 0.5);
+      const stWellRimGold = track(new THREE.TorusGeometry(0.305, 0.0052, 8, 36));
+      stWellRimGold.rotateX(Math.PI * 0.5);
+      const stThroatPedestal = track(new THREE.CylinderGeometry(0.052, 0.072, 0.068, 24));
+      const stGridGeos = [];
+      for (let m = 0; m < 8; m += 1) {
+        const phi = (m / 8) * Math.PI * 2;
+        const mPts = [];
+        for (let i = 0; i <= 12; i += 1) {
+          const s = i / 12;
+          const r = 0.056 + 0.241 * s;
+          const y = -0.292 + 0.350 * s * s;
+          mPts.push(new THREE.Vector3(Math.cos(phi) * r, y, Math.sin(phi) * r));
+        }
+        stGridGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mPts), 14, 0.0036, 6, false));
+      }
+      [0.36, 0.64, 0.86].forEach((s) => {
+        const r = 0.056 + 0.241 * s;
+        const y = -0.292 + 0.350 * s * s;
+        const ring = new THREE.TorusGeometry(r, 0.0036, 6, 32);
+        ring.rotateX(Math.PI * 0.5);
+        ring.translate(0, y, 0);
+        stGridGeos.push(ring);
+      });
+      const stGoldMeridianGrid = createMergedBufferGeo(stGridGeos);
+      const stMacroCore = track(new THREE.SphereGeometry(0.052, 18, 12));
+      const stMacroShell = track(new THREE.SphereGeometry(0.076, 20, 14));
+      const stMacroRing = track(new THREE.TorusGeometry(0.096, 0.0048, 8, 28));
+      const stQuantumOuter = track(new THREE.SphereGeometry(0.052, 18, 14));
+      const stQuantumCore = track(new THREE.SphereGeometry(0.034, 14, 10));
+      const stQuantumCollar = track(new THREE.TorusGeometry(0.070, 0.0045, 8, 24));
+
+      // Fun Motif H: Command Directive Prism (Command Centre) — Fanned Translucent Glass Folios
+      const cdpFolioCenter = createCurvedFolioGeo(0.275, 0.500, 0.036, 0.011, 14, 10);
+      const cdpFolioCenterRim = createCurvedFolioRimGeo(0.275, 0.500, 0.036, 0.0046);
+      const cdpFolioWing = createCurvedFolioGeo(0.252, 0.440, 0.032, 0.010, 12, 10);
+      const cdpFolioWingRim = createCurvedFolioRimGeo(0.252, 0.440, 0.032, 0.0044);
+      const cdpFolioRule = track(new THREE.BoxGeometry(0.145, 0.0055, 0.0055));
+      const cdpDirectiveOrb = track(new THREE.SphereGeometry(0.056, 18, 14));
+      const cdpDirectiveShell = track(new THREE.SphereGeometry(0.074, 16, 12));
+      const cdpDirectiveGimbal = track(new THREE.TorusGeometry(0.096, 0.0046, 8, 36));
+      const cdpCradleCollar = track(new THREE.CylinderGeometry(0.062, 0.084, 0.036, 20));
+
+      // Fun Motif I: Wardrobe Lens Lattice (Wardrobe Scout) — Abstract Tailored Blazer / Sculpted Glass Lapel Shell
+      const wllLerpKnots = (t, knots) => {
+        if (t <= knots[0][0]) return knots[0][1];
+        for (let i = 0; i < knots.length - 1; i += 1) {
+          const [t0, y0] = knots[i];
+          const [t1, y1] = knots[i + 1];
+          if (t <= t1) {
+            const k = (t - t0) / Math.max(t1 - t0, 1e-6);
+            const s = k * k * (3 - 2 * k);
+            return y0 + (y1 - y0) * s;
+          }
+        }
+        return knots[knots.length - 1][1];
+      };
+      const wllSampleLinear = (t, knots) => {
+        if (t <= knots[0][0]) return knots[0][1];
+        for (let i = 0; i < knots.length - 1; i += 1) {
+          const [t0, y0] = knots[i];
+          const [t1, y1] = knots[i + 1];
+          if (t <= t1) {
+            const k = (t - t0) / Math.max(t1 - t0, 1e-6);
+            return y0 + (y1 - y0) * k;
+          }
+        }
+        return knots[knots.length - 1][1];
+      };
+      const wllOuterContourKnots = [
+        [0.00, 0.178],
+        [0.18, 0.156],
+        [0.36, 0.138],
+        [0.56, 0.158],
+        [0.74, 0.175],
+        [0.90, 0.212],
+        [1.00, 0.215],
+      ];
+      const wllInnerOpeningX = (v) => {
+        if (v >= 0.36) {
+          const t = (v - 0.36) / 0.64;
+          return 0.016 + 0.052 * Math.pow(t, 0.90);
+        }
+        const t = (0.36 - v) / 0.36;
+        return 0.016 + 0.064 * Math.pow(t, 1.32);
+      };
+      const wllEvalFrontCoord = (side, xAbs, v) => {
+        const xIn = wllInnerOpeningX(v);
+        const xOut = wllLerpKnots(v, wllOuterContourKnots);
+        const uNorm = clamp((xAbs - xIn) / Math.max(xOut - xIn, 0.02), 0, 1);
+        const yBot = -0.246 + 0.040 * Math.pow(1 - uNorm, 1.55);
+        const yTop = 0.228 - 0.056 * Math.pow(uNorm, 1.15);
+        const y = yBot + (yTop - yBot) * v;
+        const zFront = 0.092 + 0.018 * Math.sin(v * Math.PI);
+        const zSide = 0.010 - 0.016 * v;
+        const z = zSide + (zFront - zSide) * Math.pow(Math.cos(uNorm * Math.PI * 0.5), 0.78);
+        return new THREE.Vector3(side * xAbs, y, z);
+      };
+      const makeWllFrontPanel = (side) => createParametricShellGeo(
+        (u, v) => {
+          const xIn = wllInnerOpeningX(v);
+          const xOut = wllLerpKnots(v, wllOuterContourKnots);
+          const xAbs = xIn + (xOut - xIn) * u;
+          return wllEvalFrontCoord(side, xAbs, v);
+        },
+        0.011,
         12,
-        false
-      ));
-      const wllHookFinial = track(new THREE.SphereGeometry(0.017, 16, 12));
-      const wllCollarRing = track(new THREE.TorusGeometry(0.046, 0.012, 12, 28));
-      wllCollarRing.rotateX(Math.PI * 0.5);
-      const wllShoulderYokeGlass = track(new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-0.275, 0.088, 0.018),
-          new THREE.Vector3(-0.175, 0.148, 0.008),
-          new THREE.Vector3(-0.068, 0.176, 0),
-          new THREE.Vector3(0, 0.184, 0),
-          new THREE.Vector3(0.068, 0.176, 0),
-          new THREE.Vector3(0.175, 0.148, 0.008),
-          new THREE.Vector3(0.275, 0.088, 0.018),
-        ]),
-        44,
-        0.031,
-        14,
-        false
-      ));
-      wllShoulderYokeGlass.scale(1.0, 0.88, 1.18);
-      const wllShoulderRidgeGold = track(new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-0.268, 0.114, 0.018),
-          new THREE.Vector3(-0.172, 0.174, 0.008),
-          new THREE.Vector3(-0.066, 0.202, 0),
-          new THREE.Vector3(0, 0.209, 0),
-          new THREE.Vector3(0.066, 0.202, 0),
-          new THREE.Vector3(0.172, 0.174, 0.008),
-          new THREE.Vector3(0.268, 0.114, 0.018),
-        ]),
-        40,
-        0.0085,
-        10,
-        false
-      ));
-      const wllShoulderEndCap = makeTrackedNonIndexedOcta(0.028, 0.85, 0.95, 0.95);
+        18
+      );
+      const wllFrontPanelL = makeWllFrontPanel(-1);
+      const wllFrontPanelR = makeWllFrontPanel(1);
 
-      const coatShapeR = new THREE.Shape();
-      coatShapeR.moveTo(0.018, -0.205);
-      coatShapeR.lineTo(0.195, -0.205);
-      coatShapeR.lineTo(0.165, -0.065);
-      coatShapeR.lineTo(0.245, 0.095);
-      coatShapeR.lineTo(0.082, 0.155);
-      coatShapeR.lineTo(0.014, -0.045);
-      coatShapeR.closePath();
-      const wllCoatPanelR = makeCenteredExtrude(coatShapeR, {
-        depth: 0.038,
-        bevelEnabled: true,
-        bevelThickness: 0.006,
-        bevelSize: 0.005,
-        bevelSegments: 2,
-      });
+      const wllLapelWidthKnots = [
+        [0.00, 0.008],
+        [0.34, 0.044],
+        [0.54, 0.068],
+        [0.61, 0.032],
+        [0.65, 0.034],
+        [0.76, 0.052],
+        [1.00, 0.022],
+      ];
+      const wllEvalLapelPt = (side, u, t) => {
+        const v = 0.36 + 0.64 * t;
+        const xIn = wllInnerOpeningX(v);
+        const w = wllSampleLinear(t, wllLapelWidthKnots);
+        const xAbs = xIn + u * w;
+        const p = wllEvalFrontCoord(side, xAbs, v);
+        const lift = 0.011 + 0.007 * Math.sin(u * Math.PI * 0.65) + 0.004 * (1 - u);
+        p.z += lift;
+        p.y += 0.004 * Math.sin(u * Math.PI);
+        return p;
+      };
+      const makeWllLapel = (side) => createParametricShellGeo(
+        (u, t) => wllEvalLapelPt(side, u, t),
+        0.009,
+        6,
+        28
+      );
+      const wllLapelL = makeWllLapel(-1);
+      const wllLapelR = makeWllLapel(1);
 
-      const coatShapeL = new THREE.Shape();
-      coatShapeL.moveTo(-0.195, -0.205);
-      coatShapeL.lineTo(-0.018, -0.205);
-      coatShapeL.lineTo(-0.014, -0.045);
-      coatShapeL.lineTo(-0.082, 0.155);
-      coatShapeL.lineTo(-0.245, 0.095);
-      coatShapeL.lineTo(-0.165, -0.065);
-      coatShapeL.closePath();
-      const wllCoatPanelL = makeCenteredExtrude(coatShapeL, {
-        depth: 0.038,
-        bevelEnabled: true,
-        bevelThickness: 0.006,
-        bevelSize: 0.005,
-        bevelSegments: 2,
-      });
+      const wllEvalBackPt = (u, v) => {
+        const s = u * 2 - 1;
+        const xHalf = wllLerpKnots(v, [
+          [0.00, 0.175],
+          [0.18, 0.154],
+          [0.36, 0.136],
+          [0.58, 0.158],
+          [0.76, 0.174],
+          [0.90, 0.212],
+          [1.00, 0.212],
+        ]);
+        const x = s * xHalf;
+        const shoulderProfile = 1 - Math.abs(s);
+        const yBot = -0.246 + 0.010 * s * s;
+        const yTop = 0.172 + 0.088 * Math.pow(shoulderProfile, 0.72);
+        const y = yBot + (yTop - yBot) * v;
+        const zCenter = -0.078 - 0.014 * Math.sin(v * Math.PI);
+        const zEdge = -0.016 - 0.006 * v;
+        let z = zEdge + (zCenter - zEdge) * Math.pow(Math.cos(s * Math.PI * 0.5), 0.72);
+        if (v > 0.86) {
+          const collarRoll = Math.sin(((v - 0.86) / 0.14) * Math.PI * 0.5);
+          z += collarRoll * 0.012 * (0.35 + 0.65 * shoulderProfile);
+        }
+        return new THREE.Vector3(x, y, z);
+      };
+      const wllBackShell = createParametricShellGeo(wllEvalBackPt, 0.011, 16, 16);
 
-      const lapelShapeR = new THREE.Shape();
-      lapelShapeR.moveTo(0.010, -0.048);
-      lapelShapeR.lineTo(0.088, 0.040);
-      lapelShapeR.lineTo(0.132, 0.072);
-      lapelShapeR.lineTo(0.072, 0.160);
-      lapelShapeR.lineTo(0.056, 0.148);
-      lapelShapeR.closePath();
-      const wllLapelBladeR = makeCenteredExtrude(lapelShapeR, {
-        depth: 0.016,
-        bevelEnabled: true,
-        bevelThickness: 0.003,
-        bevelSize: 0.003,
-        bevelSegments: 2,
-      });
+      const wllGoldPiping = (() => {
+        const parts = [];
+        const addTube = (pts, radius = 0.0032, radialSegs = 6) => {
+          const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.22);
+          parts.push(new THREE.TubeGeometry(curve, Math.max(18, pts.length * 2), radius, radialSegs, false));
+        };
+        [-1, 1].forEach((side) => {
+          // Outer notched lapel silhouette piping
+          const lapelTs = [0.0, 0.14, 0.28, 0.42, 0.54, 0.575, 0.61, 0.65, 0.76, 0.88, 1.0];
+          addTube(lapelTs.map((t) => wllEvalLapelPt(side, 1, t).add(new THREE.Vector3(0, 0, 0.003))), 0.0034);
+          // Inner V-opening lapel crease
+          const innerTs = [0.0, 0.25, 0.5, 0.75, 1.0];
+          addTube(innerTs.map((t) => wllEvalLapelPt(side, 0, t).add(new THREE.Vector3(0, 0, 0.003))), 0.0029);
+          // Lower front V-cutaway opening contour (below button stance)
+          const cutVs = [0.0, 0.12, 0.24, 0.36];
+          addTube(cutVs.map((v) => wllEvalFrontCoord(side, wllInnerOpeningX(v), v)), 0.0029);
+          // Shoulder slope contour seam
+          const shoulderUs = [0.0, 0.33, 0.66, 1.0];
+          addTube(shoulderUs.map((u) => wllEvalFrontCoord(side, wllInnerOpeningX(1) + (wllOuterContourKnots[6][1] - wllInnerOpeningX(1)) * u, 1.0)), 0.0031);
+          // Subtle cutaway front hem piping
+          addTube(shoulderUs.map((u) => wllEvalFrontCoord(side, wllInnerOpeningX(0) + (wllOuterContourKnots[0][1] - wllInnerOpeningX(0)) * u, 0.0)), 0.0028);
+          // Outer tailored front armscye & waist silhouette piping (so side/3-4 angles read continuously)
+          const sideVs = [0.0, 0.18, 0.36, 0.56, 0.74, 0.90, 1.0];
+          addTube(sideVs.map((v) => wllEvalFrontCoord(side, wllLerpKnots(v, wllOuterContourKnots), v)), 0.0026);
+          // Rear shell side contour seam
+          const backSideU = side < 0 ? 0.0 : 1.0;
+          addTube(sideVs.map((v) => wllEvalBackPt(backSideU, v)), 0.0025);
+        });
+        // Curved rear collar top crest rim & rear bottom hem rim
+        const collarPts = [];
+        const backHemPts = [];
+        for (let i = 0; i <= 14; i += 1) {
+          collarPts.push(wllEvalBackPt(i / 14, 1.0));
+          backHemPts.push(wllEvalBackPt(i / 14, 0.0));
+        }
+        addTube(collarPts, 0.0034);
+        addTube(backHemPts, 0.0026);
+        return createMergedBufferGeo(parts);
+      })();
 
-      const lapelShapeL = new THREE.Shape();
-      lapelShapeL.moveTo(-0.088, 0.040);
-      lapelShapeL.lineTo(-0.010, -0.048);
-      lapelShapeL.lineTo(-0.056, 0.148);
-      lapelShapeL.lineTo(-0.072, 0.160);
-      lapelShapeL.lineTo(-0.132, 0.072);
-      lapelShapeL.closePath();
-      const wllLapelBladeL = makeCenteredExtrude(lapelShapeL, {
-        depth: 0.016,
-        bevelEnabled: true,
-        bevelThickness: 0.003,
-        bevelSize: 0.003,
-        bevelSegments: 2,
-      });
+      const wllPlinthHalo = track(new THREE.TorusGeometry(0.146, 0.0035, 8, 40));
+      wllPlinthHalo.rotateX(Math.PI * 0.5);
+      const wllClaspOrb = track(new THREE.SphereGeometry(0.020, 16, 12));
+      const wllClaspBezel = track(new THREE.TorusGeometry(0.029, 0.0032, 8, 32));
+      const wllClaspAura = track(new THREE.TorusGeometry(0.041, 0.0022, 8, 32));
 
-      const wllLapelPipeR = track(new THREE.TubeGeometry(
-        new THREE.LineCurve3(
-          new THREE.Vector3(0.066, 0.156, 0.044),
-          new THREE.Vector3(0.006, -0.048, 0.044)
-        ),
-        8,
-        0.0055,
-        8,
-        false
-      ));
-      const wllLapelPipeL = track(new THREE.TubeGeometry(
-        new THREE.LineCurve3(
-          new THREE.Vector3(-0.066, 0.156, 0.044),
-          new THREE.Vector3(-0.006, -0.048, 0.044)
-        ),
-        8,
-        0.0055,
-        8,
-        false
-      ));
-      const wllLapelPipeBackR = track(new THREE.TubeGeometry(
-        new THREE.LineCurve3(
-          new THREE.Vector3(0.072, 0.154, -0.028),
-          new THREE.Vector3(0.012, -0.038, -0.028)
-        ),
-        8,
-        0.005,
-        8,
-        false
-      ));
-      const wllLapelPipeBackL = track(new THREE.TubeGeometry(
-        new THREE.LineCurve3(
-          new THREE.Vector3(-0.072, 0.154, -0.028),
-          new THREE.Vector3(-0.012, -0.038, -0.028)
-        ),
-        8,
-        0.005,
-        8,
-        false
-      ));
-
-      const plastronShape = new THREE.Shape();
-      plastronShape.moveTo(-0.064, 0.155);
-      plastronShape.lineTo(0, -0.035);
-      plastronShape.lineTo(0.064, 0.155);
-      plastronShape.closePath();
-      const wllShirtPlastron = makeCenteredExtrude(plastronShape, {
-        depth: 0.026,
-        bevelEnabled: true,
-        bevelThickness: 0.002,
-        bevelSize: 0.002,
-        bevelSegments: 1,
-      });
-
-      const wllBackCollar = makeCenteredExtrude(createRoundedRectShape(0.155, 0.030, 0.008), {
-        depth: 0.016,
-        bevelEnabled: true,
-        bevelThickness: 0.003,
-        bevelSize: 0.003,
-        bevelSegments: 2,
-      });
-      const wllPocketWelt = track(new THREE.BoxGeometry(0.060, 0.010, 0.010));
-      const pocketSqShape = new THREE.Shape();
-      pocketSqShape.moveTo(0, 0);
-      pocketSqShape.lineTo(0.048, 0);
-      pocketSqShape.lineTo(0.024, 0.038);
-      pocketSqShape.closePath();
-      const wllPocketSquare = makeCenteredExtrude(pocketSqShape, {
-        depth: 0.010,
-        bevelEnabled: true,
-        bevelThickness: 0.002,
-        bevelSize: 0.002,
-        bevelSegments: 1,
-      });
-      const wllButtonPearl = track(new THREE.SphereGeometry(0.017, 14, 12));
-      const wllButtonBezel = track(new THREE.TorusGeometry(0.019, 0.0045, 10, 20));
-      const wllBackVentSeam = track(new THREE.BoxGeometry(0.009, 0.28, 0.008));
-      const wllCrossbarGold = track(new THREE.CylinderGeometry(0.011, 0.011, 0.41, 14));
-      wllCrossbarGold.rotateZ(Math.PI * 0.5);
-      const wllCrossbarSapphire = track(new THREE.CylinderGeometry(0.007, 0.007, 0.34, 12));
-      wllCrossbarSapphire.rotateZ(Math.PI * 0.5);
-      const wllFitHalo = track(new THREE.TorusGeometry(0.228, 0.0068, 12, 48));
-      const wllValetStem = track(new THREE.CylinderGeometry(0.016, 0.028, 0.125, 14));
-      const wllBaseRing = track(new THREE.TorusGeometry(0.148, 0.012, 12, 36));
-      wllBaseRing.rotateX(Math.PI * 0.5);
-      const wllBase = track(new THREE.CylinderGeometry(0.155, 0.195, 0.052, 24));
-
-      // Fun Motif J: Finance Ledger Vault (Finance Hub) — Circular Reserve Ring, Capital Bars & Double-Entry Ledger Beam
-      const flvReserveOuterRing = track(new THREE.TorusGeometry(0.268, 0.022, 16, 56));
-      const flvReserveGlassRing = track(new THREE.TorusGeometry(0.232, 0.017, 16, 52));
-      const flvMintTick = track(new THREE.BoxGeometry(0.010, 0.026, 0.028));
-      const flvBarHeights = [0.125, 0.195, 0.268, 0.340];
-      const flvBarGeos = flvBarHeights.map((h) => {
-        const g = makeCenteredExtrude(createRoundedRectShape(0.056, h, 0.008), {
-          depth: 0.056,
+      // Fun Motif J: Finance Ledger Vault (Finance Hub) — Ascending Crystal Prism Cascade
+      const flvColumnHeights = [0.22, 0.32, 0.43, 0.56];
+      const flvColumnGeos = flvColumnHeights.map((h) => {
+        const g = makeCenteredExtrude(createRoundedRectShape(0.060, h, 0.010), {
+          depth: 0.052,
           bevelEnabled: true,
-          bevelThickness: 0.004,
-          bevelSize: 0.004,
+          bevelThickness: 0.006,
+          bevelSize: 0.006,
           bevelSegments: 2,
           curveSegments: 6,
         });
         g.translate(0, h * 0.5, 0);
         return g;
       });
-      const flvBarCoreGeos = flvBarHeights.map((h) => {
-        const ch = Math.max(0.06, h - 0.026);
-        const g = track(new THREE.BoxGeometry(0.028, ch, 0.028));
-        g.translate(0, ch * 0.5 + 0.010, 0);
+      const flvColumnCoreGeos = flvColumnHeights.map((h) => {
+        const ch = Math.max(0.10, h - 0.036);
+        const g = track(new THREE.BoxGeometry(0.026, ch, 0.026));
+        g.translate(0, ch * 0.5 + 0.014, 0);
         return g;
       });
-      const flvBarCap = track(new THREE.BoxGeometry(0.064, 0.014, 0.064));
-      const flvBarCrownBead = track(new THREE.SphereGeometry(0.016, 14, 12));
-      const flvTrendCurveFront = track(new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-0.145, -0.015, 0.044),
-          new THREE.Vector3(-0.050, 0.055, 0.050),
-          new THREE.Vector3(0.045, 0.132, 0.048),
-          new THREE.Vector3(0.142, 0.215, 0.040),
-        ]),
-        32,
-        0.0085,
-        10,
-        false
-      ));
-      const flvBackVaultRing = track(new THREE.TorusGeometry(0.115, 0.007, 10, 32));
-      const flvTrendNode = makeTrackedNonIndexedOcta(0.024, 1, 1, 1);
-      const flvLedgerBeam = makeCenteredExtrude(createRoundedRectShape(0.385, 0.026, 0.006), {
-        depth: 0.088,
-        bevelEnabled: true,
-        bevelThickness: 0.003,
-        bevelSize: 0.003,
-        bevelSegments: 2,
-      });
-      const flvLedgerInlay = track(new THREE.BoxGeometry(0.32, 0.010, 0.098));
-      const flvEquilibNode = makeTrackedNonIndexedOcta(0.034, 0.88, 1.25, 0.88);
-      const flvCrownClasp = track(new THREE.CylinderGeometry(0.028, 0.040, 0.026, 12));
-      const flvCrownPearl = track(new THREE.SphereGeometry(0.020, 16, 14));
-      const flvFulcrumStem = track(new THREE.CylinderGeometry(0.036, 0.062, 0.115, 16));
-      const flvBaseReserveDisc = track(new THREE.CylinderGeometry(0.148, 0.162, 0.026, 28));
-      const flvBaseRing = track(new THREE.TorusGeometry(0.158, 0.013, 12, 36));
-      flvBaseRing.rotateX(Math.PI * 0.5);
-      const flvBase = track(new THREE.CylinderGeometry(0.165, 0.205, 0.052, 24));
+      const flvColumnCap = track(new THREE.BoxGeometry(0.068, 0.009, 0.068));
+      const flvColumnCapLip = track(new THREE.BoxGeometry(0.050, 0.006, 0.050));
+      const flvDatumRing = track(new THREE.TorusGeometry(0.168, 0.0052, 8, 40));
+      flvDatumRing.rotateX(Math.PI * 0.5);
+      const flvBalanceRingGold = track(new THREE.TorusGeometry(0.278, 0.0072, 12, 56));
+      const flvBalanceRingGlass = track(new THREE.TorusGeometry(0.262, 0.0085, 10, 48));
+      const flvPoiseNode = track(new THREE.SphereGeometry(0.046, 18, 14));
+      const flvPoiseShell = track(new THREE.SphereGeometry(0.062, 16, 12));
+      const flvCounterBead = track(new THREE.SphereGeometry(0.018, 14, 10));
 
-      // Fun Motif K: Interactive Mechanism Rig (Interactive Mechanisms) — Articulated Gear Train & Grashof Four-Bar Linkage
-      const createSpurGearShape = (teeth, outerR, rootR, holeR) => {
+      // Fun Motif K: Interactive Mechanism Rig (Interactive Mechanisms) — Exploded Holographic Mechatronic Core
+      const createSegmentedPlateGeo = (innerR, outerR, startAng, endAng, depth) => {
         const s = new THREE.Shape();
-        const step = (Math.PI * 2) / teeth;
-        for (let i = 0; i < teeth; i += 1) {
-          const baseA = i * step;
-          const a0 = baseA - step * 0.28;
-          const a1 = baseA - step * 0.15;
-          const a2 = baseA + step * 0.15;
-          const a3 = baseA + step * 0.28;
-          const x0 = Math.cos(a0) * rootR;
-          const y0 = Math.sin(a0) * rootR;
-          if (i === 0) s.moveTo(x0, y0);
-          else s.lineTo(x0, y0);
-          s.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
-          s.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
-          s.lineTo(Math.cos(a3) * rootR, Math.sin(a3) * rootR);
-        }
+        s.absarc(0, 0, outerR, startAng, endAng, false);
+        s.absarc(0, 0, innerR, endAng, startAng, true);
         s.closePath();
-        if (holeR > 0.002) {
-          const bore = new THREE.Path();
-          bore.absarc(0, 0, holeR, 0, Math.PI * 2, true);
-          s.holes.push(bore);
-        }
-        return s;
+        return makeCenteredExtrude(s, {
+          depth,
+          bevelEnabled: true,
+          bevelThickness: 0.0038,
+          bevelSize: 0.0035,
+          bevelSegments: 2,
+          curveSegments: 16,
+        });
       };
 
-      const createLinkageBarShape = (length, halfW, holeR) => {
-        const s = new THREE.Shape();
-        s.absarc(0, 0, halfW, Math.PI * 0.5, Math.PI * 1.5, false);
-        s.lineTo(length, -halfW);
-        s.absarc(length, 0, halfW, -Math.PI * 0.5, Math.PI * 0.5, false);
-        s.closePath();
-        if (holeR > 0.001 && holeR < halfW * 0.72) {
-          [0, length].forEach((hx) => {
-            const hole = new THREE.Path();
-            hole.absarc(hx, 0, holeR, 0, Math.PI * 2, true);
-            s.holes.push(hole);
-          });
+      const imrEmitterBase = track(new THREE.CylinderGeometry(0.088, 0.112, 0.022, 28));
+      const imrEmitterRim = track(new THREE.TorusGeometry(0.092, 0.0042, 8, 36));
+      imrEmitterRim.rotateX(Math.PI * 0.5);
+      const imrCoreOrb = track(new THREE.SphereGeometry(0.072, 22, 16));
+      const imrCoreShell = track(new THREE.SphereGeometry(0.088, 20, 14));
+      const imrCoreMeridian = track(new THREE.TorusGeometry(0.096, 0.0044, 8, 36));
+      const imrLayerBackArc = createSegmentedPlateGeo(0.120, 0.212, -1.13, 1.13, 0.012);
+      const imrLayerBackRing = track(new THREE.TorusGeometry(0.166, 0.0038, 8, 44));
+      const imrLayerMidArc = createSegmentedPlateGeo(0.138, 0.246, -0.78, 0.78, 0.014);
+      const imrLayerMidTicks = (() => {
+        const parts = [];
+        for (let k = 0; k < 3; k += 1) {
+          const ang = (k * Math.PI * 2) / 3;
+          const g = new THREE.BoxGeometry(0.042, 0.0055, 0.0065);
+          g.translate(0.258, 0, 0);
+          g.rotateZ(ang);
+          parts.push(g);
         }
-        return s;
-      };
-
-      const imrOuterFrameRing = track(new THREE.TorusGeometry(0.256, 0.017, 16, 56));
-      const imrFrameRimGold = track(new THREE.TorusGeometry(0.274, 0.0082, 12, 56));
-      const imrStanchion = track(new THREE.CylinderGeometry(0.011, 0.011, 0.044, 12));
-      imrStanchion.rotateX(Math.PI * 0.5);
-      const imrHarmonicRing = track(new THREE.TorusGeometry(0.214, 0.0095, 12, 48));
-      const imrBalanceGem = makeTrackedNonIndexedOcta(0.023, 0.9, 1.32, 0.9);
-      const imrDriveGear = makeCenteredExtrude(createSpurGearShape(12, 0.125, 0.101, 0.038), {
-        depth: 0.022,
-        bevelEnabled: true,
-        bevelThickness: 0.003,
-        bevelSize: 0.003,
-        bevelSegments: 2,
-        curveSegments: 8,
-      });
-      const imrDriveGearRing = track(new THREE.TorusGeometry(0.068, 0.010, 12, 28));
-      const imrDriveBearing = track(new THREE.TorusGeometry(0.038, 0.009, 12, 24));
-      const imrPinionGear = makeCenteredExtrude(createSpurGearShape(10, 0.104, 0.080, 0.030), {
-        depth: 0.020,
-        bevelEnabled: true,
-        bevelThickness: 0.003,
-        bevelSize: 0.003,
-        bevelSegments: 2,
-        curveSegments: 8,
-      });
-      const imrPinionHub = track(new THREE.TorusGeometry(0.033, 0.009, 12, 24));
-      const imrPinionBearing = track(new THREE.TorusGeometry(0.021, 0.007, 10, 20));
-      const imrCrankBar = makeCenteredExtrude(createLinkageBarShape(0.068, 0.016, 0.007), {
-        depth: 0.010,
-        bevelEnabled: true,
-        bevelThickness: 0.002,
-        bevelSize: 0.002,
-        bevelSegments: 1,
-        curveSegments: 8,
-      });
-      const imrCouplerBar = makeCenteredExtrude(createLinkageBarShape(0.215, 0.018, 0.008), {
-        depth: 0.011,
-        bevelEnabled: true,
-        bevelThickness: 0.002,
-        bevelSize: 0.002,
-        bevelSegments: 1,
-        curveSegments: 8,
-      });
-      const imrCouplerSpine = track(new THREE.BoxGeometry(0.155, 0.007, 0.015));
-      imrCouplerSpine.translate(0.1075, 0, 0);
-      const imrRockerBar = makeCenteredExtrude(createLinkageBarShape(0.195, 0.017, 0.008), {
-        depth: 0.010,
-        bevelEnabled: true,
-        bevelThickness: 0.002,
-        bevelSize: 0.002,
-        bevelSegments: 1,
-        curveSegments: 8,
-      });
-      const imrRockerSpine = track(new THREE.BoxGeometry(0.135, 0.007, 0.014));
-      imrRockerSpine.translate(0.0975, 0, 0);
-      const imrPivotAxle = track(new THREE.CylinderGeometry(0.0135, 0.0135, 0.092, 14));
-      imrPivotAxle.rotateX(Math.PI * 0.5);
-      const imrPivotCollar = track(new THREE.TorusGeometry(0.022, 0.006, 10, 24));
-      const imrPivotPearl = track(new THREE.SphereGeometry(0.017, 14, 12));
-      const imrPivotJewel = makeTrackedNonIndexedOcta(0.018, 1.0, 1.0, 0.55);
-      const imrLevRing = track(new THREE.TorusGeometry(0.118, 0.009, 12, 36));
-      imrLevRing.rotateX(Math.PI * 0.5);
-      const imrBaseRing = track(new THREE.TorusGeometry(0.154, 0.013, 12, 36));
-      imrBaseRing.rotateX(Math.PI * 0.5);
-      const imrBase = track(new THREE.CylinderGeometry(0.160, 0.200, 0.052, 24));
+        return createMergedBufferGeo(parts);
+      })();
+      const imrLayerFrontArc = createSegmentedPlateGeo(0.104, 0.194, -1.03, 1.03, 0.011);
+      const imrLayerFrontReticle = track(new THREE.TorusGeometry(0.112, 0.0040, 8, 36));
+      const imrCalibHairlines = (() => {
+        const parts = [];
+        [
+          [0.145, 0],
+          [-0.145, 0],
+          [0, 0.145],
+          [0, -0.145],
+        ].forEach(([rx, ry]) => {
+          const r = new THREE.CylinderGeometry(0.0026, 0.0026, 0.34, 8);
+          r.rotateX(Math.PI * 0.5);
+          r.translate(rx, ry, 0);
+          parts.push(r);
+        });
+        const hBar = new THREE.CylinderGeometry(0.0024, 0.0024, 0.44, 8);
+        hBar.rotateZ(Math.PI * 0.5);
+        parts.push(hBar);
+        const vBar = new THREE.CylinderGeometry(0.0024, 0.0024, 0.44, 8);
+        parts.push(vBar);
+        return createMergedBufferGeo(parts);
+      })();
+      const imrAxisNode = track(new THREE.SphereGeometry(0.011, 10, 8));
 
       motifGeoCache = {
-        prismOuter,
-        prismInner,
-        prismCollar,
-        prismBaseFoot,
-        prismTopCap,
-        pearlCore,
-        pearlGem,
-        ribbonGeoA,
-        ribbonGeoB,
-        ribbonGoldSpine,
-        ribbonFerrule,
-        ribbonBase,
-        qecOuter,
-        qecInner,
-        qecHeart,
-        qecGimbalOuter,
-        qecGimbalArch,
-        qecApexSphere,
-        qecBase,
-        lensOuterTorus,
-        lensInnerSapphire,
-        lensFocalBead,
-        lensRibs,
-        lensCollar,
-        entPhotonCrystal,
-        entPearlNode,
-        entFerrule,
-        entCollar,
-        entPhaseArcA,
-        entPhaseArcB,
-        dbrMirrorHex,
-        dbrSpacerBead,
-        dbrQuantumDot,
-        dbrCavityShell,
-        dbrBracketArc,
-        dbrCrownCollar,
-        dbrBase,
-        stFunnelOuter,
-        stFunnelInner,
-        stPearlCore,
-        stQuantumNode,
-        stRimCollar,
-        stGeodesicBand,
-        stBase,
-        cdpCoverBoard,
-        cdpPageBlock,
-        cdpInnerCore,
-        cdpPageEdgeGroove,
-        cdpSpineCylinder,
-        cdpSpineChannel,
-        cdpBindingRing,
-        cdpHeaderBar,
-        cdpHeaderDot,
-        cdpScheduleLine,
-        cdpCheckPill,
-        cdpBackFrameBarV,
-        cdpBackFrameBarH,
-        cdpClaspStrap,
-        cdpClaspJewel,
-        cdpIndexTab,
-        cdpBookmarkRibbon,
-        cdpRibbonTip,
-        cdpCradleStem,
-        cdpBaseRing,
-        cdpBase,
-        wllHangerHook,
-        wllHookFinial,
-        wllCollarRing,
-        wllShoulderYokeGlass,
-        wllShoulderRidgeGold,
-        wllShoulderEndCap,
-        wllCoatPanelR,
-        wllCoatPanelL,
-        wllLapelBladeR,
-        wllLapelBladeL,
-        wllLapelPipeR,
-        wllLapelPipeL,
-        wllLapelPipeBackR,
-        wllLapelPipeBackL,
-        wllShirtPlastron,
-        wllBackCollar,
-        wllPocketWelt,
-        wllPocketSquare,
-        wllButtonPearl,
-        wllButtonBezel,
-        wllBackVentSeam,
-        wllCrossbarGold,
-        wllCrossbarSapphire,
-        wllFitHalo,
-        wllValetStem,
-        wllBaseRing,
-        wllBase,
-        flvReserveOuterRing,
-        flvReserveGlassRing,
-        flvMintTick,
-        flvBarHeights,
-        flvBarGeos,
-        flvBarCoreGeos,
-        flvBarCap,
-        flvBarCrownBead,
-        flvTrendCurveFront,
-        flvBackVaultRing,
-        flvTrendNode,
-        flvLedgerBeam,
-        flvLedgerInlay,
-        flvEquilibNode,
-        flvCrownClasp,
-        flvCrownPearl,
-        flvFulcrumStem,
-        flvBaseReserveDisc,
-        flvBaseRing,
-        flvBase,
-        imrOuterFrameRing,
-        imrFrameRimGold,
-        imrStanchion,
-        imrHarmonicRing,
-        imrBalanceGem,
-        imrDriveGear,
-        imrDriveGearRing,
-        imrDriveBearing,
-        imrPinionGear,
-        imrPinionHub,
-        imrPinionBearing,
-        imrCrankBar,
-        imrCouplerBar,
-        imrCouplerSpine,
-        imrRockerBar,
-        imrRockerSpine,
-        imrPivotAxle,
-        imrPivotCollar,
-        imrPivotPearl,
-        imrPivotJewel,
-        imrLevRing,
-        imrBaseRing,
-        imrBase,
+        resPlinthDiscGold,
+        resPlinthDiscNavy,
+        resPlinthDiscInlay,
+        resPlinthDiscPad,
+        resPlinthBarGold,
+        resPlinthBarNavy,
+        resPlinthBarRail,
+        tacBladeTallOuter,
+        tacBladeTallCore,
+        tacBladeShortOuter,
+        tacBladeShortCore,
+        tacBladeSeat,
+        tacEdgeStripTall,
+        tacEdgeStripShort,
+        tacHighlightFacet,
+        tacSignalNode,
+        tacAuditRingGold,
+        tacAuditRingGlass,
+        tacAuditBead,
+        cgpOuterArch,
+        cgpNavyArch,
+        cgpSpectralArch,
+        cgpGoldArch,
+        cgpCrestHalo,
+        cgpBaseShoe,
+        cgpPortalCore,
+        cgpPortalShell,
+        cgpPortalHalo,
+        pdeWaveMain,
+        pdeWaveUpper,
+        pdeWaveLower,
+        pdeGoldRimFront,
+        pdeGoldRimBack,
+        pdeFocalNode,
+        ranCoreFaceted,
+        ranCoreShell,
+        ranStemCollar,
+        ranRibbonA,
+        ranRibbonB,
+        ranRibbonC,
+        ranGoldOrbitA,
+        ranGoldOrbitB,
+        ranOrbitalBead,
+        qecLogicalCore,
+        qecCoreMeridian,
+        qecInnerShieldArc,
+        qecOuterShieldArc,
+        qecInnerGoldFrame,
+        qecOuterGoldArches,
+        qecAncillaNodes,
+        qecBaseCup,
+        dbrPrismOuter,
+        dbrPrismInner,
+        dbrQdCore,
+        dbrMicroRing,
+        dbrApexCollar,
+        dbrGoldFrame,
+        entMobiusSpectral,
+        entMobiusClear,
+        entGoldArc,
+        entPhotonNode,
+        entWhisperRing,
+        ionEndFlare,
+        ionFlareGoldRims,
+        ionHyperRailsGold,
+        ionHyperRailsGlass,
+        ionUpperHaloGold,
+        ionAxisFilament,
+        ionBeadsMerged,
+        stWellSurface,
+        stWellRimGlass,
+        stWellRimGold,
+        stThroatPedestal,
+        stGoldMeridianGrid,
+        stMacroCore,
+        stMacroShell,
+        stMacroRing,
+        stQuantumOuter,
+        stQuantumCore,
+        stQuantumCollar,
+        cdpFolioCenter,
+        cdpFolioCenterRim,
+        cdpFolioWing,
+        cdpFolioWingRim,
+        cdpFolioRule,
+        cdpDirectiveOrb,
+        cdpDirectiveShell,
+        cdpDirectiveGimbal,
+        cdpCradleCollar,
+        wllFrontPanelL,
+        wllFrontPanelR,
+        wllLapelL,
+        wllLapelR,
+        wllBackShell,
+        wllGoldPiping,
+        wllPlinthHalo,
+        wllClaspOrb,
+        wllClaspBezel,
+        wllClaspAura,
+        flvColumnHeights,
+        flvColumnGeos,
+        flvColumnCoreGeos,
+        flvColumnCap,
+        flvColumnCapLip,
+        flvDatumRing,
+        flvBalanceRingGold,
+        flvBalanceRingGlass,
+        flvPoiseNode,
+        flvPoiseShell,
+        flvCounterBead,
+        imrEmitterBase,
+        imrEmitterRim,
+        imrCoreOrb,
+        imrCoreShell,
+        imrCoreMeridian,
+        imrLayerBackArc,
+        imrLayerBackRing,
+        imrLayerMidArc,
+        imrLayerMidTicks,
+        imrLayerFrontArc,
+        imrLayerFrontReticle,
+        imrCalibHairlines,
+        imrAxisNode,
       };
       return motifGeoCache;
     }
 
     function updateInteractiveMechanismRig(rig, theta) {
       if (!rig) return;
-      const ax = -0.075;
-      const ay = -0.025;
-      const dx = 0.115;
-      const dy = -0.105;
-      const l1 = 0.068;
-      const l2 = 0.215;
-      const l3 = 0.195;
-
-      const bx = ax + l1 * Math.cos(theta);
-      const by = ay + l1 * Math.sin(theta);
-      const vx = dx - bx;
-      const vy = dy - by;
-      const dist = Math.hypot(vx, vy) || 1e-4;
-      const a = (l2 * l2 - l3 * l3 + dist * dist) / (2 * dist);
-      const h = Math.sqrt(Math.max(0, l2 * l2 - a * a));
-      const cx = bx + (a / dist) * vx - (h / dist) * vy;
-      const cy = by + (a / dist) * vy + (h / dist) * vx;
-
-      const couplerAngle = Math.atan2(cy - by, cx - bx);
-      const rockerAngle = Math.atan2(cy - dy, cx - dx);
-      const meshPhi = -0.3986; // atan2(dy - ay, dx - ax)
-      const stepPinion = (Math.PI * 2) / 10;
-
-      if (rig.driveGearGroup) {
-        rig.driveGearGroup.rotation.z = theta;
+      const breath = Math.sin(theta * 0.85) * 0.015;
+      if (rig.layerBackGroup) {
+        rig.layerBackGroup.rotation.z = -theta * 0.42;
+        rig.layerBackGroup.position.z = -0.150 - breath;
       }
-      if (rig.pinionGearGroup) {
-        rig.pinionGearGroup.rotation.z = meshPhi + Math.PI + stepPinion * 0.5 - (theta - meshPhi) * 1.2;
+      if (rig.layerMidGroup) {
+        rig.layerMidGroup.rotation.z = theta * 0.30;
       }
-      rig.crankLinks.forEach((link) => {
-        link.position.x = ax;
-        link.position.y = ay;
-        link.rotation.z = theta;
-      });
-      rig.couplerLinks.forEach((link) => {
-        link.position.x = bx;
-        link.position.y = by;
-        link.rotation.z = couplerAngle;
-      });
-      rig.rockerLinks.forEach((link) => {
-        link.position.x = dx;
-        link.position.y = dy;
-        link.rotation.z = rockerAngle;
-      });
-      if (rig.pinB) {
-        rig.pinB.position.set(bx, by, 0);
+      if (rig.layerFrontGroup) {
+        rig.layerFrontGroup.rotation.z = -theta * 0.56;
+        rig.layerFrontGroup.position.z = 0.150 + breath;
       }
-      if (rig.pinC) {
-        rig.pinC.position.set(cx, cy, 0);
-      }
-      if (rig.harmonicRingGroup) {
-        rig.harmonicRingGroup.rotation.y = Math.sin(theta) * 0.22;
-        rig.harmonicRingGroup.rotation.z = 0.28 + Math.cos(theta) * 0.08;
+      if (rig.coreMeridian) {
+        rig.coreMeridian.rotation.z = theta * 0.38;
       }
     }
 
-    function buildWorkSculpture(motif, mats) {
+    function addResearchDiscPlinth(root, cache, mats) {
+      const goldBase = new THREE.Mesh(cache.resPlinthDiscGold, mats.resBrushedGold);
+      goldBase.position.y = -0.379;
+      root.add(goldBase);
+
+      const navyTier = new THREE.Mesh(cache.resPlinthDiscNavy, mats.resOxfordNavy);
+      navyTier.position.y = -0.361;
+      root.add(navyTier);
+
+      const goldInlay = new THREE.Mesh(cache.resPlinthDiscInlay, mats.resBrushedGold);
+      goldInlay.position.y = -0.349;
+      root.add(goldInlay);
+
+      const pad = new THREE.Mesh(cache.resPlinthDiscPad, mats.resFrostAlabaster);
+      pad.position.y = -0.349;
+      root.add(pad);
+    }
+
+    function addResearchBarPlinth(root, cache, mats) {
+      const goldBase = new THREE.Mesh(cache.resPlinthBarGold, mats.resBrushedGold);
+      goldBase.position.y = -0.379;
+      root.add(goldBase);
+
+      const navyTier = new THREE.Mesh(cache.resPlinthBarNavy, mats.resOxfordNavy);
+      navyTier.position.y = -0.361;
+      root.add(navyTier);
+
+      [-0.064, 0.064].forEach((rz) => {
+        const rail = new THREE.Mesh(cache.resPlinthBarRail, mats.resBrushedGold);
+        rail.position.set(0, -0.349, rz);
+        root.add(rail);
+      });
+    }
+
+    function buildWorkSculpture(motif, mats, slotResMats) {
       const cache = getMotifGeoCache();
       const root = new THREE.Group();
       root.scale.setScalar(0.92);
+      const specSolid = slotResMats ? slotResMats.spectralSolid : mats.resCyanGlass;
+      const specDouble = slotResMats ? slotResMats.spectralDouble : mats.resCyanGlass;
+      const lumCore = slotResMats ? slotResMats.luminousCore : mats.resFrostAlabaster;
+      const lumIonChain = slotResMats ? slotResMats.luminousIonChain : mats.resCyanGlass;
+      const fresGlass = slotResMats ? slotResMats.fresnelGlass : mats.resCrystalWindow;
+      const funEmCyan = slotResMats ? slotResMats.funEmeraldCyanShader : mats.funEmeraldGlass;
+      const funAmbGold = slotResMats ? slotResMats.funAmberGoldShader : mats.funAmberGoldGlass;
+      const funSilk = slotResMats ? slotResMats.funSilkRibbonShader : mats.funRoseAmberGlass;
+      const funLapel = slotResMats ? slotResMats.funBlazerLapel : mats.funRoseAmberGlass;
+      const funMintCore = slotResMats ? slotResMats.funPearlMintCore : mats.resFrostAlabaster;
+      const funAmbCore = slotResMats ? slotResMats.funAmberCore : mats.funAmberGoldGlass;
+      const funWarmGlass = slotResMats ? slotResMats.funWarmFresnelGlass : fresGlass;
+      const funFolioC = slotResMats ? slotResMats.funFolioCyan : fresGlass;
+      const funFolioI = slotResMats ? slotResMats.funFolioIndigo : fresGlass;
+      const funFolioV = slotResMats ? slotResMats.funFolioViolet : fresGlass;
 
-      if (motif === 'aero-pde') {
-        // Motif A: Twisted Optical Prism & Gold Collar
-        root.add(new THREE.Mesh(cache.prismOuter, mats.opticalClearCrystal));
-        root.add(new THREE.Mesh(cache.prismInner, mats.opticalSapphireCore));
+      if (motif === 'collusion-audit-prism') {
+        // 1. Tacit Collusion & Auditing — Twin Architectural Crystal Blades + Orbiting Audit Ring
+        addResearchDiscPlinth(root, cache, mats);
 
-        const collarA = new THREE.Mesh(cache.prismCollar, mats.brushedChampagneGold);
-        collarA.rotation.set(Math.PI * 0.5 + 0.44, 0.15, 0.22);
-        collarA.position.y = 0.06;
-        root.add(collarA);
+        const tallGroup = new THREE.Group();
+        tallGroup.position.set(-0.082, -0.056, 0.022);
+        tallGroup.rotation.set(0.03, 0.22, -0.055);
+        tallGroup.add(new THREE.Mesh(cache.tacBladeTallOuter, mats.resClearGlass));
+        tallGroup.add(new THREE.Mesh(cache.tacBladeTallCore, specSolid));
+        const tallEdgeF = new THREE.Mesh(cache.tacEdgeStripTall, mats.resBrushedGold);
+        tallEdgeF.position.set(0.036, 0, 0.034);
+        tallGroup.add(tallEdgeF);
+        const tallEdgeB = new THREE.Mesh(cache.tacEdgeStripTall, mats.resBrushedGold);
+        tallEdgeB.position.set(-0.036, 0, -0.034);
+        tallGroup.add(tallEdgeB);
+        const tallSeat = new THREE.Mesh(cache.tacBladeSeat, mats.resOxfordNavy);
+        tallSeat.position.y = -0.282;
+        tallGroup.add(tallSeat);
+        root.add(tallGroup);
 
-        const collarB = new THREE.Mesh(cache.prismCollar, mats.brushedChampagneGold);
-        collarB.rotation.set(Math.PI * 0.5 - 0.42, -0.18, -0.20);
-        collarB.position.y = -0.07;
-        collarB.scale.setScalar(0.95);
-        root.add(collarB);
+        const shortGroup = new THREE.Group();
+        shortGroup.position.set(0.095, -0.125, -0.026);
+        shortGroup.rotation.set(-0.03, -0.28, 0.068);
+        shortGroup.add(new THREE.Mesh(cache.tacBladeShortOuter, mats.resIndigoGlass));
+        shortGroup.add(new THREE.Mesh(cache.tacBladeShortCore, mats.resVioletGlass));
+        const facetHi = new THREE.Mesh(cache.tacHighlightFacet, mats.resFrostAlabaster);
+        facetHi.position.set(0.032, 0.02, 0.024);
+        shortGroup.add(facetHi);
+        const shortEdge = new THREE.Mesh(cache.tacEdgeStripShort, mats.resBrushedGold);
+        shortEdge.position.set(-0.030, 0, 0.028);
+        shortGroup.add(shortEdge);
+        const shortSeat = new THREE.Mesh(cache.tacBladeSeat, mats.resOxfordNavy);
+        shortSeat.scale.setScalar(0.86);
+        shortSeat.position.y = -0.212;
+        shortGroup.add(shortSeat);
+        root.add(shortGroup);
 
-        const foot = new THREE.Mesh(cache.prismBaseFoot, mats.brushedChampagneGold);
-        foot.position.y = -0.365;
-        root.add(foot);
+        const signalNode = new THREE.Mesh(cache.tacSignalNode, lumCore);
+        signalNode.position.set(0.008, -0.032, 0.0);
+        root.add(signalNode);
 
-        const cap = new THREE.Mesh(cache.prismTopCap, mats.brushedChampagneGold);
-        cap.position.y = 0.365;
-        root.add(cap);
+        const ringGroup = new THREE.Group();
+        ringGroup.position.set(0.0, 0.015, 0.0);
+        ringGroup.rotation.set(0.46, 0.24, -0.38);
+        ringGroup.add(new THREE.Mesh(cache.tacAuditRingGold, mats.resBrushedGold));
+        const ringSheen = new THREE.Mesh(cache.tacAuditRingGlass, specSolid);
+        ringSheen.scale.set(0.95, 0.95, 1.0);
+        ringGroup.add(ringSheen);
+        [[0.285, 0, 0], [-0.285, 0, 0]].forEach(([bx, by, bz], idx) => {
+          const bead = new THREE.Mesh(cache.tacAuditBead, idx === 0 ? lumCore : mats.resBrushedGold);
+          bead.position.set(bx, by, bz);
+          ringGroup.add(bead);
+        });
+        root.add(ringGroup);
+      } else if (motif === 'compliance-gate-prism') {
+        // 2. Algorithmic Trading Compliance — Luminous Architectural Arch Portal
+        addResearchDiscPlinth(root, cache, mats);
+
+        root.add(new THREE.Mesh(cache.cgpOuterArch, mats.resClearGlass));
+        root.add(new THREE.Mesh(cache.cgpNavyArch, mats.resOxfordNavy));
+        root.add(new THREE.Mesh(cache.cgpSpectralArch, specSolid));
+        root.add(new THREE.Mesh(cache.cgpGoldArch, mats.resBrushedGold));
+
+        // Secondary splayed optical glass transverse rib arch so portal reads cleanly at all rotation angles
+        const crossArch = new THREE.Mesh(cache.cgpSpectralArch, fresGlass);
+        crossArch.rotation.y = Math.PI * 0.36;
+        root.add(crossArch);
+
+        const crestHalo = new THREE.Mesh(cache.cgpCrestHalo, mats.resFrostAlabaster);
+        crestHalo.position.y = 0.012;
+        root.add(crestHalo);
+
+        [-0.194, 0.194].forEach((sx) => {
+          const shoe = new THREE.Mesh(cache.cgpBaseShoe, mats.resOxfordNavy);
+          shoe.position.set(sx, -0.336, 0);
+          root.add(shoe);
+        });
+
+        const orbGroup = new THREE.Group();
+        orbGroup.position.set(0, -0.158, 0);
+        const portalCoreMesh = new THREE.Mesh(cache.cgpPortalCore, lumCore);
+        portalCoreMesh.renderOrder = 2;
+        orbGroup.add(portalCoreMesh);
+        orbGroup.add(new THREE.Mesh(cache.cgpPortalShell, fresGlass));
+        const orbRing = new THREE.Mesh(cache.cgpPortalHalo, mats.resBrushedGold);
+        orbRing.rotation.set(0.62, 0.25, -0.30);
+        orbGroup.add(orbRing);
+        root.add(orbGroup);
+      } else if (motif === 'aero-pde') {
+        // 3. Neural Operators for Micromagnetics — Floating Layered Spectral Wave Ribbon (no mechanical legs)
+        addResearchBarPlinth(root, cache, mats);
+
+        const waveGroup = new THREE.Group();
+        waveGroup.position.y = 0.005;
+        waveGroup.rotation.set(0.20, 0.14, 0.04);
+
+        waveGroup.add(new THREE.Mesh(cache.pdeWaveMain, specDouble));
+
+        const upperWave = new THREE.Mesh(cache.pdeWaveUpper, mats.resCyanGlass);
+        upperWave.position.y = 0.122;
+        waveGroup.add(upperWave);
+
+        const lowerWave = new THREE.Mesh(cache.pdeWaveLower, mats.resIndigoGlass);
+        lowerWave.position.y = -0.105;
+        waveGroup.add(lowerWave);
+
+        waveGroup.add(new THREE.Mesh(cache.pdeGoldRimFront, mats.resBrushedGold));
+        waveGroup.add(new THREE.Mesh(cache.pdeGoldRimBack, mats.resBrushedGold));
+
+        const focal = new THREE.Mesh(cache.pdeFocalNode, lumCore);
+        focal.position.set(-0.04, 0.185, 0.015);
+        focal.renderOrder = 2;
+        waveGroup.add(focal);
+
+        root.add(waveGroup);
       } else if (motif === 'quantum-bifurcation') {
-        // Motif B: Flowing Frosted Ribbon & Iridescent Pearl Core
-        root.add(new THREE.Mesh(cache.pearlCore, mats.iridescentPearlCore));
+        // 4. Quantum RAN Topology Optimisation — Swirling Orbital Glass & Gold Ribbon Core
+        addResearchDiscPlinth(root, cache, mats);
 
-        const gemA = new THREE.Mesh(cache.pearlGem, mats.opticalSapphireCrystal);
-        gemA.position.set(-0.22, 0.14, 0.10);
-        root.add(gemA);
+        const collar = new THREE.Mesh(cache.ranStemCollar, mats.resOxfordNavy);
+        collar.position.y = -0.295;
+        root.add(collar);
 
-        const gemB = new THREE.Mesh(cache.pearlGem, mats.opticalSapphireCrystal);
-        gemB.position.set(0.22, -0.12, -0.10);
-        root.add(gemB);
+        const coreGroup = new THREE.Group();
+        coreGroup.position.y = 0.02;
+        coreGroup.add(new THREE.Mesh(cache.ranCoreFaceted, lumCore));
+        coreGroup.add(new THREE.Mesh(cache.ranCoreShell, mats.resClearGlass));
 
-        root.add(new THREE.Mesh(cache.ribbonGeoA, mats.opticalFrostedSatin));
-        root.add(new THREE.Mesh(cache.ribbonGeoB, mats.opticalSapphireCrystal));
-        root.add(new THREE.Mesh(cache.ribbonGoldSpine, mats.brushedChampagneGold));
+        const ribA = new THREE.Mesh(cache.ranRibbonA, specSolid);
+        ribA.rotation.set(0.32, 0.18, 0.24);
+        coreGroup.add(ribA);
 
-        const topFerrule = new THREE.Mesh(cache.ribbonFerrule, mats.brushedChampagneGold);
-        topFerrule.position.set(0.06, 0.31, 0);
-        root.add(topFerrule);
+        const ribB = new THREE.Mesh(cache.ranRibbonB, mats.resClearGlass);
+        ribB.rotation.set(-0.44, 0.85, -0.28);
+        coreGroup.add(ribB);
 
-        const base = new THREE.Mesh(cache.ribbonBase, mats.brushedChampagneGold);
-        base.position.y = -0.35;
-        root.add(base);
+        const ribC = new THREE.Mesh(cache.ranRibbonC, mats.resFrostAlabaster);
+        ribC.rotation.set(0.55, -0.92, 0.42);
+        coreGroup.add(ribC);
+
+        const orbA = new THREE.Mesh(cache.ranGoldOrbitA, mats.resBrushedGold);
+        orbA.rotation.set(Math.PI * 0.5 - 0.48, 0.24, 0.18);
+        coreGroup.add(orbA);
+
+        const orbB = new THREE.Mesh(cache.ranGoldOrbitB, mats.resBrushedGold);
+        orbB.rotation.set(0.42, -0.36, 0.65);
+        coreGroup.add(orbB);
+
+        [
+          [0.245, 0.095, 0.085],
+          [-0.235, -0.075, 0.115],
+          [0.045, 0.215, -0.115],
+        ].forEach(([bx, by, bz], idx) => {
+          const bead = new THREE.Mesh(cache.ranOrbitalBead, idx === 0 ? lumCore : mats.resBrushedGold);
+          bead.position.set(bx, by, bz);
+          coreGroup.add(bead);
+        });
+
+        root.add(coreGroup);
       } else if (motif === 'qec-lattice') {
-        // Motif C: Faceted Sapphire Octahedron & Precision Gold Gimbal
-        root.add(new THREE.Mesh(cache.qecOuter, mats.opticalSapphireCrystal));
-        root.add(new THREE.Mesh(cache.qecInner, mats.opticalClearCrystal));
-        root.add(new THREE.Mesh(cache.qecHeart, mats.iridescentPearlCore));
+        // 5. Fault-Tolerant Quantum Error Correction — Concentric Protective Stabilizer Shell around Logical Core
+        addResearchDiscPlinth(root, cache, mats);
 
-        const gimbalOuter = new THREE.Mesh(cache.qecGimbalOuter, mats.brushedChampagneGold);
-        gimbalOuter.rotation.set(Math.PI * 0.5 - 0.28, 0.18, 0.08);
-        root.add(gimbalOuter);
+        const baseCup = new THREE.Mesh(cache.qecBaseCup, mats.resOxfordNavy);
+        baseCup.position.y = -0.326;
+        root.add(baseCup);
 
-        const gimbalArch = new THREE.Mesh(cache.qecGimbalArch, mats.brushedChampagneGold);
-        gimbalArch.rotation.set(0.22, 0.85, 0.12);
-        root.add(gimbalArch);
+        const shellGroup = new THREE.Group();
+        shellGroup.position.y = -0.025;
+        shellGroup.rotation.set(0.10, 0.24, 0);
 
-        [[0, 0.32, 0], [0, -0.32, 0], [0.32, 0, 0], [-0.32, 0, 0], [0, 0, 0.32], [0, 0, -0.32]].forEach((p) => {
-          const s = new THREE.Mesh(cache.qecApexSphere, mats.brushedChampagneGold);
-          s.position.set(p[0], p[1], p[2]);
-          root.add(s);
+        const coreMesh = new THREE.Mesh(cache.qecLogicalCore, lumCore);
+        coreMesh.renderOrder = 2;
+        shellGroup.add(coreMesh);
+
+        const coreMeridian = new THREE.Mesh(cache.qecCoreMeridian, mats.resBrushedGold);
+        coreMeridian.rotation.set(0.42, 0.35, 0);
+        shellGroup.add(coreMeridian);
+
+        for (let k = 0; k < 4; k += 1) {
+          const innerArc = new THREE.Mesh(
+            cache.qecInnerShieldArc,
+            k % 2 === 0 ? fresGlass : mats.resVioletGlass
+          );
+          innerArc.rotation.y = k * Math.PI * 0.5;
+          shellGroup.add(innerArc);
+        }
+        shellGroup.add(new THREE.Mesh(cache.qecInnerGoldFrame, mats.resBrushedGold));
+
+        [0, Math.PI].forEach((yaw) => {
+          const outerArc = new THREE.Mesh(cache.qecOuterShieldArc, fresGlass);
+          outerArc.rotation.y = yaw + Math.PI * 0.25;
+          shellGroup.add(outerArc);
         });
+        shellGroup.add(new THREE.Mesh(cache.qecOuterGoldArches, mats.resBrushedGold));
+        shellGroup.add(new THREE.Mesh(cache.qecAncillaNodes, mats.resOxfordNavy));
 
-        const base = new THREE.Mesh(cache.qecBase, mats.brushedChampagneGold);
-        base.position.y = -0.37;
-        root.add(base);
-      } else if (motif === 'entangled-photons') {
-        // Motif E: Entangled Photon Pair — Paired Sapphire & Clear Crystal Bipyramids with Swept Gold Phase Arcs
-        const node = new THREE.Mesh(cache.entPearlNode, mats.iridescentPearlCore);
-        node.position.set(0, 0.02, 0);
-        root.add(node);
-
-        const photonA = new THREE.Mesh(cache.entPhotonCrystal, mats.opticalSapphireCrystal);
-        photonA.position.set(-0.175, 0.06, 0.04);
-        photonA.rotation.set(0.18, 0.25, 0.28);
-        root.add(photonA);
-
-        const photonB = new THREE.Mesh(cache.entPhotonCrystal, mats.opticalClearCrystal);
-        photonB.position.set(0.175, -0.02, -0.04);
-        photonB.rotation.set(-0.18, -0.25, -0.24);
-        root.add(photonB);
-
-        const arcA = new THREE.Mesh(cache.entPhaseArcA, mats.brushedChampagneGold);
-        arcA.rotation.set(0.22, 0.16, 0.12);
-        root.add(arcA);
-
-        const arcB = new THREE.Mesh(cache.entPhaseArcB, mats.brushedChampagneGold);
-        arcB.rotation.set(-0.26, -0.18, -0.14);
-        root.add(arcB);
-
-        [[-0.24, 0.22, 0.08], [0.24, -0.16, -0.08]].forEach((p) => {
-          const f = new THREE.Mesh(cache.entFerrule, mats.brushedChampagneGold);
-          f.position.set(p[0], p[1], p[2]);
-          root.add(f);
-        });
-
-        const base = new THREE.Mesh(cache.entCollar, mats.brushedChampagneGold);
-        base.position.y = -0.36;
-        root.add(base);
+        root.add(shellGroup);
       } else if (motif === 'dbr-cavity') {
-        // Motif F: DBR Microcavity & Quantum Dot Resonator — Alternating Optical Bragg Stacks, Pearl QD Core & Gold Brackets
-        [
-          { y: -0.25, mat: mats.opticalSapphireCrystal, rotY: 0.0 },
-          { y: -0.20, mat: mats.opticalClearCrystal, rotY: 0.22 },
-          { y: -0.15, mat: mats.opticalSapphireCrystal, rotY: 0.0 },
-          { y: 0.15, mat: mats.opticalSapphireCrystal, rotY: 0.0 },
-          { y: 0.20, mat: mats.opticalClearCrystal, rotY: 0.22 },
-          { y: 0.25, mat: mats.opticalSapphireCrystal, rotY: 0.0 },
-        ].forEach((layer) => {
-          const plate = new THREE.Mesh(cache.dbrMirrorHex, layer.mat);
-          plate.position.y = layer.y;
-          plate.rotation.y = layer.rotY;
-          root.add(plate);
+        // 6. Quantum Dots in DBR Microcavities — Faceted Crystal Prism & Gold-Edged Cavity
+        addResearchDiscPlinth(root, cache, mats);
+
+        const apexCollar = new THREE.Mesh(cache.dbrApexCollar, mats.resOxfordNavy);
+        apexCollar.position.y = -0.320;
+        root.add(apexCollar);
+
+        const cavityGroup = new THREE.Group();
+        cavityGroup.position.y = 0.025;
+        cavityGroup.rotation.y = 0.24;
+
+        cavityGroup.add(new THREE.Mesh(cache.dbrPrismOuter, fresGlass));
+        cavityGroup.add(new THREE.Mesh(cache.dbrGoldFrame, mats.resBrushedGold));
+
+        const innerCavity = new THREE.Mesh(cache.dbrPrismInner, fresGlass);
+        innerCavity.rotation.y = Math.PI * 0.25;
+        cavityGroup.add(innerCavity);
+
+        const qdCoreMesh = new THREE.Mesh(cache.dbrQdCore, lumCore);
+        qdCoreMesh.renderOrder = 2;
+        cavityGroup.add(qdCoreMesh);
+
+        const ringA = new THREE.Mesh(cache.dbrMicroRing, mats.resBrushedGold);
+        ringA.rotation.set(Math.PI * 0.5 - 0.25, 0.2, 0);
+        cavityGroup.add(ringA);
+
+        const ringB = new THREE.Mesh(cache.dbrMicroRing, mats.resBrushedGold);
+        ringB.rotation.set(0.28, 0.65, Math.PI * 0.35);
+        cavityGroup.add(ringB);
+
+        root.add(cavityGroup);
+      } else if (motif === 'entangled-photons') {
+        // 7. Quantum Entanglement & Single-Photon Interference — Floating Mobius / Infinity Ribbon
+        addResearchDiscPlinth(root, cache, mats);
+
+        const whisperRing = new THREE.Mesh(cache.entWhisperRing, mats.resClearGlass);
+        whisperRing.position.y = -0.305;
+        root.add(whisperRing);
+
+        const mobiusGroup = new THREE.Group();
+        mobiusGroup.position.y = 0.035;
+        mobiusGroup.rotation.set(0.32, 0.14, 0.08);
+
+        mobiusGroup.add(new THREE.Mesh(cache.entMobiusSpectral, specSolid));
+        mobiusGroup.add(new THREE.Mesh(cache.entMobiusClear, mats.resClearGlass));
+        mobiusGroup.add(new THREE.Mesh(cache.entGoldArc, mats.resBrushedGold));
+
+        [-0.175, 0.175].forEach((px, idx) => {
+          const photon = new THREE.Mesh(cache.entPhotonNode, lumCore);
+          photon.position.set(px, idx === 0 ? 0.038 : -0.038, 0);
+          mobiusGroup.add(photon);
         });
 
-        root.add(new THREE.Mesh(cache.dbrQuantumDot, mats.iridescentPearlCore));
-        root.add(new THREE.Mesh(cache.dbrCavityShell, mats.opticalClearCrystal));
+        root.add(mobiusGroup);
+      } else if (motif === 'trapped-ions') {
+        // 8. Trapped-Ion Chain Shuttling — Sweeping Fluid Open-Rail Hyperbolic Conduit with Glowing Ion Beads
+        addResearchBarPlinth(root, cache, mats);
 
-        for (let i = 0; i < 3; i += 1) {
-          const theta = (i / 3) * Math.PI * 2 + Math.PI / 6;
-          const spacer = new THREE.Mesh(
-            cache.dbrSpacerBead,
-            i % 2 === 0 ? mats.opticalFrostedSatin : mats.brushedChampagneGold
-          );
-          spacer.position.set(Math.cos(theta) * 0.185, 0.0, Math.sin(theta) * 0.185);
-          root.add(spacer);
-        }
+        const trapGroup = new THREE.Group();
+        trapGroup.position.y = 0.0;
 
-        const bracketR = new THREE.Mesh(cache.dbrBracketArc, mats.brushedChampagneGold);
-        root.add(bracketR);
+        const flareR = new THREE.Mesh(cache.ionEndFlare, fresGlass);
+        trapGroup.add(flareR);
+        const flareL = new THREE.Mesh(cache.ionEndFlare, fresGlass);
+        flareL.rotation.y = Math.PI;
+        trapGroup.add(flareL);
 
-        const bracketL = new THREE.Mesh(cache.dbrBracketArc, mats.brushedChampagneGold);
-        bracketL.rotation.y = Math.PI;
-        root.add(bracketL);
+        trapGroup.add(new THREE.Mesh(cache.ionFlareGoldRims, mats.resBrushedGold));
+        trapGroup.add(new THREE.Mesh(cache.ionHyperRailsGold, mats.resBrushedGold));
+        trapGroup.add(new THREE.Mesh(cache.ionHyperRailsGlass, specSolid));
+        trapGroup.add(new THREE.Mesh(cache.ionUpperHaloGold, mats.resBrushedGold));
+        trapGroup.add(new THREE.Mesh(cache.ionAxisFilament, mats.resCyanGlass));
+        const beadsMesh = new THREE.Mesh(cache.ionBeadsMerged, lumIonChain);
+        beadsMesh.renderOrder = 2;
+        trapGroup.add(beadsMesh);
 
-        const crown = new THREE.Mesh(cache.dbrCrownCollar, mats.brushedChampagneGold);
-        crown.position.y = 0.315;
-        root.add(crown);
-
-        const base = new THREE.Mesh(cache.dbrBase, mats.brushedChampagneGold);
-        base.position.y = -0.355;
-        root.add(base);
+        root.add(trapGroup);
       } else if (motif === 'spacetime-quanta') {
-        // Motif G: Hyperbolic Spacetime Funnel & Quantum Core
-        root.add(new THREE.Mesh(cache.stFunnelOuter, mats.opticalClearCrystal));
-        root.add(new THREE.Mesh(cache.stFunnelInner, mats.opticalSapphireCrystal));
-        root.add(new THREE.Mesh(cache.stPearlCore, mats.iridescentPearlCore));
+        // 9. Relativity & Quantum Compatibility — Curved Spacetime Well + Suspended Dual Spheres
+        addResearchDiscPlinth(root, cache, mats);
 
-        [[-0.14, 0.17, 0.07], [0.14, -0.17, -0.07]].forEach((p) => {
-          const node = new THREE.Mesh(cache.stQuantumNode, mats.opticalSapphireCrystal);
-          node.position.set(p[0], p[1], p[2]);
-          root.add(node);
-        });
+        const throatPed = new THREE.Mesh(cache.stThroatPedestal, mats.resOxfordNavy);
+        throatPed.position.y = -0.314;
+        root.add(throatPed);
 
-        const topRim = new THREE.Mesh(cache.stRimCollar, mats.brushedChampagneGold);
-        topRim.position.y = 0.305;
-        root.add(topRim);
+        const wellGroup = new THREE.Group();
+        wellGroup.position.y = 0.0;
+        wellGroup.add(new THREE.Mesh(cache.stWellSurface, specDouble));
+        wellGroup.add(new THREE.Mesh(cache.stGoldMeridianGrid, mats.resBrushedGold));
 
-        const botRim = new THREE.Mesh(cache.stRimCollar, mats.brushedChampagneGold);
-        botRim.position.y = -0.305;
-        root.add(botRim);
+        const rimGlass = new THREE.Mesh(cache.stWellRimGlass, mats.resClearGlass);
+        rimGlass.position.y = 0.055;
+        wellGroup.add(rimGlass);
 
-        const geodesic = new THREE.Mesh(cache.stGeodesicBand, mats.brushedChampagneGold);
-        geodesic.rotation.set(0.58, 0.25, 0.32);
-        root.add(geodesic);
+        const rimGold = new THREE.Mesh(cache.stWellRimGold, mats.resBrushedGold);
+        rimGold.position.y = 0.055;
+        wellGroup.add(rimGold);
 
-        const base = new THREE.Mesh(cache.stBase, mats.brushedChampagneGold);
-        base.position.y = -0.355;
-        root.add(base);
+        const macroGroup = new THREE.Group();
+        macroGroup.position.set(-0.078, 0.168, 0.025);
+        macroGroup.add(new THREE.Mesh(cache.stMacroCore, lumCore));
+        macroGroup.add(new THREE.Mesh(cache.stMacroShell, mats.resClearGlass));
+        const macroRing = new THREE.Mesh(cache.stMacroRing, mats.resBrushedGold);
+        macroRing.rotation.set(0.55, 0.25, -0.35);
+        macroGroup.add(macroRing);
+        wellGroup.add(macroGroup);
+
+        const quantumGroup = new THREE.Group();
+        quantumGroup.position.set(0.102, 0.232, -0.028);
+        quantumGroup.add(new THREE.Mesh(cache.stQuantumCore, lumCore));
+        quantumGroup.add(new THREE.Mesh(cache.stQuantumOuter, mats.resVioletGlass));
+        const qCollar = new THREE.Mesh(cache.stQuantumCollar, mats.resFrostAlabaster);
+        qCollar.rotation.set(-0.48, 0.35, 0.42);
+        quantumGroup.add(qCollar);
+        wellGroup.add(quantumGroup);
+
+        root.add(wellGroup);
       } else if (motif === 'command-directive-prism') {
-        // Fun Motif H: Command Directive Prism (My Command Centre) — Executive Planner / Agenda Folio
-        const folio = new THREE.Group();
-        folio.position.y = 0.045;
-        folio.rotation.set(-0.045, 0.26, 0);
+        // Fun Motif H: Command Directive Prism (Command Centre) — Fanned Translucent Glass Folios
+        addResearchDiscPlinth(root, cache, mats);
 
-        // Bound frosted page stack + crystal front/back covers + recessed pearl inner plate
-        folio.add(new THREE.Mesh(cache.cdpPageBlock, mats.opticalFrostedSatin));
+        const cradleCollar = new THREE.Mesh(cache.cdpCradleCollar, mats.resOxfordNavy);
+        cradleCollar.position.y = -0.330;
+        root.add(cradleCollar);
 
-        [-0.044, 0.044].forEach((zCov) => {
-          const cover = new THREE.Mesh(cache.cdpCoverBoard, mats.opticalClearCrystal);
-          cover.position.z = zCov;
-          folio.add(cover);
-        });
+        const folioGroup = new THREE.Group();
+        folioGroup.position.y = -0.025;
+        folioGroup.rotation.set(-0.04, 0.22, 0);
 
-        const innerPlate = new THREE.Mesh(cache.cdpInnerCore, mats.iridescentPearlCore);
-        innerPlate.position.z = 0.036;
-        folio.add(innerPlate);
-
-        // Sculpted champagne-gold spine, cyan inlay channel & 5 binding rings
-        const spine = new THREE.Mesh(cache.cdpSpineCylinder, mats.brushedChampagneGold);
-        spine.position.x = -0.182;
-        folio.add(spine);
-
-        const spineChannel = new THREE.Mesh(cache.cdpSpineChannel, mats.jewelCyanGlass);
-        spineChannel.position.x = -0.228;
-        folio.add(spineChannel);
-
-        [-0.17, -0.085, 0, 0.085, 0.17].forEach((ry) => {
-          const ring = new THREE.Mesh(cache.cdpBindingRing, mats.brushedChampagneGold);
-          ring.position.set(-0.182, ry, 0);
-          folio.add(ring);
-        });
-
-        // 3 gilt champagne-gold page-edge leaf dividers along the right fore-edge (+X)
-        [-0.020, 0, 0.020].forEach((gz) => {
-          const groove = new THREE.Mesh(cache.cdpPageEdgeGroove, mats.brushedChampagneGold);
-          groove.position.set(0.171, 0, gz);
-          folio.add(groove);
-        });
-
-        // Front agenda header bar, pearl focus dot & 4 structured schedule rows
-        const headerBar = new THREE.Mesh(cache.cdpHeaderBar, mats.jewelCyanGlass);
-        headerBar.position.set(0.020, 0.155, 0.056);
-        folio.add(headerBar);
-
-        const headerDot = new THREE.Mesh(cache.cdpHeaderDot, mats.iridescentPearlCore);
-        headerDot.position.set(-0.115, 0.155, 0.057);
-        folio.add(headerDot);
-
-        [
-          { y: 0.075, lineScale: 1.00, checkMat: mats.jewelCyanGlass },
-          { y: 0.005, lineScale: 0.86, checkMat: mats.jewelCobaltGlass },
-          { y: -0.065, lineScale: 0.94, checkMat: mats.jewelCyanGlass },
-          { y: -0.135, lineScale: 0.72, checkMat: mats.jewelCobaltGlass },
-        ].forEach((row) => {
-          const check = new THREE.Mesh(cache.cdpCheckPill, row.checkMat);
-          check.position.set(-0.105, row.y, 0.056);
-          folio.add(check);
-
-          const line = new THREE.Mesh(cache.cdpScheduleLine, mats.brushedChampagneGold);
-          line.scale.x = row.lineScale;
-          line.position.set(0.028 - (1 - row.lineScale) * 0.092, row.y, 0.056);
-          folio.add(line);
-        });
-
-        // Clean minimalist rear-cover framing & vertical cyan accent rule (-Z)
-        [-0.125, 0.125].forEach((bx) => {
-          const barV = new THREE.Mesh(cache.cdpBackFrameBarV, mats.brushedChampagneGold);
-          barV.position.set(bx, 0, -0.056);
-          folio.add(barV);
-        });
-        [-0.195, 0.195].forEach((by) => {
-          const barH = new THREE.Mesh(cache.cdpBackFrameBarH, mats.brushedChampagneGold);
-          barH.position.set(0, by, -0.056);
-          folio.add(barH);
-        });
-        const backSpineRule = new THREE.Mesh(cache.cdpBackFrameBarV, mats.jewelCyanGlass);
-        backSpineRule.scale.set(1.25, 0.82, 1.15);
-        backSpineRule.position.set(-0.088, 0, -0.056);
-        folio.add(backSpineRule);
-
-        // Fore-edge magnetic clasp strap & dual-sided cyan clasp jewels
-        const clasp = new THREE.Mesh(cache.cdpClaspStrap, mats.brushedChampagneGold);
-        clasp.position.set(0.155, 0, 0);
-        folio.add(clasp);
-
-        [-0.063, 0.063].forEach((jz) => {
-          const jewel = new THREE.Mesh(cache.cdpClaspJewel, mats.jewelCyanGlass);
-          jewel.position.set(0.165, 0, jz);
-          folio.add(jewel);
-        });
-
-        // 3 stepped section divider tabs along the fore-edge
-        [
-          { y: 0.155, mat: mats.jewelCyanGlass },
-          { y: 0.088, mat: mats.jewelCobaltGlass },
-          { y: -0.118, mat: mats.brushedChampagneGold },
-        ].forEach((tab) => {
-          const t = new THREE.Mesh(cache.cdpIndexTab, tab.mat);
-          t.position.set(0.182, tab.y, 0);
-          folio.add(t);
-        });
-
-        // Flowing bookmark ribbon & brushed-gold swallowtail ferrule
-        folio.add(new THREE.Mesh(cache.cdpBookmarkRibbon, mats.jewelCyanGlass));
-        const ribbonTip = new THREE.Mesh(cache.cdpRibbonTip, mats.brushedChampagneGold);
-        ribbonTip.position.set(0.032, -0.308, 0.022);
-        ribbonTip.rotation.z = 0.18;
-        folio.add(ribbonTip);
-
-        root.add(folio);
-
-        const cradleStem = new THREE.Mesh(cache.cdpCradleStem, mats.brushedChampagneGold);
-        cradleStem.position.y = -0.270;
-        root.add(cradleStem);
-
-        const baseRing = new THREE.Mesh(cache.cdpBaseRing, mats.jewelCyanGlass);
-        baseRing.position.y = -0.328;
-        root.add(baseRing);
-
-        const base = new THREE.Mesh(cache.cdpBase, mats.brushedChampagneGold);
-        base.position.y = -0.36;
-        root.add(base);
-      } else if (motif === 'wardrobe-lens-lattice') {
-        // Fun Motif I: Wardrobe Lens Lattice (Wardrobe Scout) — Sculptural Couturier Hanger & Tailored Lapel Silhouette
-        const tailorGroup = new THREE.Group();
-        tailorGroup.position.y = 0.0;
-        tailorGroup.rotation.y = 0.18;
-
-        // Designer hanger C-hook, pearl finial & emerald neck collar
-        tailorGroup.add(new THREE.Mesh(cache.wllHangerHook, mats.brushedChampagneGold));
-
-        const hookFinial = new THREE.Mesh(cache.wllHookFinial, mats.iridescentPearlCore);
-        hookFinial.position.set(0.052, 0.272, 0);
-        tailorGroup.add(hookFinial);
-
-        const collarRing = new THREE.Mesh(cache.wllCollarRing, mats.jewelEmeraldGlass);
-        collarRing.position.y = 0.192;
-        tailorGroup.add(collarRing);
-
-        // Contoured crystal shoulder yoke, gold tailoring ridge & emerald shoulder studs
-        tailorGroup.add(new THREE.Mesh(cache.wllShoulderYokeGlass, mats.opticalClearCrystal));
-        tailorGroup.add(new THREE.Mesh(cache.wllShoulderRidgeGold, mats.brushedChampagneGold));
-
-        [-0.282, 0.282].forEach((sx) => {
-          const cap = new THREE.Mesh(cache.wllShoulderEndCap, mats.jewelEmeraldGlass);
-          cap.position.set(sx, 0.084, 0.018);
-          tailorGroup.add(cap);
-        });
-
-        // Contoured tailored jacket panels (explicit positive-winding left/right crystal panels) & luminous pearl plastron
-        tailorGroup.add(new THREE.Mesh(cache.wllCoatPanelR, mats.opticalClearCrystal));
-        tailorGroup.add(new THREE.Mesh(cache.wllCoatPanelL, mats.opticalClearCrystal));
-        tailorGroup.add(new THREE.Mesh(cache.wllShirtPlastron, mats.iridescentPearlCore));
-
-        // Crisp emerald peak lapels clear in front of crystal (+Z), emerald rear collar stand (-Z) & brushed-gold piping
-        const lapelR = new THREE.Mesh(cache.wllLapelBladeR, mats.jewelEmeraldGlass);
-        lapelR.position.z = 0.036;
-        tailorGroup.add(lapelR);
-
-        const lapelL = new THREE.Mesh(cache.wllLapelBladeL, mats.jewelEmeraldGlass);
-        lapelL.position.z = 0.036;
-        tailorGroup.add(lapelL);
-
-        const backCollar = new THREE.Mesh(cache.wllBackCollar, mats.jewelEmeraldGlass);
-        backCollar.position.set(0, 0.156, -0.028);
-        tailorGroup.add(backCollar);
-
-        tailorGroup.add(new THREE.Mesh(cache.wllLapelPipeR, mats.brushedChampagneGold));
-        tailorGroup.add(new THREE.Mesh(cache.wllLapelPipeL, mats.brushedChampagneGold));
-        tailorGroup.add(new THREE.Mesh(cache.wllLapelPipeBackR, mats.brushedChampagneGold));
-        tailorGroup.add(new THREE.Mesh(cache.wllLapelPipeBackL, mats.brushedChampagneGold));
-
-        // Tailored chest pocket welt + emerald pocket square, twin pearl buttons & rear vent seam
-        const pocketWelt = new THREE.Mesh(cache.wllPocketWelt, mats.brushedChampagneGold);
-        pocketWelt.position.set(0.105, 0.016, 0.033);
-        pocketWelt.rotation.z = -0.10;
-        tailorGroup.add(pocketWelt);
-
-        const pocketSquare = new THREE.Mesh(cache.wllPocketSquare, mats.jewelEmeraldGlass);
-        pocketSquare.position.set(0.084, 0.020, 0.034);
-        pocketSquare.rotation.z = -0.10;
-        tailorGroup.add(pocketSquare);
-
-        [-0.062, -0.128].forEach((by) => {
-          const pearl = new THREE.Mesh(cache.wllButtonPearl, mats.iridescentPearlCore);
-          pearl.position.set(0, by, 0.032);
-          tailorGroup.add(pearl);
-
-          const bezel = new THREE.Mesh(cache.wllButtonBezel, mats.brushedChampagneGold);
-          bezel.position.set(0, by, 0.032);
-          tailorGroup.add(bezel);
-        });
-
-        const backVent = new THREE.Mesh(cache.wllBackVentSeam, mats.brushedChampagneGold);
-        backVent.position.set(0, -0.04, -0.026);
-        tailorGroup.add(backVent);
-
-        // Valet trouser crossbar, sapphire inset & refined cobalt fit-measurement orbit
-        const crossbarGold = new THREE.Mesh(cache.wllCrossbarGold, mats.brushedChampagneGold);
-        crossbarGold.position.y = -0.212;
-        tailorGroup.add(crossbarGold);
-
-        const crossbarSapphire = new THREE.Mesh(cache.wllCrossbarSapphire, mats.jewelCobaltGlass);
-        crossbarSapphire.position.y = -0.228;
-        tailorGroup.add(crossbarSapphire);
-
-        const fitHalo = new THREE.Mesh(cache.wllFitHalo, mats.jewelCobaltGlass);
-        fitHalo.position.y = -0.12;
-        fitHalo.rotation.set(Math.PI * 0.5 - 0.22, 0.14, -0.10);
-        tailorGroup.add(fitHalo);
-
-        root.add(tailorGroup);
-
-        const stem = new THREE.Mesh(cache.wllValetStem, mats.brushedChampagneGold);
-        stem.position.y = -0.280;
-        root.add(stem);
-
-        const baseRing = new THREE.Mesh(cache.wllBaseRing, mats.jewelEmeraldGlass);
-        baseRing.position.y = -0.328;
-        root.add(baseRing);
-
-        const base = new THREE.Mesh(cache.wllBase, mats.brushedChampagneGold);
-        base.position.y = -0.36;
-        root.add(base);
-      } else if (motif === 'finance-ledger-vault') {
-        // Fun Motif J: Finance Ledger Vault (Finance Hub) — Circular Reserve Ring, Capital Bars & Double-Entry Ledger Beam
-        const ledgerGroup = new THREE.Group();
-        ledgerGroup.position.y = 0.0;
-        ledgerGroup.rotation.y = 0.20;
-
-        // Concentric gold & optical-crystal circular reserve ring with radial mint ticks
-        const reserveRingCenterY = 0.035;
-        const outerReserve = new THREE.Mesh(cache.flvReserveOuterRing, mats.brushedChampagneGold);
-        outerReserve.position.y = reserveRingCenterY;
-        ledgerGroup.add(outerReserve);
-
-        const innerReserve = new THREE.Mesh(cache.flvReserveGlassRing, mats.opticalClearCrystal);
-        innerReserve.position.y = reserveRingCenterY;
-        ledgerGroup.add(innerReserve);
-
-        for (let k = 0; k < 12; k += 1) {
-          if (k % 3 === 0) continue; // Keep cardinal joints clean for clasps, crown & fulcrum stem
-          const angle = (k * Math.PI) / 6;
-          const tick = new THREE.Mesh(cache.flvMintTick, mats.brushedChampagneGold);
-          tick.position.set(
-            Math.cos(angle) * 0.284,
-            reserveRingCenterY + Math.sin(angle) * 0.284,
-            0
-          );
-          tick.rotation.z = angle - Math.PI * 0.5;
-          ledgerGroup.add(tick);
-        }
-
-        // Left cobalt & right magenta equilibrium clasps + top crown clasp & pearl
-        const eqLeft = new THREE.Mesh(cache.flvEquilibNode, mats.jewelCobaltGlass);
-        eqLeft.position.set(-0.268, reserveRingCenterY, 0);
-        ledgerGroup.add(eqLeft);
-
-        const eqRight = new THREE.Mesh(cache.flvEquilibNode, mats.jewelMagentaGlass);
-        eqRight.position.set(0.268, reserveRingCenterY, 0);
-        ledgerGroup.add(eqRight);
-
-        const crownClasp = new THREE.Mesh(cache.flvCrownClasp, mats.brushedChampagneGold);
-        crownClasp.position.set(0, 0.305, 0);
-        ledgerGroup.add(crownClasp);
-
-        const crownPearl = new THREE.Mesh(cache.flvCrownPearl, mats.iridescentPearlCore);
-        crownPearl.position.set(0, 0.328, 0);
-        ledgerGroup.add(crownPearl);
-
-        // Precision double-entry ledger baseline
-        const ledgerBeam = new THREE.Mesh(cache.flvLedgerBeam, mats.brushedChampagneGold);
-        ledgerBeam.position.y = -0.148;
-        ledgerGroup.add(ledgerBeam);
-
-        const ledgerInlay = new THREE.Mesh(cache.flvLedgerInlay, mats.opticalClearCrystal);
-        ledgerInlay.position.y = -0.148;
-        ledgerGroup.add(ledgerInlay);
-
-        // 4 rising stepped jewel-glass & crystal/pearl capital bars seated flush on the ledger beam
-        const barXs = [-0.114, -0.038, 0.038, 0.114];
-        const barSpecs = [
-          { shellMat: mats.jewelCobaltGlass, coreMat: mats.iridescentPearlCore },
-          { shellMat: mats.opticalClearCrystal, coreMat: mats.iridescentPearlCore },
-          { shellMat: mats.jewelMagentaGlass, coreMat: mats.iridescentPearlCore },
-          { shellMat: mats.jewelCobaltGlass, coreMat: mats.iridescentPearlCore },
-        ];
-        barSpecs.forEach((spec, idx) => {
-          const bx = barXs[idx];
-          const h = cache.flvBarHeights[idx];
-          const sleeve = new THREE.Mesh(cache.flvBarGeos[idx], spec.shellMat);
-          sleeve.position.set(bx, -0.135, 0);
-          ledgerGroup.add(sleeve);
-
-          const core = new THREE.Mesh(cache.flvBarCoreGeos[idx], spec.coreMat);
-          core.position.set(bx, -0.135, 0);
-          ledgerGroup.add(core);
-
-          const cap = new THREE.Mesh(cache.flvBarCap, mats.brushedChampagneGold);
-          cap.position.set(bx, -0.135 + h + 0.007, 0);
-          ledgerGroup.add(cap);
-
-          if (idx === barSpecs.length - 1) {
-            const crownBead = new THREE.Mesh(cache.flvBarCrownBead, mats.iridescentPearlCore);
-            crownBead.scale.setScalar(0.65);
-            crownBead.position.set(bx, -0.135 + h + 0.022, 0);
-            ledgerGroup.add(crownBead);
+        const addFolioWing = (geo, rimGeo, mat, pos, rot, withDirectiveRules = false) => {
+          const wing = new THREE.Group();
+          wing.position.set(pos[0], pos[1], pos[2]);
+          wing.rotation.set(rot[0], rot[1], rot[2]);
+          wing.add(new THREE.Mesh(geo, mat));
+          wing.add(new THREE.Mesh(rimGeo, mats.resBrushedGold));
+          if (withDirectiveRules) {
+            [0.145, 0.088].forEach((ry) => {
+              const rule = new THREE.Mesh(cache.cdpFolioRule, mats.resBrushedGold);
+              rule.position.set(0, ry, 0.043);
+              wing.add(rule);
+            });
           }
-        });
-
-        // Sweeping front (+Z) growth trendline tipped with magenta diamond + clean rear (-Z) reserve seal ring
-        ledgerGroup.add(new THREE.Mesh(cache.flvTrendCurveFront, mats.brushedChampagneGold));
-
-        const tipNode = new THREE.Mesh(cache.flvTrendNode, mats.jewelMagentaGlass);
-        tipNode.position.set(0.142, 0.215, 0.040);
-        ledgerGroup.add(tipNode);
-
-        const backVaultRing = new THREE.Mesh(cache.flvBackVaultRing, mats.brushedChampagneGold);
-        backVaultRing.position.set(0, 0.035, -0.042);
-        ledgerGroup.add(backVaultRing);
-
-        root.add(ledgerGroup);
-
-        const fulcrumStem = new THREE.Mesh(cache.flvFulcrumStem, mats.brushedChampagneGold);
-        fulcrumStem.position.y = -0.278;
-        root.add(fulcrumStem);
-
-        const baseReserveDisc = new THREE.Mesh(cache.flvBaseReserveDisc, mats.opticalClearCrystal);
-        baseReserveDisc.position.y = -0.320;
-        root.add(baseReserveDisc);
-
-        const baseRing = new THREE.Mesh(cache.flvBaseRing, mats.jewelMagentaGlass);
-        baseRing.position.y = -0.332;
-        root.add(baseRing);
-
-        const base = new THREE.Mesh(cache.flvBase, mats.brushedChampagneGold);
-        base.position.y = -0.36;
-        root.add(base);
-      } else if (motif === 'interactive-mechanism-rig') {
-        // Fun Motif K: Interactive Mechanism Rig (Interactive Mechanisms) — Articulated Gear Train & Grashof Four-Bar Linkage
-        const mechChassis = new THREE.Group();
-        mechChassis.position.y = 0.048;
-        mechChassis.rotation.y = 0.16;
-
-        // Outer optical-crystal frame ring & twin brushed champagne-gold bevel rims + 4 bridge stanchions
-        mechChassis.add(new THREE.Mesh(cache.imrOuterFrameRing, mats.opticalClearCrystal));
-        [-0.017, 0.017].forEach((rz) => {
-          const rim = new THREE.Mesh(cache.imrFrameRimGold, mats.brushedChampagneGold);
-          rim.position.z = rz;
-          mechChassis.add(rim);
-        });
-        [0.72, 2.42, 3.86, 5.56].forEach((ang) => {
-          const stanchion = new THREE.Mesh(cache.imrStanchion, mats.brushedChampagneGold);
-          stanchion.position.set(Math.cos(ang) * 0.258, Math.sin(ang) * 0.258, 0);
-          mechChassis.add(stanchion);
-        });
-
-        // Tilted oscillating magenta-glass harmonic gimbal ring with opposing emerald jewel nodes
-        const harmonicRingGroup = new THREE.Group();
-        harmonicRingGroup.rotation.set(0.24, 0.0, 0.28);
-        harmonicRingGroup.add(new THREE.Mesh(cache.imrHarmonicRing, mats.jewelMagentaGlass));
-        [-0.214, 0.214].forEach((gx) => {
-          const gem = new THREE.Mesh(cache.imrBalanceGem, mats.jewelEmeraldGlass);
-          gem.position.x = gx;
-          harmonicRingGroup.add(gem);
-        });
-        mechChassis.add(harmonicRingGroup);
-
-        // Ground Pivot A: 12-tooth brushed-gold drive gear + crystal web + cobalt bearing
-        const driveGearGroup = new THREE.Group();
-        driveGearGroup.position.set(-0.075, -0.025, 0);
-        driveGearGroup.add(new THREE.Mesh(cache.imrDriveGear, mats.brushedChampagneGold));
-        driveGearGroup.add(new THREE.Mesh(cache.imrDriveGearRing, mats.opticalClearCrystal));
-        driveGearGroup.add(new THREE.Mesh(cache.imrDriveBearing, mats.jewelCobaltGlass));
-        mechChassis.add(driveGearGroup);
-
-        const axleA = new THREE.Mesh(cache.imrPivotAxle, mats.brushedChampagneGold);
-        axleA.position.set(-0.075, -0.025, 0);
-        mechChassis.add(axleA);
-        [-0.044, 0.044].forEach((az) => {
-          const cap = new THREE.Mesh(cache.imrPivotPearl, mats.iridescentPearlCore);
-          cap.position.set(-0.075, -0.025, az);
-          mechChassis.add(cap);
-        });
-
-        // Ground Pivot D: 10-tooth cyan-glass pinion gear + gold hub + emerald bearing
-        const pinionGearGroup = new THREE.Group();
-        pinionGearGroup.position.set(0.115, -0.105, 0);
-        pinionGearGroup.add(new THREE.Mesh(cache.imrPinionGear, mats.jewelCyanGlass));
-        pinionGearGroup.add(new THREE.Mesh(cache.imrPinionHub, mats.brushedChampagneGold));
-        pinionGearGroup.add(new THREE.Mesh(cache.imrPinionBearing, mats.jewelEmeraldGlass));
-        mechChassis.add(pinionGearGroup);
-
-        const axleD = new THREE.Mesh(cache.imrPivotAxle, mats.brushedChampagneGold);
-        axleD.position.set(0.115, -0.105, 0);
-        mechChassis.add(axleD);
-        [-0.044, 0.044].forEach((az) => {
-          const cap = new THREE.Mesh(cache.imrPivotJewel, mats.jewelCobaltGlass);
-          cap.position.set(0.115, -0.105, az);
-          mechChassis.add(cap);
-        });
-
-        // Dual-plane Grashof four-bar linkage (front +Z & rear -Z straddling the central gear plane)
-        const crankLinks = [];
-        const couplerLinks = [];
-        const rockerLinks = [];
-        [-0.024, 0.024].forEach((lz) => {
-          const crank = new THREE.Mesh(cache.imrCrankBar, mats.brushedChampagneGold);
-          crank.position.z = lz;
-          mechChassis.add(crank);
-          crankLinks.push(crank);
-
-          const coupler = new THREE.Group();
-          coupler.position.z = lz + (lz > 0 ? 0.011 : -0.011);
-          coupler.add(new THREE.Mesh(cache.imrCouplerBar, mats.opticalClearCrystal));
-          coupler.add(new THREE.Mesh(cache.imrCouplerSpine, mats.jewelEmeraldGlass));
-          mechChassis.add(coupler);
-          couplerLinks.push(coupler);
-
-          const rocker = new THREE.Group();
-          rocker.position.z = lz;
-          rocker.add(new THREE.Mesh(cache.imrRockerBar, mats.opticalClearCrystal));
-          rocker.add(new THREE.Mesh(cache.imrRockerSpine, mats.jewelMagentaGlass));
-          mechChassis.add(rocker);
-          rockerLinks.push(rocker);
-        });
-
-        const buildPivotPin = (jewelMat) => {
-          const pin = new THREE.Group();
-          pin.add(new THREE.Mesh(cache.imrPivotAxle, mats.brushedChampagneGold));
-          [-0.036, 0.036].forEach((pz) => {
-            const collar = new THREE.Mesh(cache.imrPivotCollar, mats.brushedChampagneGold);
-            collar.position.z = pz;
-            pin.add(collar);
-          });
-          [-0.045, 0.045].forEach((pz) => {
-            const gem = new THREE.Mesh(cache.imrPivotJewel, jewelMat);
-            gem.position.z = pz;
-            pin.add(gem);
-          });
-          return pin;
+          folioGroup.add(wing);
         };
 
-        const pinB = buildPivotPin(mats.jewelCyanGlass);
-        mechChassis.add(pinB);
-        const pinC = buildPivotPin(mats.jewelMagentaGlass);
-        mechChassis.add(pinC);
+        // Back-left lavender-violet folio, center royal-indigo peak folio, front-right sapphire-cyan folio
+        addFolioWing(cache.cdpFolioWing, cache.cdpFolioWingRim, funFolioV, [-0.100, -0.030, -0.042], [-0.04, 0.50, 0.11]);
+        addFolioWing(cache.cdpFolioCenter, cache.cdpFolioCenterRim, funFolioI, [0.0, 0.005, -0.015], [-0.02, 0.04, 0.01], true);
+        addFolioWing(cache.cdpFolioWing, cache.cdpFolioWingRim, funFolioC, [0.095, -0.025, 0.035], [0.03, -0.46, -0.10]);
+
+        const orbGroup = new THREE.Group();
+        orbGroup.position.set(0.018, 0.055, 0.108);
+        const orbCore = new THREE.Mesh(cache.cdpDirectiveOrb, funAmbCore);
+        orbCore.renderOrder = 2;
+        orbGroup.add(orbCore);
+        orbGroup.add(new THREE.Mesh(cache.cdpDirectiveShell, funWarmGlass));
+        const orbGimbal = new THREE.Mesh(cache.cdpDirectiveGimbal, mats.resBrushedGold);
+        orbGimbal.rotation.set(0.55, 0.30, -0.25);
+        orbGroup.add(orbGimbal);
+        folioGroup.add(orbGroup);
+
+        root.add(folioGroup);
+      } else if (motif === 'wardrobe-lens-lattice') {
+        // Fun Motif I: Wardrobe Lens Lattice (Wardrobe Scout) — Abstract Tailored Blazer / Sculpted Glass Lapel Shell
+        addResearchDiscPlinth(root, cache, mats);
+
+        const plinthHalo = new THREE.Mesh(cache.wllPlinthHalo, mats.resBrushedGold);
+        plinthHalo.position.y = -0.346;
+        root.add(plinthHalo);
+
+        const blazerGroup = new THREE.Group();
+        blazerGroup.position.y = -0.025;
+        blazerGroup.rotation.y = -1.16;
+
+        blazerGroup.add(new THREE.Mesh(cache.wllBackShell, funSilk));
+        blazerGroup.add(new THREE.Mesh(cache.wllFrontPanelL, funSilk));
+        blazerGroup.add(new THREE.Mesh(cache.wllFrontPanelR, funSilk));
+
+        const lapelL = new THREE.Mesh(cache.wllLapelL, funLapel);
+        lapelL.renderOrder = 1;
+        blazerGroup.add(lapelL);
+
+        const lapelR = new THREE.Mesh(cache.wllLapelR, funLapel);
+        lapelR.renderOrder = 1;
+        blazerGroup.add(lapelR);
+
+        blazerGroup.add(new THREE.Mesh(cache.wllGoldPiping, mats.resBrushedGold));
+
+        // Minimal luminous amber-pearl tailored clasp & shimmer aura
+        const claspGroup = new THREE.Group();
+        claspGroup.position.set(0, -0.064, 0.106);
+        const claspOrb = new THREE.Mesh(cache.wllClaspOrb, funAmbCore);
+        claspOrb.renderOrder = 2;
+        claspGroup.add(claspOrb);
+        claspGroup.add(new THREE.Mesh(cache.wllClaspBezel, mats.resBrushedGold));
+        claspGroup.add(new THREE.Mesh(cache.wllClaspAura, funWarmGlass));
+        blazerGroup.add(claspGroup);
+
+        root.add(blazerGroup);
+      } else if (motif === 'finance-ledger-vault') {
+        // Fun Motif J: Finance Ledger Vault (Finance Hub) — Ascending Crystal Prism Cascade
+        addResearchDiscPlinth(root, cache, mats);
+
+        const datumRing = new THREE.Mesh(cache.flvDatumRing, mats.resBrushedGold);
+        datumRing.position.y = -0.344;
+        root.add(datumRing);
+
+        const cascadeGroup = new THREE.Group();
+        cascadeGroup.position.y = 0.0;
+        cascadeGroup.rotation.y = 0.22;
+
+        const colPositions = [
+          [-0.138, 0.024],
+          [-0.046, -0.014],
+          [0.046, -0.014],
+          [0.138, 0.024],
+        ];
+        const colSpecs = [
+          { shellMat: mats.funEmeraldGlass, coreMat: funMintCore },
+          { shellMat: mats.resCyanGlass, coreMat: funEmCyan },
+          { shellMat: mats.resIndigoGlass, coreMat: fresGlass },
+          { shellMat: mats.resVioletGlass, coreMat: funEmCyan },
+        ];
+        const colBaseY = -0.342;
+        colSpecs.forEach((spec, idx) => {
+          const [cx, cz] = colPositions[idx];
+          const h = cache.flvColumnHeights[idx];
+
+          const colShell = new THREE.Mesh(cache.flvColumnGeos[idx], spec.shellMat);
+          colShell.position.set(cx, colBaseY, cz);
+          cascadeGroup.add(colShell);
+
+          const colCore = new THREE.Mesh(cache.flvColumnCoreGeos[idx], spec.coreMat);
+          colCore.position.set(cx, colBaseY, cz);
+          cascadeGroup.add(colCore);
+
+          const cap = new THREE.Mesh(cache.flvColumnCap, mats.resBrushedGold);
+          cap.position.set(cx, colBaseY + h + 0.0045, cz);
+          cascadeGroup.add(cap);
+
+          const capLip = new THREE.Mesh(cache.flvColumnCapLip, mats.resBrushedGold);
+          capLip.position.set(cx, colBaseY + h + 0.011, cz);
+          cascadeGroup.add(capLip);
+        });
+
+        const balanceRingGroup = new THREE.Group();
+        balanceRingGroup.position.y = -0.035;
+        balanceRingGroup.rotation.set(0.66, 0.24, -0.36);
+        balanceRingGroup.add(new THREE.Mesh(cache.flvBalanceRingGold, mats.resBrushedGold));
+        balanceRingGroup.add(new THREE.Mesh(cache.flvBalanceRingGlass, fresGlass));
+        const counterBead = new THREE.Mesh(cache.flvCounterBead, mats.resBrushedGold);
+        counterBead.position.set(-0.278, 0, 0);
+        balanceRingGroup.add(counterBead);
+        cascadeGroup.add(balanceRingGroup);
+
+        const poiseGroup = new THREE.Group();
+        poiseGroup.position.set(0.138, colBaseY + cache.flvColumnHeights[3] + 0.072, 0.024);
+        const poiseCore = new THREE.Mesh(cache.flvPoiseNode, funAmbCore);
+        poiseCore.renderOrder = 2;
+        poiseGroup.add(poiseCore);
+        poiseGroup.add(new THREE.Mesh(cache.flvPoiseShell, funWarmGlass));
+        cascadeGroup.add(poiseGroup);
+
+        root.add(cascadeGroup);
+      } else if (motif === 'interactive-mechanism-rig') {
+        // Fun Motif K: Interactive Mechanism Rig (Interactive Mechanisms) — Exploded Holographic Mechatronic Core
+        addResearchDiscPlinth(root, cache, mats);
+
+        const emitterBase = new THREE.Mesh(cache.imrEmitterBase, mats.resOxfordNavy);
+        emitterBase.position.y = -0.336;
+        root.add(emitterBase);
+
+        const emitterRim = new THREE.Mesh(cache.imrEmitterRim, mats.resBrushedGold);
+        emitterRim.position.y = -0.324;
+        root.add(emitterRim);
+
+        const explodedGroup = new THREE.Group();
+        explodedGroup.position.y = 0.045;
+        explodedGroup.rotation.set(0.30, 0.34, -0.24);
+
+        // Coaxial & orthogonal brushed-gold calibration hairlines linking the exploded layers
+        explodedGroup.add(new THREE.Mesh(cache.imrCalibHairlines, mats.resBrushedGold));
+        [-0.198, 0.198].forEach((az) => {
+          const node = new THREE.Mesh(cache.imrAxisNode, mats.resBrushedGold);
+          node.position.set(0, 0, az);
+          explodedGroup.add(node);
+        });
+
+        // Central luminous pearl/cyan core sphere
+        const coreOrb = new THREE.Mesh(cache.imrCoreOrb, funMintCore);
+        coreOrb.renderOrder = 2;
+        explodedGroup.add(coreOrb);
+        explodedGroup.add(new THREE.Mesh(cache.imrCoreShell, fresGlass));
+        const coreMeridian = new THREE.Mesh(cache.imrCoreMeridian, mats.resBrushedGold);
+        coreMeridian.rotation.set(0.55, 0.28, 0);
+        explodedGroup.add(coreMeridian);
+
+        // Layer 1 (rear coaxial): 2 opposing Oxford-indigo bevelled arcs + fine gold ring
+        const layerBackGroup = new THREE.Group();
+        layerBackGroup.position.z = -0.150;
+        [0, Math.PI].forEach((ang) => {
+          const arc = new THREE.Mesh(cache.imrLayerBackArc, funFolioI);
+          arc.rotation.z = ang;
+          layerBackGroup.add(arc);
+        });
+        layerBackGroup.add(new THREE.Mesh(cache.imrLayerBackRing, mats.resBrushedGold));
+        explodedGroup.add(layerBackGroup);
+
+        // Layer 2 (mid coaxial): 3 symmetric 120-deg emerald-teal -> cyan cutaway plates + radial caliper ticks
+        const layerMidGroup = new THREE.Group();
+        layerMidGroup.position.z = 0;
+        for (let k = 0; k < 3; k += 1) {
+          const arc = new THREE.Mesh(cache.imrLayerMidArc, funEmCyan);
+          arc.rotation.z = (k * Math.PI * 2) / 3;
+          layerMidGroup.add(arc);
+        }
+        layerMidGroup.add(new THREE.Mesh(cache.imrLayerMidTicks, mats.resBrushedGold));
+        explodedGroup.add(layerMidGroup);
+
+        // Layer 3 (front coaxial): 2 opposing luminous cyan inspection lens arcs + gold reticle
+        const layerFrontGroup = new THREE.Group();
+        layerFrontGroup.position.z = 0.150;
+        [Math.PI * 0.5, Math.PI * 1.5].forEach((ang) => {
+          const arc = new THREE.Mesh(cache.imrLayerFrontArc, funFolioC);
+          arc.rotation.z = ang;
+          layerFrontGroup.add(arc);
+        });
+        layerFrontGroup.add(new THREE.Mesh(cache.imrLayerFrontReticle, mats.resBrushedGold));
+        explodedGroup.add(layerFrontGroup);
 
         const rigParts = {
-          driveGearGroup,
-          pinionGearGroup,
-          crankLinks,
-          couplerLinks,
-          rockerLinks,
-          pinB,
-          pinC,
-          harmonicRingGroup,
+          layerBackGroup,
+          layerMidGroup,
+          layerFrontGroup,
+          coreMeridian,
         };
-        updateInteractiveMechanismRig(rigParts, 0.65);
+        updateInteractiveMechanismRig(rigParts, 0.25);
         root.userData.mechanismRig = rigParts;
-        root.add(mechChassis);
-
-        // Levitating magnetic collar + base ring seated flush with sibling sculptures (bottom -0.386)
-        const levRing = new THREE.Mesh(cache.imrLevRing, mats.opticalClearCrystal);
-        levRing.position.y = -0.296;
-        root.add(levRing);
-
-        const baseRing = new THREE.Mesh(cache.imrBaseRing, mats.jewelCyanGlass);
-        baseRing.position.y = -0.332;
-        root.add(baseRing);
-
-        const base = new THREE.Mesh(cache.imrBase, mats.brushedChampagneGold);
-        base.position.y = -0.36;
-        root.add(base);
+        root.add(explodedGroup);
       } else {
-        // Motif D: Optical Crystal Torus / Lens Assembly & Brushed-Gold Ribs
-        const assembly = new THREE.Group();
-        assembly.rotation.x = 0.24;
-        assembly.rotation.y = 0.16;
-        assembly.add(new THREE.Mesh(cache.lensOuterTorus, mats.opticalClearCrystal));
-        assembly.add(new THREE.Mesh(cache.lensInnerSapphire, mats.opticalSapphireCrystal));
+        // Fallback: luminous optical prism node
+        addResearchDiscPlinth(root, cache, mats);
+        const fallbackOrb = new THREE.Mesh(cache.ranCoreShell, mats.resClearGlass);
+        fallbackOrb.position.y = 0.0;
+        root.add(fallbackOrb);
+      }
 
-        [-0.085, 0, 0.085].forEach((zOff) => {
-          const bead = new THREE.Mesh(cache.lensFocalBead, mats.iridescentPearlCore);
-          bead.position.z = zOff;
-          assembly.add(bead);
-        });
-
-        cache.lensRibs.forEach((geo) => {
-          assembly.add(new THREE.Mesh(geo, mats.brushedChampagneGold));
-        });
-        root.add(assembly);
-
-        const base = new THREE.Mesh(cache.lensCollar, mats.brushedChampagneGold);
-        base.position.y = -0.36;
-        root.add(base);
+      if (isNormalizedWorkMotif(motif)) {
+        root.scale.setScalar(1);
+        root.position.set(0, 0, 0);
+        root.updateMatrixWorld(true);
+        const bbox = new THREE.Box3().setFromObject(root);
+        const rawH = Math.max(bbox.max.y - bbox.min.y, 0.1);
+        const rawSpanXZ = Math.max(bbox.max.x - bbox.min.x, bbox.max.z - bbox.min.z, 0.1);
+        const RESEARCH_TARGET_HEIGHT = 0.94;
+        const RESEARCH_MAX_SPAN_XZ = 1.04;
+        const normScale = Math.min(RESEARCH_TARGET_HEIGHT / rawH, RESEARCH_MAX_SPAN_XZ / rawSpanXZ);
+        root.scale.setScalar(normScale);
+        root.position.y = -0.36 - bbox.min.y * normScale;
+        root.userData.normHeight = Number((rawH * normScale).toFixed(4));
+        root.userData.normMinY = Number((bbox.min.y * normScale + root.position.y).toFixed(4));
       }
 
       return root;
@@ -4295,7 +6244,7 @@
       trimMesh.renderOrder = -1;
       group.add(trimMesh);
 
-      const coasterGeo = track(new THREE.RingGeometry(0.24, 0.252, 44));
+      const coasterGeo = track(new THREE.RingGeometry(0.268, 0.280, 44));
       coasterGeo.rotateX(-Math.PI * 0.5);
       const coasters = [];
       for (let c = 0; c < ITEMS_PER_SHELF; c += 1) {
@@ -4638,9 +6587,11 @@
       const motifGroup = new THREE.Group();
       tiltGroup.add(motifGroup);
 
+      const slotResMats = createSlotResearchMaterials(slotIdx);
+
       const motifNodes = {};
       MOTIF_KEYS.forEach((mKey) => {
-        const node = buildWorkSculpture(mKey, mats);
+        const node = buildWorkSculpture(mKey, mats, slotResMats);
         node.visible = false;
         motifGroup.add(node);
         motifNodes[mKey] = node;
@@ -4663,6 +6614,7 @@
         tiltGroup,
         motifGroup,
         motifNodes,
+        researchUniforms: slotResMats.uniforms,
         contactShadow,
         contactShadowMat,
         causticDisc,
@@ -4678,6 +6630,7 @@
         countInShelf: 3,
         placardEl: null,
         boundWorkId: null,
+        boundMode: null,
       };
     }
 
@@ -4689,10 +6642,14 @@
       const title = document.createElement('span');
       title.className = 'terrace-label-title';
 
+      const category = document.createElement('span');
+      category.className = 'terrace-label-category';
+      category.hidden = true;
+
       const yr = document.createElement('span');
       yr.className = 'terrace-label-year';
 
-      btn.append(title, yr);
+      btn.append(title, category, yr);
       btn.addEventListener('click', () => {
         const wid = btn.dataset.workId;
         if (wid && typeof onOpenWork === 'function') onOpenWork(wid, btn);
@@ -4708,7 +6665,24 @@
       return btn;
     }
 
-    const FUN_WORK_SLUG_MOTIFS = {
+    const WORK_SLUG_MOTIFS = {
+      'tacit_collusion_control': 'collusion-audit-prism',
+      'tacit-collusion-control': 'collusion-audit-prism',
+      'multi_agent_compliance': 'compliance-gate-prism',
+      'multi-agent-compliance': 'compliance-gate-prism',
+      'mphys_thesis': 'aero-pde',
+      'mphys-thesis-neural-operators': 'aero-pde',
+      'ukqhack26': 'quantum-bifurcation',
+      'uk-quantum-hackathon-2026': 'quantum-bifurcation',
+      'universal-quantum': 'qec-lattice',
+      'fault-tolerant-qec': 'qec-lattice',
+      'tmms_quantum_dots_dbr': 'dbr-cavity',
+      'tmms-quantum-dots-dbr': 'dbr-cavity',
+      'quantum_entanglement': 'entangled-photons',
+      'quantum-entanglement': 'entangled-photons',
+      'nqcc': 'trapped-ions',
+      'trapped-ions-hardware': 'trapped-ions',
+      'epq': 'spacetime-quanta',
       'my-command-centre': 'command-directive-prism',
       'my_command_centre': 'command-directive-prism',
       'wardrobe-scout': 'wardrobe-lens-lattice',
@@ -4726,8 +6700,8 @@
       }
       if (work) {
         const key = String(work.slug || work.id || '').trim().toLowerCase();
-        if (FUN_WORK_SLUG_MOTIFS[key]) {
-          return FUN_WORK_SLUG_MOTIFS[key];
+        if (WORK_SLUG_MOTIFS[key]) {
+          return WORK_SLUG_MOTIFS[key];
         }
       }
       return MOTIF_KEYS[fallbackIndex % MOTIF_KEYS.length];
@@ -4750,15 +6724,50 @@
       slot.contactShadow.visible = true;
       slot.causticDisc.visible = true;
 
-      if (slot.placardEl && slot.boundWorkId !== w.id) {
+      if (slot.placardEl && (slot.boundWorkId !== w.id || slot.boundMode !== currentWorksMode)) {
         slot.boundWorkId = w.id;
+        slot.boundMode = currentWorksMode;
         const el = slot.placardEl;
         el.dataset.workId = w.id;
-        el.setAttribute('aria-label', `Open preview for ${w.title}`);
         const titleEl = el.querySelector('.terrace-label-title');
+        const catEl = el.querySelector('.terrace-label-category');
         const yrEl = el.querySelector('.terrace-label-year');
-        if (titleEl) titleEl.textContent = w.shortTitle || w.title || '';
-        if (yrEl) yrEl.textContent = formatYearOnly(w.year, w.date);
+        const titleText = w.shortTitle || w.title || '';
+        const yearText = formatYearOnly(w.year, w.date);
+        if (titleEl) titleEl.textContent = titleText;
+        if (currentWorksMode === 'research') {
+          const classificationText = String(
+            w.categoryLabel || w.classification || w.placardLabel || ''
+          ).trim();
+          el.classList.add('work-terrace-label--classification');
+          el.classList.remove('work-terrace-label--fun');
+          el.setAttribute(
+            'aria-label',
+            classificationText
+              ? `Open preview for ${w.title} — ${classificationText}${yearText ? ` (${yearText})` : ''}`
+              : `Open preview for ${w.title}${yearText ? ` (${yearText})` : ''}`
+          );
+          if (catEl) {
+            catEl.textContent = classificationText;
+            catEl.hidden = !classificationText;
+          }
+          if (yrEl) {
+            yrEl.textContent = yearText;
+            yrEl.hidden = !yearText;
+          }
+        } else {
+          el.classList.remove('work-terrace-label--classification');
+          el.classList.add('work-terrace-label--fun');
+          el.setAttribute('aria-label', `Open preview for ${w.title}`);
+          if (catEl) {
+            catEl.textContent = '';
+            catEl.hidden = true;
+          }
+          if (yrEl) {
+            yrEl.textContent = yearText;
+            yrEl.hidden = !yearText;
+          }
+        }
       }
     }
 
@@ -5210,7 +7219,14 @@
         const theta = t * 0.52;
         ukqhackGadroonPts.push(new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r));
       }
-      const ukqhackGadroon = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ukqhackGadroonPts), 16, 0.0095, 8, false));
+      const ukqhackGadroonCurve = new THREE.CatmullRomCurve3(ukqhackGadroonPts);
+      const ukqhackGadroonList = [];
+      for (let i = 0; i < 18; i += 1) {
+        const g = new THREE.TubeGeometry(ukqhackGadroonCurve, 16, 0.0095, 8, false);
+        g.rotateY((i / 18) * Math.PI * 2);
+        ukqhackGadroonList.push(g);
+      }
+      const ukqhackGadroonsMerged = createMergedBufferGeo(ukqhackGadroonList);
 
       // 3. Tapered concave trumpet stem + subtle vertical relief ribs
       const ukqhackStem = track(new THREE.LatheGeometry([
@@ -5223,13 +7239,20 @@
       ], 36));
       ukqhackStem.computeVertexNormals();
 
-      const ukqhackStemRib = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      const ukqhackStemRibCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0.094, -0.140, 0),
         new THREE.Vector3(0.079, -0.092, 0),
         new THREE.Vector3(0.064, -0.032, 0),
         new THREE.Vector3(0.057, 0.016, 0),
         new THREE.Vector3(0.066, 0.040, 0),
-      ]), 16, 0.0045, 7, false));
+      ]);
+      const ukqhackStemRibList = [];
+      for (let i = 0; i < 8; i += 1) {
+        const ribG = new THREE.TubeGeometry(ukqhackStemRibCurve, 16, 0.0045, 7, false);
+        ribG.rotateY((i / 8) * Math.PI * 2);
+        ukqhackStemRibList.push(ribG);
+      }
+      const ukqhackStemRibsMerged = createMergedBufferGeo(ukqhackStemRibList);
 
       // 4. Front circular NQCC medallion assembly
       const ukqhackMedallionBezel = track(new THREE.CylinderGeometry(0.082, 0.086, 0.022, 36));
@@ -5245,7 +7268,17 @@
       const ukqhackKnopRing = track(new THREE.TorusGeometry(0.072, 0.012, 14, 32));
       ukqhackKnopRing.rotateX(Math.PI * 0.5);
       const ukqhackKnopCore = track(new THREE.CylinderGeometry(0.064, 0.060, 0.036, 28));
-      const ukqhackKnopBead = track(new THREE.SphereGeometry(0.014, 14, 12));
+      const ukqhackKnopGoldList = [];
+      const ukqhackKnopPearlList = [];
+      for (let i = 0; i < 16; i += 1) {
+        const theta = (i / 16) * Math.PI * 2;
+        const beadG = new THREE.SphereGeometry(0.014, 14, 12);
+        beadG.translate(Math.cos(theta) * 0.074, 0.071, Math.sin(theta) * 0.074);
+        if (i % 2 === 0) ukqhackKnopGoldList.push(beadG);
+        else ukqhackKnopPearlList.push(beadG);
+      }
+      const ukqhackKnopGoldBeadsMerged = createMergedBufferGeo(ukqhackKnopGoldList);
+      const ukqhackKnopPearlBeadsMerged = createMergedBufferGeo(ukqhackKnopPearlList);
       const ukqhackCollar = track(new THREE.LatheGeometry([
         new THREE.Vector2(0.058, 0.092),
         new THREE.Vector2(0.082, 0.102),
@@ -5297,9 +7330,37 @@
       // 1. Sculpted circular plate rim & stylized meander cues (outer radius 0.330, scaled by 0.92 => geom bottom 0.3036)
       const fivesRimOuter = track(new THREE.TorusGeometry(0.304, 0.026, 18, 64));
       fivesRimOuter.scale(1, 1, 0.65);
-      const fivesMeanderOuter = track(new THREE.BoxGeometry(0.024, 0.008, 0.009));
-      const fivesMeanderInner = track(new THREE.BoxGeometry(0.009, 0.018, 0.009));
-      const fivesRimBead = track(new THREE.SphereGeometry(0.0072, 10, 8));
+      const fivesMeanderOuterList = [];
+      const fivesMeanderInnerList = [];
+      for (let i = 0; i < 28; i += 1) {
+        const theta = (i / 28) * Math.PI * 2;
+        const rM = 0.304;
+        const cx = Math.cos(theta) * rM;
+        const cy = Math.sin(theta) * rM;
+
+        const outerBar = new THREE.BoxGeometry(0.024, 0.008, 0.009);
+        outerBar.translate(0.004, 0, 0);
+        outerBar.rotateZ(theta);
+        outerBar.translate(cx, cy, 0.012);
+        fivesMeanderOuterList.push(outerBar);
+
+        const innerBar = new THREE.BoxGeometry(0.009, 0.018, 0.009);
+        innerBar.translate(-0.005, 0, 0);
+        innerBar.rotateZ(theta);
+        innerBar.translate(cx, cy, 0.012);
+        fivesMeanderInnerList.push(innerBar);
+      }
+      const fivesMeanderOuterMerged = createMergedBufferGeo(fivesMeanderOuterList);
+      const fivesMeanderInnerMerged = createMergedBufferGeo(fivesMeanderInnerList);
+
+      const fivesRimBeadList = [];
+      for (let i = 0; i < 44; i += 1) {
+        const theta = (i / 44) * Math.PI * 2;
+        const beadG = new THREE.SphereGeometry(0.0072, 10, 8);
+        beadG.translate(Math.cos(theta) * 0.270, Math.sin(theta) * 0.270, 0.014);
+        fivesRimBeadList.push(beadG);
+      }
+      const fivesRimBeadsMerged = createMergedBufferGeo(fivesRimBeadList);
 
       // Stepped concave optical crystal lip, translucent sapphire dish & domed rear shell
       const fivesConcaveBevel = track(new THREE.LatheGeometry([
@@ -5332,7 +7393,15 @@
 
       // 2. Upper-center braided medallion & Fleur-de-lis crest
       const fivesMedallionBezel = track(new THREE.TorusGeometry(0.068, 0.0095, 12, 36));
-      const fivesMedallionRope = track(new THREE.BoxGeometry(0.007, 0.016, 0.009));
+      const fivesMedallionRopeList = [];
+      for (let i = 0; i < 24; i += 1) {
+        const theta = (i / 24) * Math.PI * 2;
+        const ropeG = new THREE.BoxGeometry(0.007, 0.016, 0.009);
+        ropeG.rotateZ(theta + 0.48);
+        ropeG.translate(Math.cos(theta) * 0.068, Math.sin(theta) * 0.068, 0.005);
+        fivesMedallionRopeList.push(ropeG);
+      }
+      const fivesMedallionRopeMerged = createMergedBufferGeo(fivesMedallionRopeList);
       const fivesMedallionDisc = track(new THREE.CylinderGeometry(0.059, 0.059, 0.008, 36));
       fivesMedallionDisc.rotateX(Math.PI * 0.5);
       const fivesMedallionRing = track(new THREE.TorusGeometry(0.050, 0.0028, 8, 36));
@@ -5480,6 +7549,7 @@
 
       const mphysDegreeGoldFrame = makeChamferedFrameGeo(0.444, 0.568, 0.036, 0.414, 0.538, 0.030, 0.042, 0.003);
       const mphysDegreeGoldFillet = makeChamferedFrameGeo(0.296, 0.418, 0.010, 0.286, 0.408, 0.008, 0.003, 0.001);
+      const mphysFrontSheenGeo = track(new THREE.PlaneGeometry(0.308, 0.430));
       const mphysSidePrismFin = makeNonIndexedOcta(0.022, 0.45, 7.6, 0.72);
       const mphysCornerPearl = track(new THREE.SphereGeometry(0.0085, 12, 10));
       const mphysCrownWingFacet = makeNonIndexedOcta(0.016, 1.35, 0.72, 0.58);
@@ -5673,7 +7743,229 @@
       ]);
       const efaHandle = track(new THREE.TubeGeometry(efaHandleCurve, 40, 0.0135, 12, false));
 
-      // Trophy 9: oxford-summit-emblem — Grand Architectural Summit Convocation Hall With Formatted Summit Logo Crest
+      // Chamfered pill/stadium plinth helper
+      const makeStadiumShape = (w, d, r) => {
+        const hw = w * 0.5;
+        const hd = d * 0.5;
+        const cr = Math.min(r, hw * 0.9, hd * 0.9);
+        const s = new THREE.Shape();
+        s.moveTo(-hw + cr, -hd);
+        s.lineTo(hw - cr, -hd);
+        s.quadraticCurveTo(hw, -hd, hw, -hd + cr);
+        s.lineTo(hw, hd - cr);
+        s.quadraticCurveTo(hw, hd, hw - cr, hd);
+        s.lineTo(-hw + cr, hd);
+        s.quadraticCurveTo(-hw, hd, -hw, hd - cr);
+        s.lineTo(-hw, -hd + cr);
+        s.quadraticCurveTo(-hw, -hd, -hw + cr, -hd);
+        s.closePath();
+        return s;
+      };
+
+      // Trophy 9: oxford-summit-emblem — Sleek Floating Crystal Medallion Halo
+      // Slim chamfered optical-glass & champagne-gold circular base disc (y in [-0.360, -0.312])
+      const summitBaseGlassDisc = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.001, -0.354),
+        new THREE.Vector2(0.194, -0.354),
+        new THREE.Vector2(0.194, -0.340),
+        new THREE.Vector2(0.184, -0.320),
+        new THREE.Vector2(0.174, -0.312),
+        new THREE.Vector2(0.001, -0.312),
+      ], 48));
+      summitBaseGlassDisc.computeVertexNormals();
+
+      const summitBasePearlCore = track(new THREE.CylinderGeometry(0.146, 0.156, 0.024, 40));
+      summitBasePearlCore.translate(0, -0.333, 0);
+
+      const summitBaseTrimList = [];
+      const sbBot = new THREE.TorusGeometry(0.194, 0.0065, 14, 48);
+      sbBot.rotateX(Math.PI * 0.5);
+      sbBot.translate(0, -0.3535, 0);
+      summitBaseTrimList.push(sbBot);
+
+      const sbTop = new THREE.TorusGeometry(0.174, 0.0050, 12, 48);
+      sbTop.rotateX(Math.PI * 0.5);
+      sbTop.translate(0, -0.313, 0);
+      summitBaseTrimList.push(sbTop);
+
+      // Minimalist curved champagne-gold cradle saddle at 6 o'clock seating the outer halo cleanly onto the base disc
+      const saddleCurvePts = [];
+      for (let i = 0; i <= 14; i += 1) {
+        const ang = -Math.PI * 0.5 - 0.30 + (0.60 * i) / 14;
+        saddleCurvePts.push(new THREE.Vector3(Math.cos(ang) * 0.298, 0.012 + Math.sin(ang) * 0.298, 0));
+      }
+      summitBaseTrimList.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(saddleCurvePts), 20, 0.0062, 10, false));
+      const saddleFoot = new THREE.CylinderGeometry(0.028, 0.044, 0.028, 20);
+      saddleFoot.translate(0, -0.299, 0);
+      summitBaseTrimList.push(saddleFoot);
+      const summitBaseGoldTrimMerged = createMergedBufferGeo(summitBaseTrimList);
+
+      // Prominent circular Oxford Physics Summit crest + beveled optical-glass medallion surround (centered y = +0.012)
+      const summitCrestBack = track(new THREE.CylinderGeometry(0.172, 0.172, 0.018, 56));
+      summitCrestBack.rotateX(Math.PI * 0.5);
+      const summitCrestFace = track(new THREE.CircleGeometry(0.168, 56));
+      const summitCrestBezel = track(new THREE.TorusGeometry(0.172, 0.0072, 14, 56));
+
+      const summitGlassMedallion = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.170, -0.014),
+        new THREE.Vector2(0.179, -0.022),
+        new THREE.Vector2(0.220, -0.022),
+        new THREE.Vector2(0.236, -0.010),
+        new THREE.Vector2(0.236, 0.010),
+        new THREE.Vector2(0.220, 0.022),
+        new THREE.Vector2(0.179, 0.022),
+        new THREE.Vector2(0.170, 0.014),
+      ], 64));
+      summitGlassMedallion.rotateX(Math.PI * 0.5);
+      summitGlassMedallion.computeVertexNormals();
+
+      const summitGlassCoverLens = track(new THREE.CircleGeometry(0.167, 48));
+
+      // Slender smooth outer halo ring (r in [0.272, 0.296]) + delicate brushed-gold hairline hardware
+      const summitOuterHaloRing = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.272, -0.007),
+        new THREE.Vector2(0.278, -0.010),
+        new THREE.Vector2(0.290, -0.010),
+        new THREE.Vector2(0.296, -0.006),
+        new THREE.Vector2(0.296, 0.006),
+        new THREE.Vector2(0.290, 0.010),
+        new THREE.Vector2(0.278, 0.010),
+        new THREE.Vector2(0.272, 0.007),
+      ], 72));
+      summitOuterHaloRing.rotateX(Math.PI * 0.5);
+      summitOuterHaloRing.computeVertexNormals();
+
+      const haloHwList = [];
+      haloHwList.push(new THREE.TorusGeometry(0.236, 0.0054, 12, 64));
+      haloHwList.push(new THREE.TorusGeometry(0.272, 0.0032, 10, 64));
+      haloHwList.push(new THREE.TorusGeometry(0.296, 0.0036, 10, 64));
+      [-1, 1].forEach((sideSign) => {
+        const pin = new THREE.CylinderGeometry(0.0034, 0.0034, 0.038, 10);
+        pin.rotateZ(Math.PI * 0.5);
+        pin.translate(sideSign * 0.2545, 0, 0);
+        haloHwList.push(pin);
+      });
+      const summitHaloHardwareMerged = createMergedBufferGeo(haloHwList);
+
+      // Trophy 10: oups-president-crest — Regal Interlocking Armillary Core
+      const createBeveledArmillaryBandGeo = (radius, bandWidth, bandThickness, bevel = 0.0045, radialSegs = 72) => {
+        const rIn = radius - bandThickness * 0.5;
+        const rOut = radius + bandThickness * 0.5;
+        const hw = bandWidth * 0.5;
+        const b = Math.min(bevel, bandThickness * 0.38, bandWidth * 0.28);
+        const profile = [
+          new THREE.Vector2(rIn + b, -hw),
+          new THREE.Vector2(rOut - b, -hw),
+          new THREE.Vector2(rOut, -hw + b),
+          new THREE.Vector2(rOut, hw - b),
+          new THREE.Vector2(rOut - b, hw),
+          new THREE.Vector2(rIn + b, hw),
+          new THREE.Vector2(rIn, hw - b),
+          new THREE.Vector2(rIn, -hw + b),
+          new THREE.Vector2(rIn + b, -hw),
+        ];
+        const geo = new THREE.LatheGeometry(profile, radialSegs);
+        geo.computeVertexNormals();
+        return track(geo);
+      };
+
+      // Slim chamfered Oxford-navy & brushed-gold disc plinth (y in [-0.360, -0.294])
+      const oupsPlinthDisc = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.001, -0.360),
+        new THREE.Vector2(0.214, -0.360),
+        new THREE.Vector2(0.214, -0.344),
+        new THREE.Vector2(0.194, -0.314),
+        new THREE.Vector2(0.176, -0.304),
+        new THREE.Vector2(0.001, -0.304),
+      ], 48));
+      oupsPlinthDisc.computeVertexNormals();
+
+      const oupsPlinthGoldBase = track(new THREE.TorusGeometry(0.212, 0.0072, 12, 48));
+      oupsPlinthGoldBase.rotateX(Math.PI * 0.5);
+      const oupsPlinthGoldTop = track(new THREE.TorusGeometry(0.178, 0.0058, 12, 48));
+      oupsPlinthGoldTop.rotateX(Math.PI * 0.5);
+
+      const oupsPedestalStem = track(new THREE.LatheGeometry([
+        new THREE.Vector2(0.001, -0.305),
+        new THREE.Vector2(0.074, -0.305),
+        new THREE.Vector2(0.056, -0.292),
+        new THREE.Vector2(0.025, -0.268),
+        new THREE.Vector2(0.028, -0.252),
+        new THREE.Vector2(0.048, -0.238),
+        new THREE.Vector2(0.048, -0.232),
+        new THREE.Vector2(0.001, -0.232),
+      ], 32));
+      oupsPedestalStem.computeVertexNormals();
+
+      // 4 Thick Beveled Interlocking Orbital Bands (centered at y = +0.048)
+      const oupsBandMeridian = createBeveledArmillaryBandGeo(0.286, 0.040, 0.020, 0.0045, 76);
+      const oupsBandEcliptic = createBeveledArmillaryBandGeo(0.258, 0.048, 0.018, 0.0045, 72);
+      const oupsBandIndigo = createBeveledArmillaryBandGeo(0.230, 0.050, 0.019, 0.0045, 72);
+      const oupsBandInner = createBeveledArmillaryBandGeo(0.194, 0.024, 0.012, 0.0032, 64);
+
+      const oupsEclipticRimList = [];
+      [-0.022, 0.022].forEach((ry) => {
+        const rim = new THREE.TorusGeometry(0.267, 0.0036, 8, 64);
+        rim.rotateX(Math.PI * 0.5);
+        rim.translate(0, ry, 0);
+        oupsEclipticRimList.push(rim);
+      });
+      const oupsEclipticGoldRims = createMergedBufferGeo(oupsEclipticRimList);
+
+      const oupsMeridianNodesList = [];
+      for (let i = 0; i < 8; i += 1) {
+        const th = (i / 8) * Math.PI * 2;
+        const pip = new THREE.SphereGeometry(0.0085, 10, 8);
+        pip.translate(Math.cos(th) * 0.298, 0, Math.sin(th) * 0.298);
+        oupsMeridianNodesList.push(pip);
+      }
+      const oupsMeridianNodesMerged = createMergedBufferGeo(oupsMeridianNodesList);
+
+      const oupsInnerGoldList = [];
+      [-0.011, 0.011].forEach((ry) => {
+        const rim = new THREE.TorusGeometry(0.200, 0.0028, 8, 56);
+        rim.rotateX(Math.PI * 0.5);
+        rim.translate(0, ry, 0);
+        oupsInnerGoldList.push(rim);
+      });
+      for (let i = 0; i < 4; i += 1) {
+        const th = (i / 4) * Math.PI * 2;
+        const bead = new THREE.SphereGeometry(0.0072, 10, 8);
+        bead.translate(Math.cos(th) * 0.202, 0, Math.sin(th) * 0.202);
+        oupsInnerGoldList.push(bead);
+      }
+      const oupsInnerRingGoldMerged = createMergedBufferGeo(oupsInnerGoldList);
+
+      const oupsPolarFinial = track(new THREE.OctahedronGeometry(0.022, 0)).toNonIndexed();
+      oupsPolarFinial.scale(0.75, 1.45, 0.75);
+      oupsPolarFinial.computeVertexNormals();
+      track(oupsPolarFinial);
+
+      // Luminous Core Sphere + Outer Glass Shell + Ultra-fine Brushed-Gold Axial Filaments
+      const oupsCoreSphere = track(new THREE.SphereGeometry(0.106, 36, 28));
+      const oupsCoreShell = track(new THREE.SphereGeometry(0.122, 32, 24));
+
+      const axialList = [];
+      const polarAxis = new THREE.CylinderGeometry(0.0032, 0.0032, 0.556, 10);
+      axialList.push(polarAxis);
+      [-0.124, 0.124].forEach((cy) => {
+        const col = new THREE.CylinderGeometry(0.009, 0.009, 0.008, 12);
+        col.translate(0, cy, 0);
+        axialList.push(col);
+      });
+      for (let i = 0; i < 4; i += 1) {
+        const th = (i / 4) * Math.PI * 2;
+        const tickRod = new THREE.CylinderGeometry(0.0022, 0.0022, 0.068, 8);
+        tickRod.rotateZ(Math.PI * 0.5);
+        tickRod.translate(0.154, 0, 0);
+        tickRod.rotateY(th);
+        axialList.push(tickRod);
+        const tickBead = new THREE.SphereGeometry(0.0052, 8, 8);
+        tickBead.translate(Math.cos(th) * 0.123, 0, Math.sin(th) * 0.123);
+        axialList.push(tickBead);
+      }
+      const oupsAxialFilamentsMerged = createMergedBufferGeo(axialList);
+
       const createTaperedCurveGeo = (curve, pathSegs, rStart, rEnd, radialSegs = 12) => {
         const frames = curve.computeFrenetFrames(pathSegs, false);
         const pts = curve.getSpacedPoints(pathSegs);
@@ -5714,177 +8006,6 @@
         geo.computeVertexNormals();
         return track(geo);
       };
-
-      // Stepped stylobate & ceremonial entry steps (y in [-0.290, -0.190])
-      const summitUnderSlabShape = makeChamferedRectShape(0.606, 0.396, 0.028);
-      const summitUnderSlab = track(new THREE.ExtrudeGeometry(summitUnderSlabShape, {
-        depth: 0.016,
-        bevelEnabled: true,
-        bevelThickness: 0.004,
-        bevelSize: 0.004,
-        bevelSegments: 2,
-      }));
-      summitUnderSlab.translate(0, 0, -0.008);
-      summitUnderSlab.rotateX(Math.PI * 0.5);
-      summitUnderSlab.computeVertexNormals();
-
-      const summitStep1 = track(new THREE.BoxGeometry(0.584, 0.022, 0.376));
-      const summitStep1Trim = track(new THREE.BoxGeometry(0.592, 0.0055, 0.384));
-      const summitStep2 = track(new THREE.BoxGeometry(0.544, 0.024, 0.340));
-      const summitStep2Trim = track(new THREE.BoxGeometry(0.552, 0.0050, 0.348));
-      const summitStep3 = track(new THREE.BoxGeometry(0.504, 0.026, 0.306));
-      const summitStep3Trim = track(new THREE.BoxGeometry(0.514, 0.0065, 0.316));
-      const summitStair1 = track(new THREE.BoxGeometry(0.236, 0.018, 0.052));
-      const summitStair2 = track(new THREE.BoxGeometry(0.214, 0.018, 0.044));
-      const summitStair3 = track(new THREE.BoxGeometry(0.192, 0.018, 0.036));
-
-      // Luminous interior atrium & optical-crystal facade walls
-      const summitInteriorGlow = track(new THREE.BoxGeometry(0.312, 0.250, 0.162));
-      const summitSapphirePier = track(new THREE.BoxGeometry(0.028, 0.270, 0.028));
-      const summitCrystalHall = track(new THREE.BoxGeometry(0.388, 0.278, 0.212));
-      const summitHallSpandrel = track(new THREE.BoxGeometry(0.398, 0.008, 0.220));
-      const summitSideMullion = track(new THREE.BoxGeometry(0.008, 0.246, 0.010));
-
-      // Peristyle brushed champagne-gold colonnade
-      const summitColBase = track(new THREE.CylinderGeometry(0.0175, 0.0205, 0.016, 12));
-      const summitColShaft = track(new THREE.CylinderGeometry(0.0112, 0.0136, 0.252, 12));
-      const summitColNeck = track(new THREE.TorusGeometry(0.0124, 0.0028, 8, 16));
-      summitColNeck.rotateX(Math.PI * 0.5);
-      const summitColEchinus = track(new THREE.CylinderGeometry(0.019, 0.012, 0.012, 12));
-      const summitColCap = track(new THREE.BoxGeometry(0.036, 0.014, 0.036));
-
-      // Entablature, classical-modern pediment & pitched roof
-      const summitArchitrave = track(new THREE.BoxGeometry(0.518, 0.016, 0.310));
-      const summitFrieze = track(new THREE.BoxGeometry(0.498, 0.024, 0.294));
-      const summitDentil = track(new THREE.BoxGeometry(0.010, 0.016, 0.008));
-      const summitCornice = track(new THREE.BoxGeometry(0.550, 0.016, 0.336));
-
-      const summitPedShape = new THREE.Shape();
-      summitPedShape.moveTo(-0.262, 0);
-      summitPedShape.lineTo(0.262, 0);
-      summitPedShape.lineTo(0, 0.104);
-      summitPedShape.closePath();
-      const summitPedimentRoof = track(new THREE.ExtrudeGeometry(summitPedShape, {
-        depth: 0.308,
-        bevelEnabled: true,
-        bevelThickness: 0.004,
-        bevelSize: 0.004,
-        bevelSegments: 2,
-      }));
-      summitPedimentRoof.translate(0, 0, -0.154);
-      summitPedimentRoof.computeVertexNormals();
-
-      const summitPedInnerShape = new THREE.Shape();
-      summitPedInnerShape.moveTo(-0.228, 0.006);
-      summitPedInnerShape.lineTo(0.228, 0.006);
-      summitPedInnerShape.lineTo(0, 0.088);
-      summitPedInnerShape.closePath();
-      const summitPedimentInner = track(new THREE.ExtrudeGeometry(summitPedInnerShape, {
-        depth: 0.316,
-        bevelEnabled: true,
-        bevelThickness: 0.002,
-        bevelSize: 0.002,
-        bevelSegments: 1,
-      }));
-      summitPedimentInner.translate(0, 0, -0.158);
-      summitPedimentInner.computeVertexNormals();
-
-      const summitRakingEave = track(new THREE.BoxGeometry(0.290, 0.011, 0.342));
-      const summitRidgeBeam = track(new THREE.BoxGeometry(0.018, 0.014, 0.346));
-      const summitAcroterion = makeNonIndexedOcta(0.014, 0.72, 1.35, 0.72);
-
-      // Oxford ribbed cupola crown
-      const summitCupolaBase = track(new THREE.CylinderGeometry(0.082, 0.088, 0.018, 28));
-      const summitCupolaDrum = track(new THREE.CylinderGeometry(0.072, 0.074, 0.032, 24));
-      const summitCupolaCol = track(new THREE.CylinderGeometry(0.0038, 0.0044, 0.032, 8));
-      const summitCupolaDome = track(new THREE.SphereGeometry(0.064, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52));
-      summitCupolaDome.scale(1, 0.78, 1);
-      const summitCupolaVault = track(new THREE.SphereGeometry(0.048, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5));
-      summitCupolaVault.scale(1, 0.74, 1);
-      const summitCupolaRib = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.065, 0.0, 0),
-        new THREE.Vector3(0.048, 0.034, 0),
-        new THREE.Vector3(0.012, 0.051, 0),
-      ]), 12, 0.0026, 8, false));
-      const summitCupolaSpire = track(new THREE.ConeGeometry(0.009, 0.026, 8));
-      const summitCupolaPearl = track(new THREE.SphereGeometry(0.0085, 14, 10));
-
-      // Formatted Summit Logo architectural crest medallion (front +Z & rear -Z)
-      const summitCrestBack = track(new THREE.CylinderGeometry(0.114, 0.116, 0.016, 48));
-      summitCrestBack.rotateX(Math.PI * 0.5);
-      const summitCrestBezel = track(new THREE.TorusGeometry(0.112, 0.0095, 14, 48));
-      const summitCrestOuterRing = track(new THREE.TorusGeometry(0.122, 0.0042, 10, 48));
-      const summitCrestFace = track(new THREE.CircleGeometry(0.106, 48));
-      const summitCrestLug = makeNonIndexedOcta(0.011, 0.9, 1.3, 0.6);
-
-      // Trophy 10: oups-president-crest — Modern Brushed-Gold & Sapphire Presidential Crown / Sovereign Diadem (OUPS_secondary_graphic.png & OUPS Logo.png)
-      const oupsLowerCrystalCollar = track(new THREE.TorusGeometry(0.168, 0.016, 14, 48));
-      oupsLowerCrystalCollar.rotateX(Math.PI * 0.5);
-      const oupsLowerFillet = track(new THREE.TorusGeometry(0.154, 0.0055, 10, 44));
-      oupsLowerFillet.rotateX(Math.PI * 0.5);
-
-      const oupsCrownBand = track(new THREE.LatheGeometry([
-        new THREE.Vector2(0.158, -0.236),
-        new THREE.Vector2(0.186, -0.236),
-        new THREE.Vector2(0.204, -0.122),
-        new THREE.Vector2(0.174, -0.122),
-        new THREE.Vector2(0.158, -0.236),
-      ], 40));
-      oupsCrownBand.computeVertexNormals();
-      const oupsBandLowerRim = track(new THREE.TorusGeometry(0.192, 0.010, 12, 48));
-      oupsBandLowerRim.rotateX(Math.PI * 0.5);
-      const oupsBandUpperRim = track(new THREE.TorusGeometry(0.208, 0.010, 12, 48));
-      oupsBandUpperRim.rotateX(Math.PI * 0.5);
-      const oupsBandPearl = track(new THREE.SphereGeometry(0.0105, 12, 10));
-
-      const oupsPrimaryArchStrut = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.062, -0.124, 0.204),
-        new THREE.Vector3(0.048, 0.045, 0.194),
-        new THREE.Vector3(0.000, 0.235, 0.168),
-      ]), 22, 0.0092, 8, false));
-      const oupsSideArchStrut = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.056, -0.124, 0.204),
-        new THREE.Vector3(0.042, 0.020, 0.196),
-        new THREE.Vector3(0.000, 0.165, 0.172),
-      ]), 20, 0.0084, 8, false));
-      const oupsPrimaryLancet = makeNonIndexedOcta(0.052, 0.62, 1.95, 0.34);
-      const oupsSideLancet = makeNonIndexedOcta(0.044, 0.58, 1.65, 0.32);
-      const oupsPrimaryOrb = track(new THREE.SphereGeometry(0.015, 14, 12));
-      const oupsSideOrb = track(new THREE.SphereGeometry(0.013, 14, 12));
-
-      const oupsDiagDiamond = makeNonIndexedOcta(0.034, 0.68, 1.75, 0.42);
-      const oupsDiagChevronStrut = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.036, -0.124, 0.202),
-        new THREE.Vector3(0.022, -0.020, 0.198),
-        new THREE.Vector3(0.000, 0.092, 0.190),
-      ]), 14, 0.0068, 8, false));
-      const oupsDiagBead = track(new THREE.SphereGeometry(0.010, 12, 10));
-
-      const wavePtsOuter = [];
-      const wavePtsInner = [];
-      const WAVE_SAMPLES = 72;
-      for (let i = 0; i < WAVE_SAMPLES; i += 1) {
-        const theta = (i / WAVE_SAMPLES) * Math.PI * 2;
-        const s4 = Math.sin(4 * theta);
-        wavePtsOuter.push(new THREE.Vector3(Math.cos(theta) * 0.215, -0.177 + 0.027 * s4, Math.sin(theta) * 0.215));
-        wavePtsInner.push(new THREE.Vector3(Math.cos(theta) * 0.210, -0.177 - 0.024 * s4, Math.sin(theta) * 0.210));
-      }
-      const oupsWaveOuter = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavePtsOuter, true), 96, 0.0062, 8, true));
-      const oupsWaveInner = track(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavePtsInner, true), 96, 0.0046, 8, true));
-
-      const oupsSweepArc = createTaperedCurveGeo(new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.265, -0.055, 0.095),
-        new THREE.Vector3(-0.140, -0.072, 0.222),
-        new THREE.Vector3(0.000, -0.068, 0.242),
-        new THREE.Vector3(0.145, -0.048, 0.206),
-        new THREE.Vector3(0.248, -0.024, 0.088),
-      ]), 34, 0.006, 0.020, 12);
-      const oupsOrb = track(new THREE.SphereGeometry(0.040, 24, 18));
-      const oupsOrbHalo = track(new THREE.TorusGeometry(0.060, 0.0072, 12, 34));
-
-      const oupsCoreCrystal = makeNonIndexedOcta(0.068, 0.92, 1.35, 0.92);
-      const oupsCorePearl = track(new THREE.SphereGeometry(0.036, 20, 16));
-      const oupsCoreRing = track(new THREE.TorusGeometry(0.092, 0.0068, 12, 40));
 
       // Trophy 11: osis-panel-crest — Levitating Liquid Glass & Brushed Champagne-Gold Panel Roundtable + OSIS Orbital Motif
       const osisTableTopSlab = track(new THREE.LatheGeometry([
@@ -6008,6 +8129,7 @@
         mphysDegreePearlSheet,
         mphysDegreeGoldFrame,
         mphysDegreeGoldFillet,
+        mphysFrontSheenGeo,
         mphysSidePrismFin,
         mphysCornerPearl,
         mphysCrownWingFacet,
@@ -6048,71 +8170,31 @@
         efaCrestRing,
         efaCrestPearl,
         efaHandle,
-        summitUnderSlab,
-        summitStep1,
-        summitStep1Trim,
-        summitStep2,
-        summitStep2Trim,
-        summitStep3,
-        summitStep3Trim,
-        summitStair1,
-        summitStair2,
-        summitStair3,
-        summitInteriorGlow,
-        summitSapphirePier,
-        summitCrystalHall,
-        summitHallSpandrel,
-        summitSideMullion,
-        summitColBase,
-        summitColShaft,
-        summitColNeck,
-        summitColEchinus,
-        summitColCap,
-        summitArchitrave,
-        summitFrieze,
-        summitDentil,
-        summitCornice,
-        summitPedimentRoof,
-        summitPedimentInner,
-        summitRakingEave,
-        summitRidgeBeam,
-        summitAcroterion,
-        summitCupolaBase,
-        summitCupolaDrum,
-        summitCupolaCol,
-        summitCupolaDome,
-        summitCupolaVault,
-        summitCupolaRib,
-        summitCupolaSpire,
-        summitCupolaPearl,
+        summitBaseGlassDisc,
+        summitBasePearlCore,
+        summitBaseGoldTrimMerged,
         summitCrestBack,
-        summitCrestBezel,
-        summitCrestOuterRing,
         summitCrestFace,
-        summitCrestLug,
-        oupsLowerCrystalCollar,
-        oupsLowerFillet,
-        oupsCrownBand,
-        oupsBandLowerRim,
-        oupsBandUpperRim,
-        oupsBandPearl,
-        oupsPrimaryArchStrut,
-        oupsSideArchStrut,
-        oupsPrimaryLancet,
-        oupsSideLancet,
-        oupsPrimaryOrb,
-        oupsSideOrb,
-        oupsDiagDiamond,
-        oupsDiagChevronStrut,
-        oupsDiagBead,
-        oupsWaveOuter,
-        oupsWaveInner,
-        oupsSweepArc,
-        oupsOrb,
-        oupsOrbHalo,
-        oupsCoreCrystal,
-        oupsCorePearl,
-        oupsCoreRing,
+        summitCrestBezel,
+        summitGlassMedallion,
+        summitGlassCoverLens,
+        summitOuterHaloRing,
+        summitHaloHardwareMerged,
+        oupsPlinthDisc,
+        oupsPlinthGoldBase,
+        oupsPlinthGoldTop,
+        oupsPedestalStem,
+        oupsBandMeridian,
+        oupsBandEcliptic,
+        oupsBandIndigo,
+        oupsBandInner,
+        oupsEclipticGoldRims,
+        oupsMeridianNodesMerged,
+        oupsInnerRingGoldMerged,
+        oupsPolarFinial,
+        oupsCoreSphere,
+        oupsCoreShell,
+        oupsAxialFilamentsMerged,
         osisTableTopSlab,
         osisTableSapphireInlay,
         osisTablePearlRing,
@@ -6146,9 +8228,9 @@
         ukqhackPlaque,
         ukqhackFoot,
         ukqhackBelly,
-        ukqhackGadroon,
+        ukqhackGadroonsMerged,
         ukqhackStem,
-        ukqhackStemRib,
+        ukqhackStemRibsMerged,
         ukqhackMedallionBezel,
         ukqhackMedallionLip,
         ukqhackMedallionFace,
@@ -6157,7 +8239,8 @@
         ukqhackMedallionEmblemBar,
         ukqhackKnopRing,
         ukqhackKnopCore,
-        ukqhackKnopBead,
+        ukqhackKnopGoldBeadsMerged,
+        ukqhackKnopPearlBeadsMerged,
         ukqhackCollar,
         ukqhackBowlOuter,
         ukqhackWaistRing,
@@ -6165,9 +8248,9 @@
         ukqhackBowlRim,
         ukqhackCoreOrb,
         fivesRimOuter,
-        fivesMeanderOuter,
-        fivesMeanderInner,
-        fivesRimBead,
+        fivesMeanderOuterMerged,
+        fivesMeanderInnerMerged,
+        fivesRimBeadsMerged,
         fivesConcaveBevel,
         fivesInnerLipRing,
         fivesDishCore,
@@ -6175,7 +8258,7 @@
         fivesBackShell,
         fivesBackRing,
         fivesMedallionBezel,
-        fivesMedallionRope,
+        fivesMedallionRopeMerged,
         fivesMedallionDisc,
         fivesMedallionRing,
         fivesFleurCenter,
@@ -6214,14 +8297,14 @@
       return honourMotifGeoCache;
     }
 
-    function buildHonourSculpture(motif, hMats) {
+    function buildHonourSculpture(motif, hMats, slotShaders = null) {
       const cache = getHonourMotifGeoCache();
       const root = new THREE.Group();
       root.scale.setScalar(0.92);
 
       if (motif === 'ukqhack26-trophy') {
-        // 1. Rectangular bevelled obsidian-sapphire plinth with front brushed-gold plaque
-        root.add(new THREE.Mesh(cache.ukqhackPlinth, hMats.opticalSapphireCore));
+        // 1. Rectangular bevelled Oxford-navy plinth with front brushed-gold plaque
+        root.add(new THREE.Mesh(cache.ukqhackPlinth, hMats.honourOxfordNavy));
 
         const plinthTrim = new THREE.Mesh(cache.ukqhackPlinthTrim, hMats.brushedChampagneGold);
         plinthTrim.position.y = -0.396;
@@ -6231,23 +8314,14 @@
         plaque.position.set(0, -0.3475, 0.125);
         root.add(plaque);
 
-        // 2. Circular stepped foot & bulbous diagonally-gadrooned lower base
+        // 2. Circular stepped foot & bulbous diagonally-gadrooned lower base (merged gadroons)
         root.add(new THREE.Mesh(cache.ukqhackFoot, hMats.brushedChampagneGold));
         root.add(new THREE.Mesh(cache.ukqhackBelly, hMats.opticalFrostedSatin));
+        root.add(new THREE.Mesh(cache.ukqhackGadroonsMerged, hMats.brushedChampagneGold));
 
-        for (let i = 0; i < 18; i += 1) {
-          const gadroon = new THREE.Mesh(cache.ukqhackGadroon, hMats.brushedChampagneGold);
-          gadroon.rotation.y = (i / 18) * Math.PI * 2;
-          root.add(gadroon);
-        }
-
-        // 3. Tapered concave trumpet stem & vertical relief ribs
+        // 3. Tapered concave trumpet stem & merged vertical relief ribs
         root.add(new THREE.Mesh(cache.ukqhackStem, hMats.opticalFrostedSatin));
-        for (let i = 0; i < 8; i += 1) {
-          const rib = new THREE.Mesh(cache.ukqhackStemRib, hMats.brushedChampagneGold);
-          rib.rotation.y = (i / 8) * Math.PI * 2;
-          root.add(rib);
-        }
+        root.add(new THREE.Mesh(cache.ukqhackStemRibsMerged, hMats.brushedChampagneGold));
 
         // 4. Signature front circular NQCC medallion
         const medallion = new THREE.Group();
@@ -6267,21 +8341,21 @@
         medRing.position.z = 0.0145;
         medallion.add(medRing);
 
-        const embBlock = new THREE.Mesh(cache.ukqhackMedallionEmblemBlock, hMats.opticalSapphireCore);
+        const embBlock = new THREE.Mesh(cache.ukqhackMedallionEmblemBlock, hMats.honourOxfordNavy);
         embBlock.position.set(-0.024, 0, 0.0155);
         medallion.add(embBlock);
 
-        const embBarTop = new THREE.Mesh(cache.ukqhackMedallionEmblemBar, hMats.opticalSapphireCore);
+        const embBarTop = new THREE.Mesh(cache.ukqhackMedallionEmblemBar, hMats.honourOxfordNavy);
         embBarTop.position.set(0.016, 0.007, 0.0155);
         medallion.add(embBarTop);
 
-        const embBarBot = new THREE.Mesh(cache.ukqhackMedallionEmblemBar, hMats.opticalSapphireCore);
+        const embBarBot = new THREE.Mesh(cache.ukqhackMedallionEmblemBar, hMats.honourOxfordNavy);
         embBarBot.position.set(0.016, -0.007, 0.0155);
         medallion.add(embBarBot);
 
         root.add(medallion);
 
-        // 5. Ornate beaded upper knop & scalloped collar
+        // 5. Ornate beaded upper knop & scalloped calyx collar (merged alternating beads)
         const knopBot = new THREE.Mesh(cache.ukqhackKnopRing, hMats.brushedChampagneGold);
         knopBot.position.y = 0.052;
         root.add(knopBot);
@@ -6291,17 +8365,12 @@
         knopTop.scale.setScalar(0.96);
         root.add(knopTop);
 
-        const knopCore = new THREE.Mesh(cache.ukqhackKnopCore, hMats.opticalSapphireCore);
+        const knopCore = new THREE.Mesh(cache.ukqhackKnopCore, hMats.honourOxfordNavy);
         knopCore.position.y = 0.071;
         root.add(knopCore);
 
-        for (let i = 0; i < 16; i += 1) {
-          const theta = (i / 16) * Math.PI * 2;
-          const beadMat = i % 2 === 0 ? hMats.brushedChampagneGold : hMats.iridescentPearlCore;
-          const bead = new THREE.Mesh(cache.ukqhackKnopBead, beadMat);
-          bead.position.set(Math.cos(theta) * 0.074, 0.071, Math.sin(theta) * 0.074);
-          root.add(bead);
-        }
+        root.add(new THREE.Mesh(cache.ukqhackKnopGoldBeadsMerged, hMats.brushedChampagneGold));
+        root.add(new THREE.Mesh(cache.ukqhackKnopPearlBeadsMerged, hMats.iridescentPearlCore));
 
         root.add(new THREE.Mesh(cache.ukqhackCollar, hMats.brushedChampagneGold));
 
@@ -6312,7 +8381,7 @@
         waistRing.position.y = 0.184;
         root.add(waistRing);
 
-        root.add(new THREE.Mesh(cache.ukqhackInnerCup, hMats.opticalSapphireCrystal));
+        root.add(new THREE.Mesh(cache.ukqhackInnerCup, hMats.luminousOpalGlass));
 
         const bowlRim = new THREE.Mesh(cache.ukqhackBowlRim, hMats.brushedChampagneGold);
         bowlRim.position.y = 0.415;
@@ -6330,37 +8399,18 @@
 
         plateGroup.add(new THREE.Mesh(cache.fivesRimOuter, hMats.brushedChampagneGold));
 
-        // Stylized Greek-key meander cues around the outer brushed-gold rim
-        for (let i = 0; i < 28; i += 1) {
-          const theta = (i / 28) * Math.PI * 2;
-          const rM = 0.304;
-          const fret = new THREE.Group();
-          fret.position.set(Math.cos(theta) * rM, Math.sin(theta) * rM, 0.012);
-          fret.rotation.z = theta;
-          const outerBar = new THREE.Mesh(cache.fivesMeanderOuter, hMats.brushedChampagneGold);
-          outerBar.position.x = 0.004;
-          fret.add(outerBar);
-          const innerBar = new THREE.Mesh(cache.fivesMeanderInner, hMats.opticalFrostedSatin);
-          innerBar.position.x = -0.005;
-          fret.add(innerBar);
-          plateGroup.add(fret);
-        }
-
-        // Inner beaded iridescent pearl border ring
-        for (let i = 0; i < 44; i += 1) {
-          const theta = (i / 44) * Math.PI * 2;
-          const bead = new THREE.Mesh(cache.fivesRimBead, hMats.iridescentPearlCore);
-          bead.position.set(Math.cos(theta) * 0.270, Math.sin(theta) * 0.270, 0.014);
-          plateGroup.add(bead);
-        }
+        // Stylized Greek-key meander cues & inner beaded pearl ring (merged)
+        plateGroup.add(new THREE.Mesh(cache.fivesMeanderOuterMerged, hMats.brushedChampagneGold));
+        plateGroup.add(new THREE.Mesh(cache.fivesMeanderInnerMerged, hMats.brushedSilverPearl));
+        plateGroup.add(new THREE.Mesh(cache.fivesRimBeadsMerged, hMats.iridescentPearlCore));
 
         plateGroup.add(new THREE.Mesh(cache.fivesConcaveBevel, hMats.opticalClearCrystal));
 
-        const innerLip = new THREE.Mesh(cache.fivesInnerLipRing, hMats.opticalFrostedSatin);
+        const innerLip = new THREE.Mesh(cache.fivesInnerLipRing, hMats.brushedSilverPearl);
         innerLip.position.z = 0.001;
         plateGroup.add(innerLip);
 
-        const dishCore = new THREE.Mesh(cache.fivesDishCore, hMats.opticalSapphireCrystal);
+        const dishCore = new THREE.Mesh(cache.fivesDishCore, hMats.luminousOpalGlass);
         dishCore.position.z = -0.004;
         plateGroup.add(dishCore);
 
@@ -6368,7 +8418,7 @@
         dishGlaze.position.z = 0.006;
         plateGroup.add(dishGlaze);
 
-        const backShell = new THREE.Mesh(cache.fivesBackShell, hMats.opticalSapphireCrystal);
+        const backShell = new THREE.Mesh(cache.fivesBackShell, hMats.luminousOpalGlass);
         backShell.position.z = -0.006;
         plateGroup.add(backShell);
 
@@ -6381,16 +8431,10 @@
         medGroup.position.set(0, 0.088, 0.010);
         plateGroup.add(medGroup);
 
-        medGroup.add(new THREE.Mesh(cache.fivesMedallionBezel, hMats.opticalFrostedSatin));
-        for (let i = 0; i < 24; i += 1) {
-          const theta = (i / 24) * Math.PI * 2;
-          const rope = new THREE.Mesh(cache.fivesMedallionRope, hMats.brushedChampagneGold);
-          rope.position.set(Math.cos(theta) * 0.068, Math.sin(theta) * 0.068, 0.005);
-          rope.rotation.z = theta + 0.48;
-          medGroup.add(rope);
-        }
+        medGroup.add(new THREE.Mesh(cache.fivesMedallionBezel, hMats.brushedSilverPearl));
+        medGroup.add(new THREE.Mesh(cache.fivesMedallionRopeMerged, hMats.brushedChampagneGold));
 
-        const medDisc = new THREE.Mesh(cache.fivesMedallionDisc, hMats.opticalSapphireCore);
+        const medDisc = new THREE.Mesh(cache.fivesMedallionDisc, hMats.honourOxfordNavy);
         medDisc.position.z = 0.002;
         medGroup.add(medDisc);
 
@@ -6591,6 +8635,13 @@
           fillet.position.z = 0.021;
           face.add(fillet);
 
+          if (slotShaders && slotShaders.certFrontSheen) {
+            const frontSheen = new THREE.Mesh(cache.mphysFrontSheenGeo, slotShaders.certFrontSheen);
+            frontSheen.position.z = 0.0252;
+            frontSheen.renderOrder = 2;
+            face.add(frontSheen);
+          }
+
           // Top Oxford crest book + 3 crown beads + flanking rules
           const headerGroup = new THREE.Group();
           headerGroup.position.set(0, 0.168, 0.023);
@@ -6697,13 +8748,13 @@
         });
       } else if (motif === 'fives-efa-trophy') {
         // Levitating two-handled Eton Fives Association Cup (closer 1-to-1 silhouette from fives_efa_trophy_reference.png)
-        root.add(new THREE.Mesh(cache.efaBasePlinth, hMats.opticalSapphireCore));
+        root.add(new THREE.Mesh(cache.efaBasePlinth, hMats.honourOxfordNavy));
 
         const baseHairline = new THREE.Mesh(cache.efaBaseHairline, hMats.brushedChampagneGold);
         baseHairline.position.y = -0.352;
         root.add(baseHairline);
 
-        const drum = new THREE.Mesh(cache.efaPlinthDrum, hMats.opticalFrostedSatin);
+        const drum = new THREE.Mesh(cache.efaPlinthDrum, hMats.brushedSilverPearl);
         drum.position.y = -0.270;
         root.add(drum);
 
@@ -6721,12 +8772,12 @@
 
         root.add(new THREE.Mesh(cache.efaStem, hMats.brushedChampagneGold));
 
-        const knopPearl = new THREE.Mesh(cache.efaKnopPearlRing, hMats.iridescentPearlCore);
+        const knopPearl = new THREE.Mesh(cache.efaKnopPearlRing, hMats.brushedSilverPearl);
         knopPearl.position.y = -0.116;
         root.add(knopPearl);
 
         root.add(new THREE.Mesh(cache.efaBowlOuter, hMats.opticalClearCrystal));
-        root.add(new THREE.Mesh(cache.efaInnerCup, hMats.opticalSapphireCrystal));
+        root.add(new THREE.Mesh(cache.efaInnerCup, hMats.luminousOpalGlass));
 
         const rim = new THREE.Mesh(cache.efaBowlRim, hMats.brushedChampagneGold);
         rim.position.y = 0.338;
@@ -6758,339 +8809,119 @@
           root.add(handle);
         });
       } else if (motif === 'oxford-summit-emblem') {
-        // Grand Modern-Futurist Architectural Summit Convocation Hall With Formatted Summit Logo Crest (levitating)
-        const underSlab = new THREE.Mesh(cache.summitUnderSlab, hMats.etherealPrismBevel);
-        underSlab.position.y = -0.278;
-        root.add(underSlab);
+        // Sleek Floating Crystal Medallion Halo (flush chamfered champagne-gold & optical-glass base disc)
+        root.add(new THREE.Mesh(cache.summitBaseGlassDisc, hMats.opticalClearCrystal));
+        root.add(new THREE.Mesh(cache.summitBasePearlCore, hMats.luminousPearlGlow));
+        root.add(new THREE.Mesh(cache.summitBaseGoldTrimMerged, hMats.brushedChampagneGold));
 
-        const step1 = new THREE.Mesh(cache.summitStep1, hMats.opticalSapphireCore);
-        step1.position.y = -0.255;
-        root.add(step1);
-        const step1Trim = new THREE.Mesh(cache.summitStep1Trim, hMats.brushedChampagneGold);
-        step1Trim.position.y = -0.244;
-        root.add(step1Trim);
+        // Beveled clear optical-glass medallion encasing the prominent Oxford Physics Summit crest + outer halo ring
+        const medallionGroup = new THREE.Group();
+        medallionGroup.position.set(0, 0.012, 0);
+        root.add(medallionGroup);
 
-        const step2 = new THREE.Mesh(cache.summitStep2, hMats.opticalFrostedSatin);
-        step2.position.y = -0.232;
-        root.add(step2);
-        const step2Trim = new THREE.Mesh(cache.summitStep2Trim, hMats.brushedChampagneGold);
-        step2Trim.position.y = -0.220;
-        root.add(step2Trim);
+        medallionGroup.add(new THREE.Mesh(cache.summitCrestBack, hMats.honourOxfordNavy));
+        medallionGroup.add(new THREE.Mesh(cache.summitCrestBezel, hMats.brushedChampagneGold));
+        medallionGroup.add(new THREE.Mesh(cache.summitGlassMedallion, hMats.opticalClearCrystal));
 
-        const step3 = new THREE.Mesh(cache.summitStep3, hMats.etherealIridescentCrystal);
-        step3.position.y = -0.207;
-        root.add(step3);
-        const step3Trim = new THREE.Mesh(cache.summitStep3Trim, hMats.brushedChampagneGold);
-        step3Trim.position.y = -0.194;
-        root.add(step3Trim);
+        const outerHalo = new THREE.Mesh(
+          cache.summitOuterHaloRing,
+          slotShaders ? slotShaders.medallionHaloSheen : hMats.luminousOpalGlass
+        );
+        outerHalo.renderOrder = 1;
+        medallionGroup.add(outerHalo);
+        medallionGroup.add(new THREE.Mesh(cache.summitHaloHardwareMerged, hMats.brushedChampagneGold));
 
-        // Ceremonial front & rear entry steps
-        [1, -1].forEach((zSign) => {
-          const st1 = new THREE.Mesh(cache.summitStair1, hMats.opticalSapphireCore);
-          st1.position.set(0, -0.254, zSign * 0.184);
-          root.add(st1);
-          const st2 = new THREE.Mesh(cache.summitStair2, hMats.opticalFrostedSatin);
-          st2.position.set(0, -0.232, zSign * 0.168);
-          root.add(st2);
-          const st3 = new THREE.Mesh(cache.summitStair3, hMats.brushedChampagneGold);
-          st3.position.set(0, -0.208, zSign * 0.152);
-          root.add(st3);
-        });
+        [1, -1].forEach((faceSign) => {
+          const faceMesh = new THREE.Mesh(cache.summitCrestFace, hMats.summitCrestPlaque);
+          faceMesh.position.z = faceSign * 0.0108;
+          if (faceSign < 0) faceMesh.rotation.y = Math.PI;
+          medallionGroup.add(faceMesh);
 
-        // Warm interior pearl illumination + sapphire structural corner piers + optical-crystal facade shell
-        const interior = new THREE.Mesh(cache.summitInteriorGlow, hMats.luminousPearlGlow);
-        interior.position.y = -0.044;
-        root.add(interior);
-
-        [
-          [-0.172, -0.084],
-          [0.172, -0.084],
-          [-0.172, 0.084],
-          [0.172, 0.084],
-        ].forEach(([px, pz]) => {
-          const pier = new THREE.Mesh(cache.summitSapphirePier, hMats.opticalSapphireCore);
-          pier.position.set(px, -0.046, pz);
-          root.add(pier);
-        });
-
-        const crystalHall = new THREE.Mesh(cache.summitCrystalHall, hMats.etherealIridescentCrystal);
-        crystalHall.position.y = -0.046;
-        root.add(crystalHall);
-
-        [-0.176, -0.046, 0.088].forEach((sy) => {
-          const spandrel = new THREE.Mesh(cache.summitHallSpandrel, hMats.brushedChampagneGold);
-          spandrel.position.y = sy;
-          root.add(spandrel);
-        });
-
-        [-1, 1].forEach((xSign) => {
-          [-0.068, -0.022, 0.022, 0.068].forEach((mz) => {
-            const mullion = new THREE.Mesh(cache.summitSideMullion, hMats.brushedChampagneGold);
-            mullion.position.set(xSign * 0.195, -0.046, mz);
-            root.add(mullion);
-          });
-        });
-
-        // 18-column fluted brushed champagne-gold peristyle colonnade (wide central bays clear for facade crest)
-        const colPositions = [];
-        [-0.228, -0.174, -0.120, 0.120, 0.174, 0.228].forEach((cx) => {
-          colPositions.push([cx, 0.132]);
-          colPositions.push([cx, -0.132]);
-        });
-        [-0.066, 0, 0.066].forEach((cz) => {
-          colPositions.push([-0.228, cz]);
-          colPositions.push([0.228, cz]);
-        });
-
-        colPositions.forEach(([cx, cz]) => {
-          const colGroup = new THREE.Group();
-          colGroup.position.set(cx, 0, cz);
-          root.add(colGroup);
-
-          const cBase = new THREE.Mesh(cache.summitColBase, hMats.brushedChampagneGold);
-          cBase.position.y = -0.182;
-          colGroup.add(cBase);
-
-          const cShaft = new THREE.Mesh(cache.summitColShaft, hMats.brushedChampagneGold);
-          cShaft.position.y = -0.048;
-          colGroup.add(cShaft);
-
-          const cNeck = new THREE.Mesh(cache.summitColNeck, hMats.opticalSapphireCore);
-          cNeck.position.y = 0.078;
-          colGroup.add(cNeck);
-
-          const cEchinus = new THREE.Mesh(cache.summitColEchinus, hMats.brushedChampagneGold);
-          cEchinus.position.y = 0.084;
-          colGroup.add(cEchinus);
-
-          const cCap = new THREE.Mesh(cache.summitColCap, hMats.brushedChampagneGold);
-          cCap.position.y = 0.097;
-          colGroup.add(cCap);
-        });
-
-        // Entablature (architrave, sapphire frieze with gold dentils, projecting cornice)
-        const architrave = new THREE.Mesh(cache.summitArchitrave, hMats.brushedChampagneGold);
-        architrave.position.y = 0.112;
-        root.add(architrave);
-
-        const frieze = new THREE.Mesh(cache.summitFrieze, hMats.opticalSapphireCore);
-        frieze.position.y = 0.132;
-        root.add(frieze);
-
-        [1, -1].forEach((zSign) => {
-          for (let d = -5; d <= 5; d += 1) {
-            const dentil = new THREE.Mesh(cache.summitDentil, hMats.brushedChampagneGold);
-            dentil.position.set(d * 0.042, 0.132, zSign * 0.149);
-            root.add(dentil);
+          if (slotShaders && slotShaders.medallionCrystalSheen) {
+            const lensMesh = new THREE.Mesh(cache.summitGlassCoverLens, slotShaders.medallionCrystalSheen);
+            lensMesh.position.z = faceSign * 0.0138;
+            if (faceSign < 0) lensMesh.rotation.y = Math.PI;
+            lensMesh.renderOrder = 2;
+            medallionGroup.add(lensMesh);
           }
         });
-
-        const cornice = new THREE.Mesh(cache.summitCornice, hMats.brushedChampagneGold);
-        cornice.position.y = 0.152;
-        root.add(cornice);
-
-        // Pitched optical-sapphire pediment roof, opalescent tympanum, raking gold eaves & corner acroteria
-        const pedRoof = new THREE.Mesh(cache.summitPedimentRoof, hMats.opticalSapphireCrystal);
-        pedRoof.position.y = 0.160;
-        root.add(pedRoof);
-
-        const pedInner = new THREE.Mesh(cache.summitPedimentInner, hMats.iridescentOpalescentGlass);
-        pedInner.position.y = 0.160;
-        root.add(pedInner);
-
-        const eaveAngle = Math.atan2(0.104, 0.262);
-        [-1, 1].forEach((xSign) => {
-          const eave = new THREE.Mesh(cache.summitRakingEave, hMats.brushedChampagneGold);
-          eave.position.set(xSign * 0.131, 0.216, 0);
-          eave.rotation.z = -xSign * eaveAngle;
-          root.add(eave);
-
-          [1, -1].forEach((zSign) => {
-            const acro = new THREE.Mesh(cache.summitAcroterion, hMats.brushedChampagneGold);
-            acro.position.set(xSign * 0.260, 0.172, zSign * 0.156);
-            root.add(acro);
-          });
-        });
-
-        const ridgeBeam = new THREE.Mesh(cache.summitRidgeBeam, hMats.brushedChampagneGold);
-        ridgeBeam.position.y = 0.266;
-        root.add(ridgeBeam);
-
-        // Central Oxford ribbed cupola lantern & golden finial
-        const cupola = new THREE.Group();
-        cupola.position.y = 0.264;
-        root.add(cupola);
-
-        cupola.add(new THREE.Mesh(cache.summitCupolaBase, hMats.brushedChampagneGold));
-
-        const cupDrum = new THREE.Mesh(cache.summitCupolaDrum, hMats.etherealIridescentCrystal);
-        cupDrum.position.y = 0.025;
-        cupola.add(cupDrum);
-
-        for (let c = 0; c < 8; c += 1) {
-          const th = (c / 8) * Math.PI * 2;
-          const cCol = new THREE.Mesh(cache.summitCupolaCol, hMats.brushedChampagneGold);
-          cCol.position.set(Math.cos(th) * 0.075, 0.025, Math.sin(th) * 0.075);
-          cupola.add(cCol);
-        }
-
-        const cupDome = new THREE.Mesh(cache.summitCupolaDome, hMats.opticalSapphireCrystal);
-        cupDome.position.y = 0.041;
-        cupola.add(cupDome);
-
-        const cupVault = new THREE.Mesh(cache.summitCupolaVault, hMats.luminousPearlGlow);
-        cupVault.position.y = 0.041;
-        cupola.add(cupVault);
-
-        for (let r = 0; r < 8; r += 1) {
-          const rib = new THREE.Mesh(cache.summitCupolaRib, hMats.brushedChampagneGold);
-          rib.position.y = 0.041;
-          rib.rotation.y = (r / 8) * Math.PI * 2;
-          cupola.add(rib);
-        }
-
-        const cupSpire = new THREE.Mesh(cache.summitCupolaSpire, hMats.brushedChampagneGold);
-        cupSpire.position.y = 0.100;
-        cupola.add(cupSpire);
-
-        const cupPearl = new THREE.Mesh(cache.summitCupolaPearl, hMats.luminousPearlGlow);
-        cupPearl.position.y = 0.115;
-        cupola.add(cupPearl);
-
-        // Formatted Summit Logo architectural crest plaque mounted upright on BOTH front (+Z) and rear (-Z) portico bays
-        [1, -1].forEach((faceSign) => {
-          const crest = new THREE.Group();
-          crest.position.set(0, -0.028, faceSign * 0.126);
-          if (faceSign < 0) crest.rotation.y = Math.PI;
-          root.add(crest);
-
-          crest.add(new THREE.Mesh(cache.summitCrestBack, hMats.opticalSapphireCore));
-
-          const crestFace = new THREE.Mesh(cache.summitCrestFace, hMats.summitCrestPlaque);
-          crestFace.position.z = 0.009;
-          crest.add(crestFace);
-
-          const crestBezel = new THREE.Mesh(cache.summitCrestBezel, hMats.brushedChampagneGold);
-          crestBezel.position.z = 0.006;
-          crest.add(crestBezel);
-
-          const crestOuter = new THREE.Mesh(cache.summitCrestOuterRing, hMats.etherealPrismBevel);
-          crestOuter.position.z = 0.004;
-          crest.add(crestOuter);
-
-          [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach((ang) => {
-            const lug = new THREE.Mesh(cache.summitCrestLug, hMats.brushedChampagneGold);
-            lug.position.set(Math.cos(ang) * 0.118, Math.sin(ang) * 0.118, 0.006);
-            lug.rotation.z = ang - Math.PI * 0.5;
-            crest.add(lug);
-          });
-        });
       } else if (motif === 'oups-president-crest') {
-        // Modern Brushed-Gold & Sapphire Presidential Crown / Sovereign Diadem (OUPS_secondary_graphic.png & OUPS Logo.png)
-        const lowerCrystalCollar = new THREE.Mesh(cache.oupsLowerCrystalCollar, hMats.opticalClearCrystal);
-        lowerCrystalCollar.position.y = -0.258;
-        root.add(lowerCrystalCollar);
+        // Regal Interlocking Armillary Core (flush Oxford-navy & brushed-gold disc plinth)
+        root.add(new THREE.Mesh(cache.oupsPlinthDisc, hMats.honourOxfordNavy));
 
-        const lowerFillet = new THREE.Mesh(cache.oupsLowerFillet, hMats.brushedChampagneGold);
-        lowerFillet.position.y = -0.256;
-        root.add(lowerFillet);
+        const baseGold = new THREE.Mesh(cache.oupsPlinthGoldBase, hMats.brushedChampagneGold);
+        baseGold.position.y = -0.354;
+        root.add(baseGold);
 
-        root.add(new THREE.Mesh(cache.oupsCrownBand, hMats.opticalSapphireCore));
+        const topGold = new THREE.Mesh(cache.oupsPlinthGoldTop, hMats.brushedChampagneGold);
+        topGold.position.y = -0.304;
+        root.add(topGold);
 
-        const lowerRim = new THREE.Mesh(cache.oupsBandLowerRim, hMats.brushedChampagneGold);
-        lowerRim.position.y = -0.232;
-        root.add(lowerRim);
+        root.add(new THREE.Mesh(cache.oupsPedestalStem, hMats.brushedChampagneGold));
 
-        const upperRim = new THREE.Mesh(cache.oupsBandUpperRim, hMats.brushedChampagneGold);
-        upperRim.position.y = -0.124;
-        root.add(upperRim);
+        // Celestial Armillary assembly centered at y = +0.048
+        const armillary = new THREE.Group();
+        armillary.position.set(0, 0.048, 0);
+        root.add(armillary);
 
-        for (let i = 0; i < 24; i += 1) {
-          const theta = (i / 24) * Math.PI * 2;
-          const pearl = new THREE.Mesh(cache.oupsBandPearl, hMats.luminousPearlGlow);
-          pearl.position.set(Math.cos(theta) * 0.200, -0.178, Math.sin(theta) * 0.200);
-          root.add(pearl);
-        }
+        // 1. Outer Meridian Band (Brushed Champagne-Gold, near-vertical sweep anchored into cradle)
+        const meridianGroup = new THREE.Group();
+        meridianGroup.rotation.set(Math.PI * 0.5 - 0.14, 0.12, 0.08);
+        armillary.add(meridianGroup);
+        meridianGroup.add(new THREE.Mesh(cache.oupsBandMeridian, hMats.brushedChampagneGold));
+        meridianGroup.add(new THREE.Mesh(cache.oupsMeridianNodesMerged, hMats.brushedChampagneGold));
 
-        // 4 Cardinal Gothic-Oxford Arched Spires (0, 90, 180, 270 deg)
-        [0, 1, 2, 3].forEach((idx) => {
-          const isPrimary = idx % 2 === 0;
-          const spireArm = new THREE.Group();
-          spireArm.rotation.y = idx * Math.PI * 0.5;
-          root.add(spireArm);
+        const polarFinial = new THREE.Mesh(cache.oupsPolarFinial, hMats.brushedChampagneGold);
+        polarFinial.position.set(0, 0, -0.308);
+        polarFinial.rotation.x = -Math.PI * 0.5;
+        meridianGroup.add(polarFinial);
 
-          const strutGeo = isPrimary ? cache.oupsPrimaryArchStrut : cache.oupsSideArchStrut;
-          [-1, 1].forEach((side) => {
-            const strut = new THREE.Mesh(strutGeo, hMats.brushedChampagneGold);
-            if (side < 0) strut.scale.x = -1;
-            spireArm.add(strut);
-          });
+        // 2. Ecliptic Band (Deep Oxford Navy + twin brushed-gold bevel rims)
+        const eclipticGroup = new THREE.Group();
+        eclipticGroup.rotation.set(0.52, 0.22, -0.44);
+        armillary.add(eclipticGroup);
+        eclipticGroup.add(new THREE.Mesh(cache.oupsBandEcliptic, hMats.honourOxfordNavy));
+        eclipticGroup.add(new THREE.Mesh(cache.oupsEclipticGoldRims, hMats.brushedChampagneGold));
 
-          const lancet = new THREE.Mesh(
-            isPrimary ? cache.oupsPrimaryLancet : cache.oupsSideLancet,
-            isPrimary ? hMats.etherealIridescentCrystal : hMats.iridescentOpalescentGlass
-          );
-          lancet.position.set(0, isPrimary ? 0.055 : 0.022, isPrimary ? 0.184 : 0.186);
-          lancet.rotation.x = -0.14;
-          spireArm.add(lancet);
+        // 3. Royal-Indigo/Violet Optical Glass Band
+        const indigoGroup = new THREE.Group();
+        indigoGroup.rotation.set(-0.58, -0.34, 0.40);
+        armillary.add(indigoGroup);
+        indigoGroup.add(new THREE.Mesh(
+          cache.oupsBandIndigo,
+          slotShaders ? slotShaders.armillaryIndigoGlass : hMats.opticalSapphireCrystal
+        ));
 
-          const sovereignOrb = new THREE.Mesh(
-            isPrimary ? cache.oupsPrimaryOrb : cache.oupsSideOrb,
-            hMats.luminousPearlGlow
-          );
-          sovereignOrb.position.set(0, isPrimary ? 0.248 : 0.178, isPrimary ? 0.168 : 0.172);
-          spireArm.add(sovereignOrb);
-        });
+        // 4. Counter-Drifting Inner Delicate Optical-Glass & Gold Ring
+        const innerParent = new THREE.Group();
+        innerParent.rotation.set(0.84, 0.0, 0.54);
+        armillary.add(innerParent);
 
-        // 4 Intermediate Diagonal Fleur-Crystal Peaks (45, 135, 225, 315 deg)
-        for (let d = 0; d < 4; d += 1) {
-          const diagArm = new THREE.Group();
-          diagArm.rotation.y = (d + 0.5) * Math.PI * 0.5;
-          root.add(diagArm);
+        const innerDriftGroup = new THREE.Group();
+        innerParent.add(innerDriftGroup);
+        innerDriftGroup.add(new THREE.Mesh(
+          cache.oupsBandInner,
+          slotShaders ? slotShaders.armillaryIndigoGlass : hMats.opticalClearCrystal
+        ));
+        innerDriftGroup.add(new THREE.Mesh(cache.oupsInnerRingGoldMerged, hMats.brushedChampagneGold));
+        root.userData.armillaryInnerRing = innerDriftGroup;
 
-          [-1, 1].forEach((side) => {
-            const chev = new THREE.Mesh(cache.oupsDiagChevronStrut, hMats.brushedChampagneGold);
-            if (side < 0) chev.scale.x = -1;
-            diagArm.add(chev);
-          });
+        // 5. Inner Luminous Cyan -> Sapphire -> Royal-Violet Core + Outer Fresnel Shell + Axial Filaments
+        armillary.add(new THREE.Mesh(
+          cache.oupsCoreSphere,
+          slotShaders ? slotShaders.armillaryCoreSphere : hMats.opticalSapphireCore
+        ));
+        const coreShell = new THREE.Mesh(
+          cache.oupsCoreShell,
+          slotShaders ? slotShaders.armillaryCoreGlassShell : hMats.opticalClearCrystal
+        );
+        coreShell.renderOrder = 2;
+        armillary.add(coreShell);
 
-          const tipCrystal = new THREE.Mesh(cache.oupsDiagDiamond, hMats.opticalSapphireCrystal);
-          tipCrystal.position.set(0, -0.008, 0.194);
-          tipCrystal.rotation.x = -0.10;
-          diagArm.add(tipCrystal);
-
-          const diagBead = new THREE.Mesh(cache.oupsDiagBead, hMats.brushedChampagneGold);
-          diagBead.position.set(0, 0.096, 0.190);
-          diagArm.add(diagBead);
-        }
-
-        // Quantum wavefunction standing-wave crown filigree (OUPS_secondary_graphic.png Psi wave motif)
-        root.add(new THREE.Mesh(cache.oupsWaveOuter, hMats.brushedChampagneGold));
-        root.add(new THREE.Mesh(cache.oupsWaveInner, hMats.iridescentOpalescentGlass));
-
-        // Iconic OUPS tapered orbital trajectory sweep & pearl node (OUPS Logo.png)
-        root.add(new THREE.Mesh(cache.oupsSweepArc, hMats.brushedChampagneGold));
-
-        const orb = new THREE.Mesh(cache.oupsOrb, hMats.luminousPearlGlow);
-        orb.position.set(0.250, -0.024, 0.088);
-        root.add(orb);
-
-        const orbHalo = new THREE.Mesh(cache.oupsOrbHalo, hMats.brushedChampagneGold);
-        orbHalo.position.set(0.250, -0.024, 0.088);
-        orbHalo.rotation.set(0.55, 0.35, 0.25);
-        root.add(orbHalo);
-
-        // Suspended sovereign crystal core inside the crown
-        const coreGroup = new THREE.Group();
-        coreGroup.position.set(0, -0.005, 0);
-        root.add(coreGroup);
-
-        coreGroup.add(new THREE.Mesh(cache.oupsCoreCrystal, hMats.iridescentOpalescentGlass));
-        coreGroup.add(new THREE.Mesh(cache.oupsCorePearl, hMats.luminousPearlGlow));
-
-        const coreRing = new THREE.Mesh(cache.oupsCoreRing, hMats.brushedChampagneGold);
-        coreRing.rotation.set(0.95, 0.28, -0.35);
-        coreGroup.add(coreRing);
+        const axialGroup = new THREE.Group();
+        axialGroup.rotation.set(0.18, 0.14, -0.30);
+        axialGroup.add(new THREE.Mesh(cache.oupsAxialFilamentsMerged, hMats.brushedChampagneGold));
+        armillary.add(axialGroup);
       } else if (motif === 'osis-panel-crest') {
         // Ethereal Liquid Glass & Brushed Champagne-Gold Panel Roundtable + OSIS Orbital Ring & Arc/Node Motif
         root.add(new THREE.Mesh(cache.osisTableTopSlab, hMats.etherealIridescentCrystal));
@@ -7136,7 +8967,7 @@
 
           const backMesh = new THREE.Mesh(
             isHost ? cache.osisHostBackPanel : cache.osisSeatBackPanel,
-            isHost ? hMats.iridescentOpalescentGlass : (idx % 2 === 0 ? hMats.etherealIridescentCrystal : hMats.opticalSapphireCrystal)
+            isHost ? hMats.iridescentOpalescentGlass : (idx % 2 === 0 ? hMats.etherealIridescentCrystal : hMats.luminousOpalGlass)
           );
           seatGroup.add(backMesh);
 
@@ -7169,7 +9000,7 @@
         root.add(ringGroup);
         ringGroup.add(new THREE.Mesh(cache.osisMainRing, hMats.brushedChampagneGold));
         ringGroup.add(new THREE.Mesh(cache.osisCrystalHaloRing, hMats.etherealPrismBevel));
-        ringGroup.add(new THREE.Mesh(cache.osisSapphireInnerRing, hMats.opticalSapphireCrystal));
+        ringGroup.add(new THREE.Mesh(cache.osisSapphireInnerRing, hMats.luminousOpalGlass));
 
         // Sweeping OSIS curved orbital trajectory line & poised right orbital node
         root.add(new THREE.Mesh(cache.osisSweepArc, hMats.brushedChampagneGold));
@@ -7217,6 +9048,26 @@
         root.add(foot);
       }
 
+      // Uniform THREE.Box3 normalization pass across all Honours sculptures:
+      // keeps #6 (oups-president-crest) unchanged at scale 0.92 while aligning every
+      // honour to a consistent visual height and flush shelf contact plane (minY = -HONOUR_BASE_OFFSET).
+      root.scale.setScalar(1);
+      root.position.set(0, 0, 0);
+      root.updateMatrixWorld(true);
+      const bbox = new THREE.Box3().setFromObject(root);
+      const rawH = Math.max(bbox.max.y - bbox.min.y, 0.1);
+      const rawSpanXZ = Math.max(bbox.max.x - bbox.min.x, bbox.max.z - bbox.min.z, 0.1);
+      const normScale = motif === 'oups-president-crest'
+        ? 0.92
+        : Math.min(HONOUR_TARGET_HEIGHT / rawH, HONOUR_MAX_SPAN_XZ / rawSpanXZ);
+      root.scale.setScalar(normScale);
+      root.position.y = -HONOUR_BASE_OFFSET - bbox.min.y * normScale;
+      root.updateMatrixWorld(true);
+      const postBox = new THREE.Box3().setFromObject(root);
+      root.userData.normHeight = Number((postBox.max.y - postBox.min.y).toFixed(4));
+      root.userData.normMinY = Number(postBox.min.y.toFixed(4));
+      root.userData.normSpanXZ = Number(Math.max(postBox.max.x - postBox.min.x, postBox.max.z - postBox.min.z).toFixed(4));
+
       return root;
     }
 
@@ -7258,9 +9109,11 @@
       const motifGroup = new THREE.Group();
       tiltGroup.add(motifGroup);
 
+      const slotHonourShaders = createHonoursSlotShaders(slotIdx);
+
       const motifNodes = {};
       HONOUR_MOTIF_KEYS.forEach((mKey) => {
-        const node = buildHonourSculpture(mKey, hMats);
+        const node = buildHonourSculpture(mKey, hMats, slotHonourShaders);
         node.visible = false;
         motifGroup.add(node);
         motifNodes[mKey] = node;
@@ -7283,6 +9136,7 @@
         tiltGroup,
         motifGroup,
         motifNodes,
+        honourUniforms: slotHonourShaders.uniforms,
         hoverAuraMesh,
         hoverAuraUniforms: hoverAura.uniforms,
         contactShadow,
@@ -7316,10 +9170,14 @@
       const title = document.createElement('span');
       title.className = 'terrace-label-title';
 
+      const category = document.createElement('span');
+      category.className = 'terrace-label-category';
+      category.hidden = true;
+
       const yr = document.createElement('span');
       yr.className = 'terrace-label-year';
 
-      btn.append(title, yr);
+      btn.append(title, category, yr);
       btn.addEventListener('click', () => {
         const hid = btn.dataset.honourId;
         if (hid && typeof onOpenHonour === 'function') onOpenHonour(hid, btn);
@@ -7374,11 +9232,23 @@
         slot.boundHonourId = h.id;
         const el = slot.placardEl;
         el.dataset.honourId = h.id;
-        el.setAttribute('aria-label', `Open preview for ${h.title}`);
+        const yearText = formatYearOnly(h.year, h.date);
+        el.setAttribute(
+          'aria-label',
+          yearText ? `Open preview for ${h.title} (${yearText})` : `Open preview for ${h.title}`
+        );
         const titleEl = el.querySelector('.terrace-label-title');
+        const catEl = el.querySelector('.terrace-label-category');
         const yrEl = el.querySelector('.terrace-label-year');
         if (titleEl) titleEl.textContent = h.shortTitle || h.title || '';
-        if (yrEl) yrEl.textContent = formatYearOnly(h.year, h.date);
+        if (catEl) {
+          catEl.textContent = '';
+          catEl.hidden = true;
+        }
+        if (yrEl) {
+          yrEl.textContent = yearText;
+          yrEl.hidden = !yearText;
+        }
       }
     }
 
@@ -7511,7 +9381,7 @@
       purpleLight.position.set(initialW * 0.34, 0.34, 0.86);
       group.add(purpleLight);
 
-      const goldKeyLight = new THREE.PointLight(0xFFE9BA, 0.90, 5.2, 1.6);
+      const goldKeyLight = new THREE.PointLight(0xFFE9BA, 1.05, 5.2, 1.6);
       goldKeyLight.position.set(0, 1.10, 0.96);
       group.add(goldKeyLight);
 
@@ -8618,20 +10488,20 @@
           let worksDist = clamp((spanX + 0.92) / (2 * tanHalfFov * Math.max(aspect, 0.36)) + 0.25, 4.75, 5.85);
           const maxWingDist = Math.max(4.4, (Math.min(centerS, 10.1 - centerS)) / Math.max(tanHalfFov * aspect, 0.18));
           worksDist = Math.min(worksDist, maxWingDist);
-          target = new THREE.Vector3(center.x, center.y + 0.16, center.z);
+          target = new THREE.Vector3(center.x, center.y - 0.02, center.z);
           pos = new THREE.Vector3(
             center.x + WING_NX * worksDist,
-            center.y + 0.36,
+            center.y + 0.18,
             center.z + WING_NZ * worksDist
           );
         } else {
           let worksDist = clamp((spanX + 2.55) / (2 * tanHalfFov * Math.max(aspect, 0.85)) + 0.50, 5.4, 6.4);
           const maxDistForWing = Math.max(4.4, Math.min(9.10 - centerS, centerS - 0.15) / Math.max(tanHalfFov * aspect, 0.2));
           worksDist = Math.min(worksDist, maxDistForWing);
-          target = new THREE.Vector3(center.x, center.y + 0.46, center.z);
+          target = new THREE.Vector3(center.x, center.y + 0.06, center.z);
           pos = new THREE.Vector3(
             center.x + WING_NX * worksDist,
-            center.y + 0.72,
+            center.y + 0.32,
             center.z + WING_NZ * worksDist
           );
         }
@@ -9057,7 +10927,7 @@
           return;
         }
 
-        const rawY = pt.y + (mobile ? 8 : 10);
+        const rawY = pt.y + 5;
         const hudClearTop = clamp01((rawY - 72) / 40);
         const hudClearBot = clamp01(((viewH - 64) - rawY) / 40);
         const slotAlpha = slot.labelAlpha !== undefined ? slot.labelAlpha : slot.depthFade;
@@ -9146,7 +11016,7 @@
         const hId = slot.entry.honour.id;
         const isActive = activeHighlightHonourId === hId;
         const hasAnyHighlight = Boolean(activeHighlightHonourId);
-        const rawY = pt.y + (mobile ? 8 : 10);
+        const rawY = pt.y + 5;
         const hudClearTop = clamp01((rawY - 72) / 40);
         const hudClearBot = clamp01(((viewH - 36) - rawY) / 36);
         const slotAlpha = slot.labelAlpha !== undefined ? slot.labelAlpha : 1.0;
@@ -9169,12 +11039,12 @@
 
         const edgeMargin = isActive
           ? (mobile ? Math.min(136, viewW * 0.36) : 148)
-          : (mobile ? 28 : 48);
+          : (mobile ? 30 : 48);
         const padX = clamp(pt.x, edgeMargin, viewW - edgeMargin);
-        const staggerY = isMobileChip ? (activeIdx % 2 === 0 ? 4 : 52) : 0;
-        const padY = clamp(rawY + staggerY, 76, viewH - 54);
+        const staggerY = isMobileChip ? (activeIdx % 2 === 0 ? 4 : 56) : 0;
+        const padY = clamp(rawY + staggerY, 76, viewH - (isActive ? 92 : (isMobileChip ? 56 : 54)));
 
-        const riseScale = isActive ? 1.02 : 1.0;
+        const riseScale = isActive ? 1.015 : 1.0;
         setOverlayStyles(
           el,
           finalOp.toFixed(3),
@@ -9574,7 +11444,7 @@
         const baseLocalX = layout.offsets[idx] !== undefined ? layout.offsets[idx] : 0;
         const localX = baseLocalX + (slot.nudgeX || 0);
         const surfaceY = getHonoursShelfSurfaceY(localX);
-        const baseOffset = HONOUR_MOTIF_BASE_OFFSET[slot.activeMotif] || 0.3606;
+        const baseOffset = HONOUR_MOTIF_BASE_OFFSET[slot.activeMotif] || HONOUR_BASE_OFFSET;
         const motifScaleMult = HONOUR_MOTIF_SCALE_MULT[slot.activeMotif] || 1.0;
         const slotScale = scRest * motifScaleMult;
 
@@ -9634,6 +11504,7 @@
       slot.root.position.copy(slot.pos);
       slot.root.rotation.set(0, WORKS_WING_ANGLE_RAD, 0);
       if (slot.tiltGroup) {
+        slot.tiltGroup.position.y = isNormalizedWorkMotif(slot.activeMotif) ? RESEARCH_SEAT_OFFSET_Y : 0;
         slot.tiltGroup.rotation.set(0, 0, 0);
       }
       const visScale = slot.baseScale * (slot.depthFade < 0.08 ? clamp01(slot.depthFade / 0.08) : 1);
@@ -9896,7 +11767,7 @@
 
         tmpWorkVec.tFloor.set(shiftedX, meta.yOffset + 0.008, 0);
         tmpWorkVec.tFloat.set(shiftedX, meta.yOffset + SCULPTURE_REST_Y * scRest + 0.01, 0);
-        tmpWorkVec.tLabel.set(shiftedX, meta.yOffset - 0.17, 0.45);
+        tmpWorkVec.tLabel.set(shiftedX, meta.yOffset - 0.11, 0.45);
 
         if (worksShelfRoot) {
           worksShelfRoot.localToWorld(tmpWorkVec.tFloor);
@@ -9922,15 +11793,16 @@
 
         slot.labelAnchor.copy(tmpWorkVec.tLabel);
 
+        const discScale = slot.baseScale * (isNormalizedWorkMotif(slot.activeMotif) ? 1.14 : 1.0);
         const discVisible = slot.shadowFade > 0.02;
         slot.contactShadow.position.copy(slot.shelfPos);
         slot.contactShadow.position.y += 0.005;
-        slot.contactShadow.scale.setScalar(slot.baseScale);
+        slot.contactShadow.scale.setScalar(discScale);
         slot.contactShadow.visible = discVisible;
 
         slot.causticDisc.position.copy(slot.shelfPos);
         slot.causticDisc.position.y += 0.009;
-        slot.causticDisc.scale.setScalar(slot.baseScale);
+        slot.causticDisc.scale.setScalar(discScale);
         slot.causticDisc.visible = discVisible;
 
         if (slot.collider) {
@@ -9967,12 +11839,14 @@
         if (previewPedestalUniforms) {
           previewPedestalUniforms.uIntensity.value = 0;
         }
-        workSlots.forEach((slot) => {
-          if (slot.active) resetSlotRest(slot);
-        });
-        honourSlots.forEach((slot) => {
-          if (slot.active) resetHonourSlotRest(slot);
-        });
+        if (workPreviewState.activeWorkId) {
+          workSlots.forEach((slot) => {
+            if (slot.active) resetSlotRest(slot);
+          });
+          honourSlots.forEach((slot) => {
+            if (slot.active) resetHonourSlotRest(slot);
+          });
+        }
         if (!workPreviewState.targetOpen && e <= 0.001) {
           workPreviewState.activeWorkId = null;
           workPreviewState.activeKind = null;
@@ -10015,11 +11889,13 @@
         slot.root.position.lerpVectors(slot.pos, workPreviewState.focusPos, e);
         slot.root.quaternion.slerpQuaternions(workPreviewState.restQuat, workPreviewState.focusQuat, e);
         if (slot.tiltGroup) {
+          slot.tiltGroup.position.y = (isNormalizedWorkMotif(slot.activeMotif) ? RESEARCH_SEAT_OFFSET_Y : 0) * (1 - e);
           slot.tiltGroup.rotation.x *= (1 - e);
           slot.tiltGroup.rotation.y *= (1 - e);
         }
         const restSc = slot.baseScale || 1.0;
-        const targetSc = mobile ? restSc * 1.24 : restSc * 1.48;
+        const isRes = isNormalizedWorkMotif(slot.activeMotif);
+        const targetSc = mobile ? restSc * (isRes ? 1.14 : 1.24) : restSc * (isRes ? 1.34 : 1.48);
         slot.root.scale.setScalar(THREE.MathUtils.lerp(restSc, targetSc, e));
       });
 
@@ -10222,6 +12098,8 @@
       syncLoop();
     }
 
+    let resDriftColors = null;
+
     function animateScene(dt, frameNow) {
       elapsedTime += dt;
       const reducedVal = isReduced() ? 1.0 : 0.0;
@@ -10230,6 +12108,37 @@
         shaderUniforms[i].uTime.value = elapsedTime;
         if (shaderUniforms[i].uReduced) {
           shaderUniforms[i].uReduced.value = reducedVal;
+        }
+      }
+
+      // Lightweight ambient color/sheen drift across cyan <-> Oxford blue <-> royal indigo/violet for research glass
+      if (sceneMats && sceneMats.resCyanGlass && currentWorksMode === 'research') {
+        if (!resDriftColors && THREE) {
+          resDriftColors = {
+            cyan: new THREE.Color(0x0B4666),
+            oxford: new THREE.Color(0x091F4E),
+            indigo: new THREE.Color(0x1D2878),
+            violet: new THREE.Color(0x3D1E80),
+          };
+        }
+        if (resDriftColors) {
+          if (isReduced()) {
+            sceneMats.resCyanGlass.emissive.copy(resDriftColors.cyan);
+            sceneMats.resCyanGlass.emissiveIntensity = 0.14;
+            sceneMats.resIndigoGlass.emissive.copy(resDriftColors.indigo);
+            sceneMats.resIndigoGlass.emissiveIntensity = 0.12;
+            sceneMats.resVioletGlass.emissive.copy(resDriftColors.violet);
+            sceneMats.resVioletGlass.emissiveIntensity = 0.14;
+          } else {
+            const w1 = Math.sin(elapsedTime * 0.42) * 0.5 + 0.5;
+            const w2 = Math.cos(elapsedTime * 0.31) * 0.5 + 0.5;
+            sceneMats.resCyanGlass.emissive.lerpColors(resDriftColors.cyan, resDriftColors.indigo, w1 * 0.65);
+            sceneMats.resCyanGlass.emissiveIntensity = 0.13 + 0.06 * w1;
+            sceneMats.resIndigoGlass.emissive.lerpColors(resDriftColors.oxford, resDriftColors.violet, w2 * 0.72);
+            sceneMats.resIndigoGlass.emissiveIntensity = 0.11 + 0.06 * w2;
+            sceneMats.resVioletGlass.emissive.lerpColors(resDriftColors.indigo, resDriftColors.violet, w1);
+            sceneMats.resVioletGlass.emissiveIntensity = 0.13 + 0.07 * (1.0 - w2 * 0.5);
+          }
         }
       }
 
@@ -10454,7 +12363,8 @@
         const slot = workSlots[i];
         if (!slot.active || !slot.entry) continue;
         const entry = slot.entry;
-        const isHovered = hoveredKey === `work:${entry.work.id}` || (currentStation === 'overview' && hoveredKey === 'station:works');
+        const isDirectWorkHover = currentStation === 'works' && hoveredKey === `work:${entry.work.id}`;
+        const isHovered = isDirectWorkHover || (currentStation === 'overview' && hoveredKey === 'station:works');
         entry.hoverEnergy += ((isHovered ? 1 : 0) - entry.hoverEnergy) * Math.min(1, dt * 8);
 
         const isFocusedPreview = workPreviewState.activeKind !== 'honour' && workPreviewState.activeWorkId === entry.work.id && workPreviewState.progress > 0.01;
@@ -10473,22 +12383,59 @@
         if (slot.activeMotif === 'interactive-mechanism-rig' && !isReduced() && dt > 0) {
           const mechNode = slot.motifNodes['interactive-mechanism-rig'];
           if (mechNode && mechNode.userData && mechNode.userData.mechanismRig) {
-            updateInteractiveMechanismRig(mechNode.userData.mechanismRig, 0.65 + elapsedTime * 0.85);
+            updateInteractiveMechanismRig(mechNode.userData.mechanismRig, 0.25 + elapsedTime * 0.42);
           }
         }
 
-        const bobY = isReduced() ? 0 : Math.sin(elapsedTime * 1.1 + entry.index * 1.15) * 0.024;
-        const hoverLift = entry.hoverEnergy * 0.095;
-        if (slot.tiltGroup) {
-          slot.tiltGroup.position.y = bobY + hoverLift;
-          if (!isFocusedPreview) {
-            slot.tiltGroup.rotation.set(0, 0, 0);
+        const isResearchSlot = isNormalizedWorkMotif(slot.activeMotif);
+        if (isResearchSlot) {
+          const floatTarget = (isDirectWorkHover && !isDraggingThis && !isFocusedPreview && !isReduced()) ? 1 : 0;
+          if (isReduced() || dt === 0) {
+            entry.hoverFloatEnergy = 0;
+          } else {
+            entry.hoverFloatEnergy = (entry.hoverFloatEnergy || 0) + (floatTarget - (entry.hoverFloatEnergy || 0)) * Math.min(1, dt * 7.5);
+            if (Math.abs(floatTarget - entry.hoverFloatEnergy) < 0.002) entry.hoverFloatEnergy = floatTarget;
           }
-        }
 
-        if (slot.contactShadowMat) {
-          const liftDamp = clamp01(1 - (bobY + hoverLift) * 1.8);
-          slot.contactShadowMat.opacity = clamp01(0.86 * shadowFadeAlpha * liftDamp);
+          if (slot.researchUniforms) {
+            slot.researchUniforms.uTime.value = isReduced() ? 0 : elapsedTime;
+            slot.researchUniforms.uReduced.value = reducedVal;
+            slot.researchUniforms.uHoverGlow.value = isReduced() ? 0 : entry.hoverFloatEnergy;
+            slot.researchUniforms.uHoverPulse.value = isReduced()
+              ? 0
+              : (0.5 + 0.5 * Math.sin(elapsedTime * 2.6 + entry.index * 0.9)) * entry.hoverFloatEnergy;
+          }
+
+          const researchHoverLift = entry.hoverEnergy * (currentStation === 'overview' ? 0.065 : 0.115);
+          const researchHoverBob = isReduced()
+            ? 0
+            : Math.sin(elapsedTime * 2.15 + entry.index * 1.1) * 0.022 * (entry.hoverFloatEnergy || 0);
+          const liftAboveSeat = researchHoverLift + researchHoverBob;
+          if (slot.tiltGroup) {
+            if (!isFocusedPreview) {
+              slot.tiltGroup.position.y = RESEARCH_SEAT_OFFSET_Y + liftAboveSeat;
+              slot.tiltGroup.rotation.set(0, 0, 0);
+            } else {
+              slot.tiltGroup.position.y = RESEARCH_SEAT_OFFSET_Y * (1 - workPreviewState.progress);
+            }
+          }
+          if (slot.contactShadowMat) {
+            const liftDamp = clamp01(1 - liftAboveSeat * 2.1);
+            slot.contactShadowMat.opacity = clamp01(0.88 * shadowFadeAlpha * liftDamp);
+          }
+        } else {
+          const bobY = isReduced() ? 0 : Math.sin(elapsedTime * 1.1 + entry.index * 1.15) * 0.024;
+          const hoverLift = entry.hoverEnergy * 0.095;
+          if (slot.tiltGroup) {
+            slot.tiltGroup.position.y = bobY + hoverLift;
+            if (!isFocusedPreview) {
+              slot.tiltGroup.rotation.set(0, 0, 0);
+            }
+          }
+          if (slot.contactShadowMat) {
+            const liftDamp = clamp01(1 - (bobY + hoverLift) * 1.8);
+            slot.contactShadowMat.opacity = clamp01(0.86 * shadowFadeAlpha * liftDamp);
+          }
         }
 
         slot.causticMat.uniforms.uHover.value = entry.hoverEnergy;
@@ -10528,8 +12475,25 @@
           }
         }
 
+        if (slot.honourUniforms) {
+          const hoverVal = isReduced() ? 0 : Math.max(entry.hoverEnergy, slot.magnifyEnergy);
+          slot.honourUniforms.uTime.value = isReduced() ? 0 : elapsedTime;
+          slot.honourUniforms.uReduced.value = reducedVal;
+          slot.honourUniforms.uHoverGlow.value = hoverVal;
+          slot.honourUniforms.uHoverPulse.value = isReduced()
+            ? 0
+            : (0.5 + 0.5 * Math.sin(elapsedTime * 2.4 + entry.index * 0.85)) * hoverVal;
+        }
+
+        if (slot.activeMotif === 'oups-president-crest') {
+          const oupsNode = slot.motifNodes['oups-president-crest'];
+          if (oupsNode && oupsNode.userData && oupsNode.userData.armillaryInnerRing) {
+            oupsNode.userData.armillaryInnerRing.rotation.y = isReduced() ? 0 : -elapsedTime * 0.22;
+          }
+        }
+
         const magBoost = getHonoursMagnifyBoost(activeHonourCount);
-        const baseOffset = slot.baseOffset || HONOUR_MOTIF_BASE_OFFSET[slot.activeMotif] || 0.3606;
+        const baseOffset = slot.baseOffset || HONOUR_MOTIF_BASE_OFFSET[slot.activeMotif] || HONOUR_BASE_OFFSET;
         const levSpec = HONOUR_MOTIF_LEVITATION[slot.activeMotif] || null;
         const levBob = (levSpec && !isReduced())
           ? Math.sin(elapsedTime * levSpec.bobFreq + entry.index * 1.35) * levSpec.bobAmp
@@ -10823,12 +12787,20 @@
         honourEntries.some((e) => Math.abs(e.spinVelY || 0) > 0.01) ||
         contactStations.some((c) => Math.abs(c.spinVelY || 0) > 0.01);
       const isEnvelopeMoving = Math.abs((envelopeState.targetOpen ? 1 : 0) - envelopeState.progress) > 0.002;
+      const isHoveringWork =
+        currentStation === 'works' &&
+        workSlots.some((s) => s.active && s.entry && s.entry.hoverEnergy > 0.005);
+      const isHoveringHonour =
+        currentStation === 'honours' &&
+        honourSlots.some((s) => s.active && s.entry && (s.entry.hoverEnergy > 0.005 || s.magnifyEnergy > 0.005));
       const minInterval = (
         workPreviewState.animating ||
         worksModeTransition.active ||
         isInspectingView ||
         isCyclingShelf ||
         isMagnifyingHonour ||
+        isHoveringWork ||
+        isHoveringHonour ||
         isBlendingWorks ||
         isSpinningMotif ||
         isEnvelopeMoving ||
@@ -12365,10 +14337,17 @@
             .filter((s) => s.active && s.root.visible && s.depthFade > 0.15)
             .map((s) => {
               const proj = s.root.position.clone().project(camera);
+              const activeNode = s.motifNodes && s.activeMotif ? s.motifNodes[s.activeMotif] : null;
               return {
                 id: s.entry ? s.entry.work.id : '',
+                motif: s.activeMotif,
                 screenX: Number(((proj.x * 0.5 + 0.5) * viewW).toFixed(1)),
                 screenY: Number(((-proj.y * 0.5 + 0.5) * viewH).toFixed(1)),
+                normHeight: activeNode && activeNode.userData ? activeNode.userData.normHeight : null,
+                normMinY: activeNode && activeNode.userData ? activeNode.userData.normMinY : null,
+                hoverEnergy: Number((s.entry ? (s.entry.hoverEnergy || 0) : 0).toFixed(3)),
+                hoverFloatEnergy: Number((s.entry ? (s.entry.hoverFloatEnergy || 0) : 0).toFixed(3)),
+                tiltPosY: Number((s.tiltGroup ? s.tiltGroup.position.y : 0).toFixed(4)),
                 spinAngle: Number((s.entry ? s.entry.spinAngle : 0).toFixed(4)),
                 spinVelY: Number((s.entry ? (s.entry.spinVelY || 0) : 0).toFixed(4)),
                 rotX: Number(s.motifGroup.rotation.x.toFixed(4)),
@@ -12383,13 +14362,21 @@
             .filter((s) => s.active && s.root.visible)
             .map((s) => {
               const proj = s.root.position.clone().project(camera);
-              const baseOffset = s.baseOffset || HONOUR_MOTIF_BASE_OFFSET[s.activeMotif] || 0.3606;
+              const baseOffset = s.baseOffset || HONOUR_MOTIF_BASE_OFFSET[s.activeMotif] || HONOUR_BASE_OFFSET;
               const geomBottom = HONOUR_MOTIF_GEOM_BOTTOM[s.activeMotif] || baseOffset;
               const rootSc = s.root.scale.x || s.baseScale || 0.8;
               const tiltY = s.tiltGroup ? s.tiltGroup.position.y * rootSc : 0;
               const footBottomY = s.root.position.y + tiltY - geomBottom * rootSc;
+              const hNode = s.motifNodes && s.activeMotif ? s.motifNodes[s.activeMotif] : null;
+              const oupsNode = s.activeMotif === 'oups-president-crest' && s.motifNodes ? s.motifNodes['oups-president-crest'] : null;
+              const armillaryInnerRotY = (oupsNode && oupsNode.userData && oupsNode.userData.armillaryInnerRing)
+                ? Number(oupsNode.userData.armillaryInnerRing.rotation.y.toFixed(4))
+                : null;
               return {
                 id: s.entry ? s.entry.honour.id : '',
+                normHeight: hNode && hNode.userData ? hNode.userData.normHeight : null,
+                normMinY: hNode && hNode.userData ? hNode.userData.normMinY : null,
+                normSpanXZ: hNode && hNode.userData ? hNode.userData.normSpanXZ : null,
                 screenX: Number(((proj.x * 0.5 + 0.5) * viewW).toFixed(1)),
                 screenY: Number(((-proj.y * 0.5 + 0.5) * viewH).toFixed(1)),
                 worldX: Number(s.pos.x.toFixed(3)),
@@ -12405,6 +14392,7 @@
                 rotZ: Number(s.motifGroup.rotation.z.toFixed(4)),
                 tiltRotX: Number((s.tiltGroup ? s.tiltGroup.rotation.x : 0).toFixed(4)),
                 tiltRotZ: Number((s.tiltGroup ? s.tiltGroup.rotation.z : 0).toFixed(4)),
+                armillaryInnerRotY,
               };
             })
           : [];
@@ -12448,6 +14436,7 @@
           honoursTotalShelves: honourEntries.length > 0 ? 1 : 0,
           honoursItemBaseScale: Number((honoursShelfFrame.itemScale || 0).toFixed(3)),
           honoursHoveredId: activeHonourHoverId || null,
+          honourElapsedTime: Number(elapsedTime.toFixed(4)),
           honoursViewWeight: Number(honoursViewWeight.toFixed(3)),
           contactScreenPositions,
           worksScreenPositions,
@@ -12507,6 +14496,8 @@
           canvasWidth: canvas.width,
           canvasHeight: canvas.height,
           dpr: renderer ? renderer.getPixelRatio() : 0,
+          renderCalls: renderer && renderer.info ? renderer.info.render.calls : 0,
+          renderTriangles: renderer && renderer.info ? renderer.info.render.triangles : 0,
         };
       },
     };

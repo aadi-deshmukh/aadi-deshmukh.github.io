@@ -922,6 +922,14 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   box-shadow: 0 14px 34px -18px rgba(8, 27, 54, 0.22);
 }
 
+.works-topbar.honours-topbar {
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.88) 0%, rgba(246, 241, 232, 0.80) 100%);
+  border-color: rgba(184, 145, 78, 0.26);
+  box-shadow:
+    0 14px 34px -18px rgba(8, 27, 54, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.84) inset;
+}
+
 .works-topbar-row {
   display: flex;
   align-items: center;
@@ -1065,6 +1073,48 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   will-change: transform, opacity;
 }
 
+.work-terrace-label--classification {
+  min-height: 118px;
+  max-width: clamp(232px, 21.2vw, 296px);
+  padding: 0.62rem 1.0rem 0.54rem;
+  gap: 0.28rem;
+  background-color: rgba(253, 250, 244, 0.56);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(244, 238, 226, 0.08) 100%);
+  backdrop-filter: blur(12px) saturate(118%);
+  -webkit-backdrop-filter: blur(12px) saturate(118%);
+  border-color: rgba(184, 145, 78, 0.22);
+  box-shadow:
+    0 10px 24px -18px rgba(8, 27, 54, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.68) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.32) inset;
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    backdrop-filter 220ms ease;
+}
+
+.work-terrace-label--fun {
+  min-height: 92px;
+  max-width: clamp(220px, 20.2vw, 280px);
+  padding: 0.60rem 1.02rem 0.54rem;
+  gap: 0.30rem;
+  background-color: rgba(253, 250, 244, 0.56);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(244, 238, 226, 0.08) 100%);
+  backdrop-filter: blur(12px) saturate(118%);
+  -webkit-backdrop-filter: blur(12px) saturate(118%);
+  border-color: rgba(184, 145, 78, 0.22);
+  box-shadow:
+    0 10px 24px -18px rgba(8, 27, 54, 0.18),
+    0 1px 0 rgba(255, 255, 255, 0.68) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.32) inset;
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    backdrop-filter 220ms ease;
+}
+
 .work-terrace-label:hover,
 .work-terrace-label.is-hovered,
 .work-terrace-label:focus-visible {
@@ -1073,6 +1123,23 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   box-shadow:
     0 12px 28px -12px rgba(154, 107, 47, 0.26),
     0 0 0 1px rgba(192, 142, 59, 0.18);
+}
+
+.work-terrace-label--classification:hover,
+.work-terrace-label--classification.is-hovered,
+.work-terrace-label--classification:focus-visible,
+.work-terrace-label--fun:hover,
+.work-terrace-label--fun.is-hovered,
+.work-terrace-label--fun:focus-visible {
+  background-color: rgba(255, 253, 249, 0.94);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(249, 244, 234, 0.14) 100%);
+  backdrop-filter: blur(18px) saturate(124%);
+  -webkit-backdrop-filter: blur(18px) saturate(124%);
+  border-color: rgba(192, 142, 59, 0.66);
+  box-shadow:
+    0 16px 32px -14px rgba(154, 107, 47, 0.28),
+    0 1px 0 rgba(255, 255, 255, 0.94) inset,
+    0 0 0 1px rgba(192, 142, 59, 0.20);
 }
 
 .terrace-label-title {
@@ -1086,6 +1153,75 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.work-terrace-label--classification .terrace-label-title,
+.work-terrace-label--fun .terrace-label-title {
+  font-size: clamp(0.96rem, 1.12vw, 1.06rem);
+  line-height: 1.20;
+  -webkit-line-clamp: 2;
+}
+
+.terrace-label-category {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0.30rem 0.10rem 0;
+  margin: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(0.71rem, 0.80vw, 0.77rem);
+  font-weight: 450;
+  line-height: 1.28;
+  letter-spacing: 0.025em;
+  color: rgba(34, 44, 60, 0.90);
+  text-wrap: balance;
+  transition: color var(--dur-fast) ease;
+}
+
+.terrace-label-category::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(58%, 108px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(184, 140, 68, 0.26) 22%,
+    rgba(192, 142, 59, 0.56) 50%,
+    rgba(184, 140, 68, 0.26) 78%,
+    transparent 100%
+  );
+  transition: width var(--dur-med) var(--ease-fluid), opacity var(--dur-fast) ease;
+}
+
+.terrace-label-category[hidden] {
+  display: none;
+}
+
+.work-terrace-label:hover .terrace-label-category,
+.work-terrace-label.is-hovered .terrace-label-category,
+.work-terrace-label:focus-visible .terrace-label-category {
+  color: var(--ink-navy);
+}
+
+.work-terrace-label:hover .terrace-label-category::before,
+.work-terrace-label.is-hovered .terrace-label-category::before,
+.work-terrace-label:focus-visible .terrace-label-category::before {
+  width: min(76%, 140px);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(184, 140, 68, 0.40) 20%,
+    rgba(192, 142, 59, 0.82) 50%,
+    rgba(184, 140, 68, 0.40) 80%,
+    transparent 100%
+  );
 }
 
 .work-terrace-label:hover .terrace-label-title,
@@ -1102,6 +1238,50 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   color: var(--gold-text);
 }
 
+.work-terrace-label--classification .terrace-label-year,
+.work-terrace-label--fun .terrace-label-year {
+  margin-top: 0.04rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  color: var(--gold-text);
+}
+
+.work-terrace-label--fun .terrace-label-year {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding-top: 0.28rem;
+}
+
+.work-terrace-label--fun .terrace-label-year::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(58%, 108px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(184, 140, 68, 0.26) 22%,
+    rgba(192, 142, 59, 0.56) 50%,
+    rgba(184, 140, 68, 0.26) 78%,
+    transparent 100%
+  );
+  transition: width var(--dur-med) var(--ease-fluid);
+}
+
+.work-terrace-label--fun:hover .terrace-label-year::before,
+.work-terrace-label--fun.is-hovered .terrace-label-year::before,
+.work-terrace-label--fun:focus-visible .terrace-label-year::before {
+  width: min(76%, 140px);
+}
+
+.terrace-label-year[hidden] {
+  display: none;
+}
+
 /* Single Auto-Scaling Honours Shelf Labels (Trophy-First Hover/Focus Title Reveal) */
 .honour-terrace-label {
   transition:
@@ -1110,7 +1290,7 @@ body[data-stage="leaving"] .vortex-portal-trigger {
     box-shadow var(--dur-fast) ease,
     max-width 200ms var(--ease-fluid),
     padding 200ms var(--ease-fluid),
-    filter var(--dur-fast) ease;
+    border-radius 200ms var(--ease-fluid);
 }
 
 .honour-terrace-label--trophy {
@@ -1127,42 +1307,102 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 12px;
   box-shadow: none;
+}
+
+.honour-terrace-label--trophy::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 1px;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(184, 140, 68, 0.42) 25%,
+    rgba(192, 142, 59, 0.68) 50%,
+    rgba(184, 140, 68, 0.42) 75%,
+    transparent 100%
+  );
+  opacity: 0.72;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) ease, width var(--dur-fast) ease;
 }
 
 .honour-terrace-label--trophy::after {
   content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-  background: rgba(192, 142, 59, 0.75);
-  box-shadow: 0 0 6px rgba(192, 142, 59, 0.28);
+  position: relative;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: linear-gradient(135deg, rgba(255, 254, 251, 0.94) 0%, rgba(245, 239, 228, 0.86) 100%);
+  border: 1px solid rgba(184, 145, 78, 0.72);
+  box-shadow: 0 2px 6px -2px rgba(8, 27, 54, 0.22);
   transform: rotate(45deg);
-  opacity: 0.46;
+  opacity: 0.88;
   transition: opacity var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 
 .honour-terrace-label--trophy .terrace-label-title,
+.honour-terrace-label--trophy .terrace-label-category,
 .honour-terrace-label--trophy .terrace-label-year {
   opacity: 0;
   max-width: 0;
   max-height: 0;
+  padding: 0;
+  margin: 0;
   overflow: hidden;
   pointer-events: none;
+}
+
+.honour-terrace-label--trophy .terrace-label-category[hidden],
+.honour-terrace-label--trophy .terrace-label-year[hidden] {
+  display: none;
+}
+
+.honour-terrace-label--trophy.is-dimmed::before,
+.honour-terrace-label--trophy.is-dimmed::after {
+  opacity: 0.24;
 }
 
 .honour-terrace-label--trophy.is-mobile-chip {
   min-width: 44px;
   max-width: 52px;
   min-height: 44px;
-  padding: 0.22rem 0.42rem;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 253, 249, 0.84);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(192, 142, 59, 0.36);
-  box-shadow: 0 6px 16px -12px rgba(8, 27, 54, 0.24);
+  padding: 0.24rem 0.38rem;
+  gap: 0;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.88) 0%, rgba(246, 241, 232, 0.78) 100%);
+  backdrop-filter: blur(14px) saturate(112%);
+  -webkit-backdrop-filter: blur(14px) saturate(112%);
+  border: 1px solid rgba(184, 145, 78, 0.26);
+  box-shadow:
+    0 10px 22px -14px rgba(8, 27, 54, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.84) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.44) inset;
+}
+
+.honour-terrace-label--trophy.is-mobile-chip::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 22px;
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(184, 140, 68, 0.34) 22%,
+    rgba(192, 142, 59, 0.66) 50%,
+    rgba(184, 140, 68, 0.34) 78%,
+    transparent 100%
+  );
+  opacity: 0.92;
 }
 
 .honour-terrace-label--trophy.is-mobile-chip::after {
@@ -1171,32 +1411,44 @@ body[data-stage="leaving"] .vortex-portal-trigger {
 
 .honour-terrace-label--trophy.is-mobile-chip .terrace-label-year {
   display: block;
+  width: auto;
   opacity: 1;
   max-width: none;
   max-height: none;
+  padding-top: 0.14rem;
+  margin: 0;
   font-size: 0.62rem;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1;
   color: var(--ink-navy);
 }
 
-.honour-terrace-label--trophy.is-dimmed::after {
-  opacity: 0.22;
+.honour-terrace-label--trophy.is-mobile-chip .terrace-label-year::before {
+  display: none;
+}
+
+.honour-terrace-label--trophy.is-mobile-chip.is-dimmed .terrace-label-year {
+  opacity: 0.52;
 }
 
 .honour-terrace-label--trophy.is-revealed,
 .honour-terrace-label--trophy:hover,
 .honour-terrace-label--trophy:focus-visible {
+  min-width: 148px;
   min-height: 44px;
-  max-width: min(270px, calc(100vw - 2rem));
-  padding: 0.44rem 0.96rem;
+  max-width: min(264px, calc(100vw - 2rem));
+  padding: 0.56rem 1.02rem 0.48rem;
+  gap: 0.24rem;
   border-radius: 12px;
-  background: linear-gradient(180deg, rgba(254, 252, 247, 0.95) 0%, rgba(247, 242, 232, 0.92) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-color: rgba(192, 142, 59, 0.72);
+  background: linear-gradient(180deg, rgba(255, 254, 251, 0.94) 0%, rgba(247, 242, 233, 0.86) 100%);
+  backdrop-filter: blur(16px) saturate(114%);
+  -webkit-backdrop-filter: blur(16px) saturate(114%);
+  border: 1px solid rgba(184, 145, 78, 0.46);
   box-shadow:
-    0 14px 32px -12px rgba(8, 27, 54, 0.24),
-    0 0 0 1px rgba(192, 142, 59, 0.22);
+    0 14px 32px -14px rgba(8, 27, 54, 0.22),
+    0 1px 0 rgba(255, 255, 255, 0.90) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.48) inset;
   z-index: 25;
 }
 
@@ -1205,6 +1457,9 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   outline-offset: 2px;
 }
 
+.honour-terrace-label--trophy.is-revealed::before,
+.honour-terrace-label--trophy:hover::before,
+.honour-terrace-label--trophy:focus-visible::before,
 .honour-terrace-label--trophy.is-revealed::after,
 .honour-terrace-label--trophy:hover::after,
 .honour-terrace-label--trophy:focus-visible::after {
@@ -1215,11 +1470,12 @@ body[data-stage="leaving"] .vortex-portal-trigger {
 .honour-terrace-label--trophy:hover .terrace-label-title,
 .honour-terrace-label--trophy:focus-visible .terrace-label-title {
   opacity: 1;
-  max-width: min(244px, calc(100vw - 3rem));
+  max-width: min(236px, calc(100vw - 3rem));
   max-height: 4.2em;
   display: -webkit-box;
-  font-size: clamp(0.82rem, 0.96vw, 0.92rem);
-  line-height: 1.24;
+  font-size: clamp(0.84rem, 0.98vw, 0.94rem);
+  font-weight: 500;
+  line-height: 1.22;
   white-space: normal;
   -webkit-line-clamp: 2;
   color: var(--ink-oxford);
@@ -1228,7 +1484,39 @@ body[data-stage="leaving"] .vortex-portal-trigger {
 .honour-terrace-label--trophy.is-revealed .terrace-label-year,
 .honour-terrace-label--trophy:hover .terrace-label-year,
 .honour-terrace-label--trophy:focus-visible .terrace-label-year {
-  display: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  opacity: 1;
+  max-width: none;
+  max-height: 2.2em;
+  padding-top: 0.28rem;
+  margin-top: 0.04rem;
+  font-size: 0.63rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1.1;
+  color: var(--gold-text);
+}
+
+.honour-terrace-label--trophy.is-revealed .terrace-label-year::before,
+.honour-terrace-label--trophy:hover .terrace-label-year::before,
+.honour-terrace-label--trophy:focus-visible .terrace-label-year::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(68%, 116px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(184, 140, 68, 0.34) 20%,
+    rgba(192, 142, 59, 0.74) 50%,
+    rgba(184, 140, 68, 0.34) 80%,
+    transparent 100%
+  );
 }
 
 /* Floating Chronological Year & Shelf Step Marker */
@@ -2080,6 +2368,7 @@ body[data-stage="leaving"] .vortex-portal-trigger {
 }
 
 .preview-highlights-wrap[hidden],
+.preview-provenance[hidden],
 .preview-footer[hidden],
 .preview-read-cta[hidden] {
   display: none;
@@ -2118,6 +2407,38 @@ body[data-stage="leaving"] .vortex-portal-trigger {
   border-radius: 1px;
   background: var(--gold-accent);
   transform: rotate(45deg);
+}
+
+.preview-provenance {
+  flex-shrink: 0;
+  padding: 0.56rem 1.45rem;
+  border-top: 1px solid var(--hairline);
+  background: rgba(250, 247, 240, 0.52);
+}
+
+.preview-provenance-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.80rem;
+  line-height: 1.42;
+  color: var(--ink-muted);
+}
+
+.preview-provenance-link {
+  color: var(--ink-navy);
+  font-style: normal;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(154, 107, 47, 0.48);
+  text-underline-offset: 2px;
+  transition: color var(--dur-fast) ease, text-decoration-color var(--dur-fast) ease;
+}
+
+.preview-provenance-link:hover,
+.preview-provenance-link:focus-visible {
+  color: var(--gold-text);
+  text-decoration-color: var(--gold-accent);
 }
 
 .work-preview-card--no-footer .preview-scroll-area {
@@ -2540,6 +2861,152 @@ html.has-return-veil .editorial-curtain {
     letter-spacing: 0.1em;
   }
 
+  .work-terrace-label--classification {
+    min-height: 98px;
+    padding: 0.38rem 0.36rem 0.34rem;
+    gap: 0.18rem;
+    max-width: clamp(110px, 30.5vw, 121px);
+  }
+
+  .work-terrace-label--classification.work-terrace-label--pair {
+    min-height: 94px;
+    max-width: clamp(148px, 43.5vw, 174px);
+    padding: 0.44rem 0.56rem 0.38rem;
+    gap: 0.22rem;
+  }
+
+  .work-terrace-label--classification.work-terrace-label--single {
+    min-height: 94px;
+    max-width: min(272px, calc(100vw - 2.5rem));
+  }
+
+  .work-terrace-label--classification .terrace-label-title {
+    font-size: 0.73rem;
+    line-height: 1.16;
+    -webkit-line-clamp: 2;
+  }
+
+  .work-terrace-label--classification.work-terrace-label--pair .terrace-label-title {
+    font-size: 0.80rem;
+    line-height: 1.18;
+  }
+
+  .work-terrace-label--classification.work-terrace-label--single .terrace-label-title {
+    font-size: 0.92rem;
+    line-height: 1.22;
+  }
+
+  .work-terrace-label--classification .terrace-label-category {
+    padding: 0.22rem 0.04rem 0;
+    font-size: 0.59rem;
+    line-height: 1.18;
+    letter-spacing: 0.015em;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .work-terrace-label--classification .terrace-label-category::before {
+    width: min(64%, 64px);
+  }
+
+  .work-terrace-label--classification.work-terrace-label--pair .terrace-label-category {
+    padding: 0.24rem 0.06rem 0;
+    font-size: 0.65rem;
+    line-height: 1.20;
+  }
+
+  .work-terrace-label--classification .terrace-label-year {
+    margin-top: 0.03rem;
+    font-size: 0.61rem;
+    letter-spacing: 0.12em;
+  }
+
+  .work-terrace-label--fun {
+    min-height: 78px;
+    padding: 0.42rem 0.40rem 0.36rem;
+    gap: 0.18rem;
+    max-width: clamp(110px, 30.5vw, 121px);
+  }
+
+  .work-terrace-label--fun.work-terrace-label--pair {
+    min-height: 78px;
+    max-width: clamp(148px, 43.5vw, 174px);
+    padding: 0.46rem 0.56rem 0.38rem;
+    gap: 0.20rem;
+  }
+
+  .work-terrace-label--fun.work-terrace-label--single {
+    min-height: 82px;
+    max-width: min(272px, calc(100vw - 2.5rem));
+    padding: 0.48rem 0.88rem 0.42rem;
+  }
+
+  .work-terrace-label--fun .terrace-label-title {
+    font-size: 0.76rem;
+    line-height: 1.18;
+    -webkit-line-clamp: 2;
+  }
+
+  .work-terrace-label--fun.work-terrace-label--pair .terrace-label-title {
+    font-size: 0.82rem;
+    line-height: 1.18;
+  }
+
+  .work-terrace-label--fun.work-terrace-label--single .terrace-label-title {
+    font-size: 0.94rem;
+    line-height: 1.22;
+  }
+
+  .work-terrace-label--fun .terrace-label-year {
+    margin-top: 0.02rem;
+    padding-top: 0.22rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+  }
+
+  .work-terrace-label--fun .terrace-label-year::before {
+    width: min(64%, 64px);
+  }
+
+  .honour-terrace-label--trophy.is-mobile-chip {
+    min-width: 44px;
+    max-width: 52px;
+    min-height: 44px;
+    padding: 0.24rem 0.38rem;
+    gap: 0;
+    border-radius: 11px;
+  }
+
+  .honour-terrace-label--trophy.is-mobile-chip:active {
+    border-color: rgba(192, 142, 59, 0.56);
+    background: linear-gradient(180deg, rgba(255, 254, 251, 0.96) 0%, rgba(249, 245, 236, 0.90) 100%);
+  }
+
+  .honour-terrace-label--trophy.is-revealed,
+  .honour-terrace-label--trophy:focus-visible {
+    min-width: 136px;
+    min-height: 44px;
+    max-width: min(248px, calc(100vw - 2rem));
+    padding: 0.46rem 0.84rem 0.40rem;
+    gap: 0.18rem;
+    border-radius: 11px;
+  }
+
+  .honour-terrace-label--trophy.is-revealed .terrace-label-title,
+  .honour-terrace-label--trophy:focus-visible .terrace-label-title {
+    font-size: 0.78rem;
+    line-height: 1.18;
+  }
+
+  .honour-terrace-label--trophy.is-revealed .terrace-label-year,
+  .honour-terrace-label--trophy:focus-visible .terrace-label-year {
+    padding-top: 0.22rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+  }
+
   .works-year-marker {
     bottom: 1rem;
     gap: 0.42rem;
@@ -2641,6 +3108,15 @@ html.has-return-veil .editorial-curtain {
     line-height: 1.5;
   }
 
+  .preview-provenance {
+    padding: 0.46rem 1.05rem;
+  }
+
+  .preview-provenance-text {
+    font-size: 0.74rem;
+    line-height: 1.38;
+  }
+
   .work-preview-card--no-footer .preview-scroll-area {
     padding-bottom: 1.2rem;
   }
@@ -2650,8 +3126,8 @@ html.has-return-veil .editorial-curtain {
   }
 
   .preview-cta-row {
-    flex-wrap: nowrap;
-    gap: 0.42rem;
+    flex-wrap: wrap;
+    gap: 0.45rem;
   }
 
   .preview-read-cta {
@@ -2659,6 +3135,7 @@ html.has-return-veil .editorial-curtain {
     padding: 0.46rem 0.85rem;
     font-size: 0.80rem;
     white-space: nowrap;
+    max-width: 100%;
     flex: 1 1 auto;
   }
 
@@ -2667,6 +3144,7 @@ html.has-return-veil .editorial-curtain {
     padding: 0.44rem 0.72rem;
     font-size: 0.76rem;
     white-space: nowrap;
+    max-width: 100%;
     flex: 1 1 auto;
   }
 }

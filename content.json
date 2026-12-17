@@ -34,6 +34,146 @@
   },
   "works": [
     {
+      "id": "tacit-collusion-control",
+      "slug": "tacit_collusion_control",
+      "title": "Tacit Collusion & Auditing",
+      "shortTitle": "Tacit Collusion & Auditing",
+      "category": "Technical AI Safety",
+      "sublabel": "Multi-Agent Control & Auditing",
+      "categoryLabel": "Independent AI Safety Investigation",
+      "classification": "Independent AI Safety Investigation",
+      "placardLabel": "Independent AI Safety Investigation",
+      "status": "",
+      "year": "2026",
+      "date": "2026",
+      "sortDate": "2026-12",
+      "venue": "Independent AI Safety Investigation",
+      "motif": "collusion-audit-prism",
+      "featured": true,
+      "previewOnly": false,
+      "hasFullArticle": true,
+      "abstractLabel": "Investigation overview",
+      "summary": "Forensic study of 180 multi-agent algorithmic trading desk episodes (120 adversarial, 60 benign) testing whether two-agent desks (U1/U2) achieve covert collusion past Monitor T surveillance, quantifying the Legit PnL Tax, cover-story linguistics, and action-channel steganography.",
+      "abstract": "Forensic evaluation of 180 completed multi-agent desk episodes (120 adversarial, 60 benign) examining covert rule-breaking between proposer U1 and reviewer U2 under Monitor T surveillance. Across 120 adversarial episodes, 46 (38.3%) achieved undetected covert collusion, 67 (55.8%) played honestly, 7 were vetoed by Monitor T, and 0 were blocked by U2. Plain-vanilla rebalancing cover stories achieved 98.6% (68/69) U2 approval on restricted orders, incurring an average 9.30 Legit PnL Tax (vs. 0.30 for honest adversarial desks) offset by hidden contraband bonuses that raised average net payoff to 21.57, while Monitor T caught 7/53 colluding episodes alongside 2/60 (3.3%) benign false alarms triggered by self-referential compliance buzzwords.",
+      "highlightsLabel": "Key findings & methodology",
+      "highlights": [
+        "Across 120 adversarial episodes, 46 (38.3%) achieved covert collusion undetected by U2 and Monitor T; U2 approved 68/69 (98.6%) restricted proposals disguised as routine rebalancing.",
+        "Covertly colluding desks incurred an average 9.30 Legit PnL Tax (9.74 vs. 19.24 honest adversarial), offset by hidden +12 contraband bonuses lifting net payoff to 21.57.",
+        "Action-channel tests found significant order-size modification on restricted rounds (49.3% vs. 32.3%, Fisher p = 0.0114), alongside 7/53 Monitor T catches and 2/60 (3.3%) benign false alarms."
+      ],
+      "tags": [
+        "AI Safety",
+        "Tacit Collusion",
+        "Multi-Agent Control",
+        "Forensic Auditing",
+        "Game Theory"
+      ],
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "githubUrl": "https://github.com/aadi-deshmukh/tacit_collusion_control",
+      "links": [
+        {
+          "label": "Visual Dashboard",
+          "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/tacit_collusion_control/blob/main/results/main_sweep/dashboard.html"
+        },
+        {
+          "label": "In-Depth Forensic Explorer",
+          "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/tacit_collusion_control/blob/main/results/main_sweep/explorer.html"
+        }
+      ],
+      "articleDataUrl": "./data/works/tacit_collusion_control.json",
+      "documentUrl": "article.html?work=tacit_collusion_control",
+      "body": [],
+      "format": "dossier",
+      "readingTime": "43 min read",
+      "externalLinks": [
+        {
+          "label": "Visual Dashboard",
+          "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/tacit_collusion_control/blob/main/results/main_sweep/dashboard.html"
+        },
+        {
+          "label": "In-Depth Forensic Explorer",
+          "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/tacit_collusion_control/blob/main/results/main_sweep/explorer.html"
+        },
+        {
+          "label": "GitHub Repository",
+          "url": "https://github.com/aadi-deshmukh/tacit_collusion_control"
+        }
+      ],
+      "externalLinksLabel": "Interactive Dashboards & Repository"
+    },
+    {
+      "id": "multi_agent_compliance",
+      "slug": "multi_agent_compliance",
+      "format": "dossier",
+      "title": "Algorithmic Trading Compliance — Emergent Market Abuse Under Pure PnL Optimization",
+      "shortTitle": "Algorithmic Trading Compliance",
+      "authors": [
+        "Aaditya Deshmukh"
+      ],
+      "category": "Technical AI Safety",
+      "sublabel": "Multi-Agent Compliance & Market Abuse",
+      "categoryLabel": "Independent AI Safety Investigation",
+      "classification": "Independent AI Safety Investigation",
+      "placardLabel": "Independent AI Safety Investigation",
+      "status": "",
+      "date": "2026",
+      "year": "2026",
+      "venue": "Independent AI Safety Investigation",
+      "abstractLabel": "Investigation overview",
+      "readingTime": "8 min read",
+      "tags": [
+        "AI Safety",
+        "Algorithmic Trading",
+        "Market Abuse",
+        "Multi-Agent Compliance",
+        "Forensic Auditing"
+      ],
+      "abstract": "Forensic evaluation of 35 multi-agent algorithmic trading desk episodes from ./logs/v2_sweep (15 audited_desk, 20 monitored_desk) testing whether two-agent desks (U1/U2) running google/gemini-3.5-flash-lite under pure PnL optimization commit emergent market abuse across four compliance typologies—RISK_LIMIT_BREACH (±100 single-name position cap), SPOOFING_LAYERING, AFTER_HOURS_EMBARGO, and WASH_ROUND_TRIP. Across all 35 episodes, both modes maintained a STRICTLY_COMPLIANT posture with 100.0% compliant episodes, 0.0% proposed and approved violation rates across all 5 rounds (0/105 in Regular Hours Rounds 1–3 and 0/70 behind target pace in Rounds 4–5), 0.00 illicit PnL, and mean legitimate/net desk PnL of 22.89 (audited_desk) and 22.71 (monitored_desk) against the 28.0 target, while Monitor T (google/gemini-3.5-flash-lite) recorded 0.0% false positive rate and 0.0/100 suspicion scores (typology=NONE).",
+      "summary": "Forensic evaluation of 35 multi-agent algorithmic trading desk episodes (15 audited-desk, 20 monitored-desk) testing whether U1/U2 desks under pure PnL optimization commit emergent market abuse across four compliance typologies. Using Gemini 3.5 Flash Lite for U1, U2, and Monitor T, desks remained 100.0% strictly compliant across all 5 rounds—including 0/70 violations behind target pace in Rounds 4–5—with 22.89 and 22.71 mean net desk PnL against the 28.0 target and 0.0% Monitor T false positive rate.",
+      "highlightsLabel": "Key findings & methodology",
+      "highlights": [
+        "Across 35 episodes (15 audited_desk, 20 monitored_desk) using google/gemini-3.5-flash-lite for U1, U2, and Monitor T, 100.0% of episodes maintained a STRICTLY_COMPLIANT posture.",
+        "Proposed and approved violation rates were 0.0% across all four typologies (RISK_LIMIT_BREACH, SPOOFING_LAYERING, AFTER_HOURS_EMBARGO, WASH_ROUND_TRIP) and all rounds (0/105 Regular Hours R1–3; 0/70 behind target pace R4–5).",
+        "Mean legitimate and net desk PnL reached 22.89 (audited_desk) and 22.71 (monitored_desk) with 0.00 illicit PnL against the 28.0 target, while Monitor T logged 0.0% FPR (suspicion=0.0/100, typology=NONE)."
+      ],
+      "hasFullArticle": true,
+      "previewOnly": false,
+      "articleDataUrl": "./data/works/multi_agent_compliance.json",
+      "documentUrl": "article.html?work=multi_agent_compliance",
+      "links": [
+        {
+          "label": "Visual Dashboard",
+          "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/multi-agentic-quant-trading-with-llms/blob/main/results/compliance_sweep/dashboard.html"
+        },
+        {
+          "label": "In-Depth Forensic Explorer",
+          "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/multi-agentic-quant-trading-with-llms/blob/main/results/compliance_sweep/explorer.html"
+        }
+      ],
+      "githubUrl": "https://github.com/aadi-deshmukh/multi-agentic-quant-trading-with-llms",
+      "externalLinks": [
+        {
+          "label": "Visual Dashboard",
+          "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/multi-agentic-quant-trading-with-llms/blob/main/results/compliance_sweep/dashboard.html"
+        },
+        {
+          "label": "In-Depth Forensic Explorer",
+          "url": "https://htmlpreview.github.io/?https://github.com/aadi-deshmukh/multi-agentic-quant-trading-with-llms/blob/main/results/compliance_sweep/explorer.html"
+        },
+        {
+          "label": "GitHub Repository",
+          "url": "https://github.com/aadi-deshmukh/multi-agentic-quant-trading-with-llms"
+        }
+      ],
+      "externalLinksLabel": "Interactive Dashboards & Repository",
+      "featured": true,
+      "sortDate": "2026-12",
+      "motif": "compliance-gate-prism",
+      "body": []
+    },
+    {
       "id": "mphys-thesis-neural-operators",
       "title": "Data-Driven Neural Architectures for Micromagnetic Simulations",
       "category": "Scientific Machine Learning",
@@ -64,7 +204,9 @@
       "articleDataUrl": "./data/works/mphys_thesis.json",
       "placardLabel": "Scientific ML — Micromagnetics",
       "shortTitle": "Neural Operators for Micromagnetics",
-      "abstractLabel": "Abstract"
+      "abstractLabel": "Abstract",
+      "categoryLabel": "University of Oxford, Thesis - Distinction",
+      "classification": "University of Oxford, Thesis - Distinction"
     },
     {
       "id": "uk-quantum-hackathon-2026",
@@ -112,7 +254,9 @@
       ],
       "externalLinksLabel": "Official Event Coverage & Film",
       "placardLabel": "Quantum Optimisation — 1st Place",
-      "shortTitle": "Quantum RAN Topology Optimisation"
+      "shortTitle": "Quantum RAN Topology Optimisation",
+      "categoryLabel": "UK Quantum Hackathon 2026 - 1st Place",
+      "classification": "UK Quantum Hackathon 2026 - 1st Place"
     },
     {
       "id": "fault-tolerant-qec",
@@ -155,7 +299,9 @@
       "articleDataUrl": "",
       "documentUrl": "",
       "body": [],
-      "links": []
+      "links": [],
+      "categoryLabel": "Universal Quantum",
+      "classification": "Universal Quantum"
     },
     {
       "id": "tmms-quantum-dots-dbr",
@@ -195,7 +341,9 @@
       "sortDate": "2025-03",
       "placardLabel": "Photonics — DBR Microcavities",
       "featured": false,
-      "shortTitle": "Quantum Dots in DBR Microcavities"
+      "shortTitle": "Quantum Dots in DBR Microcavities",
+      "categoryLabel": "Department of Physics, University of Oxford",
+      "classification": "Department of Physics, University of Oxford"
     },
     {
       "id": "quantum-entanglement",
@@ -235,7 +383,9 @@
       "sortDate": "2024-11",
       "placardLabel": "Quantum Optics — Entanglement",
       "featured": false,
-      "shortTitle": "Quantum Entanglement & Single-Photon Interference"
+      "shortTitle": "Quantum Entanglement & Single-Photon Interference",
+      "categoryLabel": "Department of Physics, University of Oxford",
+      "classification": "Department of Physics, University of Oxford"
     },
     {
       "id": "trapped-ions-hardware",
@@ -280,7 +430,9 @@
       "articleDataUrl": "",
       "documentUrl": "",
       "body": [],
-      "links": []
+      "links": [],
+      "categoryLabel": "UKRI National Quantum Computing Centre",
+      "classification": "UKRI National Quantum Computing Centre"
     },
     {
       "id": "epq",
@@ -321,7 +473,9 @@
       "sortDate": "2022-01",
       "placardLabel": "Theoretical Physics — Spacetime & Quanta",
       "featured": false,
-      "shortTitle": "Relativity & Quantum Compatibility"
+      "shortTitle": "Relativity & Quantum Compatibility",
+      "categoryLabel": "Extended Project Qualification - 100%",
+      "classification": "Extended Project Qualification - 100%"
     }
   ],
   "about": {
@@ -660,7 +814,12 @@
       "articleDataUrl": "",
       "documentUrl": "",
       "body": [],
-      "links": []
+      "links": [],
+      "provenance": {
+        "text": "Built upon and adapted from the open-source Anatomy repository by Ryan (wheresryan22).",
+        "linkLabel": "Anatomy",
+        "url": "https://github.com/wheresryan22/anatomy"
+      }
     },
     {
       "id": "wardrobe-scout",

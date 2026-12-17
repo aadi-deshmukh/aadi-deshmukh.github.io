@@ -581,6 +581,27 @@ html.has-editorial-arrival .article-main {
   margin: 1.65rem 0 0.65rem;
 }
 
+.dossier-episode-heading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.02rem, 1.6vw, 1.16rem);
+  font-weight: 500;
+  line-height: 1.36;
+  color: var(--ink-navy);
+  margin: 1.55rem 0 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--hairline);
+  overflow-wrap: anywhere;
+}
+
+.article-prose strong {
+  font-weight: 600;
+  color: var(--ink-navy);
+}
+
+.article-prose em {
+  font-style: italic;
+}
+
 .inline-code {
   font-family: var(--font-mono);
   font-size: 0.84em;
@@ -653,6 +674,19 @@ html.has-editorial-arrival .article-main {
   border: 1px solid var(--stone-edge);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-plate);
+}
+
+.article-table-wrap--scroll {
+  max-height: 540px;
+  overflow: auto;
+}
+
+.article-table-wrap--scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-alabaster);
+  box-shadow: inset 0 -1px 0 var(--hairline-strong);
 }
 
 .article-table-caption {

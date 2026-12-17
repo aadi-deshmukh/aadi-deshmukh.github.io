@@ -33,5 +33,10 @@
   "authors": [
     "Aaditya Deshmukh"
   ],
-  "githubUrl": "https://github.com/aadi-deshmukh/interactive_mechanisms"
+  "githubUrl": "https://github.com/aadi-deshmukh/interactive_mechanisms",
+  "provenance": {
+    "text": "Built upon and adapted from the open-source Anatomy repository by Ryan (wheresryan22).",
+    "linkLabel": "Anatomy",
+    "url": "https://github.com/wheresryan22/anatomy"
+  }
 }
