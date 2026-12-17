@@ -23,6 +23,12 @@
     previewProgress: 0,
     previewFallbackRaf: null,
     isLaunchingArticle: false,
+    indexOpen: false,
+    indexTab: 'research',
+    indexOriginStation: 'overview',
+    indexLastFocus: null,
+    indexCloseTimer: null,
+    previewReturnToIndex: null,
   };
 
   const els = {
@@ -64,9 +70,13 @@
     worksYearValue: document.getElementById('works-year-value'),
     worksShelfStep: document.getElementById('works-shelf-step'),
     worksDepthFill: document.getElementById('works-depth-fill'),
+    worksArchiveRail: document.getElementById('works-archive-rail'),
+    worksRailTooltip: document.getElementById('works-rail-tooltip'),
+    worksVolumeCue: document.getElementById('works-volume-cue'),
     worksPrevBtn: document.getElementById('works-prev-btn'),
     worksNextBtn: document.getElementById('works-next-btn'),
     worksMobileCounter: document.getElementById('works-mobile-counter'),
+    sanctuaryIndexBtn: document.getElementById('sanctuary-index-btn'),
     pavilionResetViewBtn: document.getElementById('pavilion-reset-view-btn'),
 
     honoursUi: document.getElementById('honours-ui'),
@@ -115,6 +125,20 @@
     previewExternalLinks: document.getElementById('preview-external-links'),
     previewScrollArea: document.getElementById('preview-scroll-area'),
     editorialCurtain: document.getElementById('editorial-curtain'),
+
+    // Editorial Monograph Index Overlay
+    indexOverlay: document.getElementById('editorial-index-overlay'),
+    indexBackdrop: document.getElementById('editorial-index-backdrop'),
+    indexSheet: document.getElementById('editorial-index-sheet'),
+    indexKicker: document.getElementById('index-overlay-kicker'),
+    indexTitle: document.getElementById('index-overlay-title'),
+    indexMeta: document.getElementById('index-overlay-meta'),
+    indexCloseBtn: document.getElementById('index-close-btn'),
+    indexCloseLabel: document.getElementById('index-close-label'),
+    indexTabs: document.getElementById('editorial-index-tabs'),
+    indexTabButtons: Array.from(document.querySelectorAll('#editorial-index-tabs .editorial-index-tab')),
+    indexBody: document.getElementById('editorial-index-body'),
+    indexList: document.getElementById('editorial-index-list'),
   };
 
   /* ------------------------------------------------------------------------
@@ -562,11 +586,127 @@
     }
   }
 
+  let railTickEls = [];
+
+  function hideRailTooltip() {
+    if (!els.worksRailTooltip) return;
+    els.worksRailTooltip.classList.remove('is-visible');
+    els.worksRailTooltip.setAttribute('aria-hidden', 'true');
+  }
+
+  function showRailTooltip(tickBtn, title, year) {
+    if (!els.worksRailTooltip || !tickBtn || !els.worksYearMarker) return;
+    els.worksRailTooltip.replaceChildren();
+    const titleSpan = createEl('span', 'archive-rail-tooltip-title', title || '');
+    const yearSpan = createEl('span', 'archive-rail-tooltip-year', year || '');
+    els.worksRailTooltip.append(titleSpan, yearSpan);
+    els.worksRailTooltip.setAttribute('aria-hidden', 'false');
+    els.worksRailTooltip.classList.add('is-visible');
+
+    const markerRect = els.worksYearMarker.getBoundingClientRect();
+    const tickRect = tickBtn.getBoundingClientRect();
+    const tipRect = els.worksRailTooltip.getBoundingClientRect();
+    const halfTip = (tipRect.width || 180) * 0.5;
+    const desiredCenter = (tickRect.left + tickRect.width * 0.5) - markerRect.left;
+    const minCenter = 8 + halfTip - markerRect.left;
+    const maxCenter = (window.innerWidth - 8 - halfTip) - markerRect.left;
+    const clampedCenter = Math.max(minCenter, Math.min(maxCenter, desiredCenter));
+    els.worksRailTooltip.style.left = `${clampedCenter.toFixed(1)}px`;
+  }
+
+  function getActiveWorksListForRail() {
+    if (!state.data) return [];
+    const list = state.worksMode === 'fun' ? state.data.funWorks : state.data.works;
+    return Array.isArray(list) ? list : [];
+  }
+
+  function syncArchiveRailUI() {
+    const list = getActiveWorksListForRail();
+    const total = list.length;
+    if (total === 0) {
+      if (els.worksVolumeCue) els.worksVolumeCue.textContent = '0 works';
+      railTickEls.forEach((btn) => {
+        btn.classList.remove('is-active');
+        btn.removeAttribute('aria-current');
+      });
+      return;
+    }
+
+    const perShelf = 3;
+    const totalShelves = Math.max(1, Math.ceil(total / perShelf));
+    let activeShelf = getCurrentShelf();
+    if (els.worksShelfStep) {
+      const m = String(els.worksShelfStep.textContent || '').trim().match(/^(\d+)\s*\//);
+      if (m) {
+        activeShelf = Math.max(0, Math.min(totalShelves - 1, parseInt(m[1], 10) - 1));
+      }
+    }
+
+    const startIdx = activeShelf * perShelf;
+    const endIdx = Math.min(startIdx + perShelf - 1, total - 1);
+    if (els.worksVolumeCue) {
+      const firstNum = startIdx + 1;
+      const lastNum = endIdx + 1;
+      const cueText = firstNum === lastNum ? `${firstNum} of ${total}` : `${firstNum}–${lastNum} of ${total}`;
+      if (els.worksVolumeCue.textContent !== cueText) {
+        els.worksVolumeCue.textContent = cueText;
+      }
+    }
+    if (railTickEls.length > 0) {
+      railTickEls.forEach((btn, idx) => {
+        const isAct = idx >= startIdx && idx <= endIdx;
+        btn.classList.toggle('is-active', isAct);
+        if (isAct) {
+          btn.setAttribute('aria-current', 'true');
+        } else {
+          btn.removeAttribute('aria-current');
+        }
+      });
+    }
+  }
+
+  function rebuildArchiveRail() {
+    if (!els.worksArchiveRail) return;
+    hideRailTooltip();
+    els.worksArchiveRail.replaceChildren();
+    railTickEls = [];
+    const list = getActiveWorksListForRail();
+    const perShelf = 3;
+    list.forEach((w, idx) => {
+      const title = w.shortTitle || w.title || `Work ${idx + 1}`;
+      const year = formatYearOnly(w.year, w.date);
+      const shelfIdx = Math.floor(idx / perShelf);
+      const btn = createEl('button', 'archive-rail-tick');
+      btn.type = 'button';
+      if (idx > 0 && idx % perShelf === 0) {
+        btn.classList.add('is-shelf-start');
+      }
+      btn.dataset.workIndex = String(idx);
+      btn.dataset.shelfIndex = String(shelfIdx);
+      btn.setAttribute('aria-label', `${title}${year ? ` (${year})` : ''} — Jump to shelf ${shelfIdx + 1}`);
+      btn.addEventListener('pointerenter', () => showRailTooltip(btn, title, year));
+      btn.addEventListener('focus', () => showRailTooltip(btn, title, year));
+      btn.addEventListener('pointerleave', hideRailTooltip);
+      btn.addEventListener('blur', hideRailTooltip);
+      btn.addEventListener('click', () => {
+        hideRailTooltip();
+        if (state.galleryController && typeof state.galleryController.goToShelf === 'function') {
+          state.galleryController.goToShelf(shelfIdx, false);
+        }
+      });
+      els.worksArchiveRail.appendChild(btn);
+      railTickEls.push(btn);
+    });
+    syncArchiveRailUI();
+  }
+
   function setWorksMode(mode, { animated = true, syncHistory = true } = {}) {
     const normalized = mode === 'fun' ? 'fun' : 'research';
     const changed = state.worksMode !== normalized;
     state.worksMode = normalized;
     syncWorksModeUi(normalized);
+    hideRailTooltip();
+    rebuildArchiveRail();
 
     if (state.galleryController && typeof state.galleryController.setWorksMode === 'function') {
       state.galleryController.setWorksMode(normalized, { instant: !animated });
@@ -606,6 +746,9 @@
   }
 
   function syncStationPanels(station) {
+    if (isEditorialIndexOpen()) {
+      closeEditorialIndex({ restoreFocus: false, instant: true });
+    }
     state.activeStation = station;
     if (els.exhibitionSpace) {
       els.exhibitionSpace.dataset.station = station;
@@ -717,6 +860,53 @@
     if (els.contactKicker && contact.kicker) els.contactKicker.textContent = contact.kicker;
     if (els.contactHeading && contact.headline) els.contactHeading.textContent = contact.headline;
     if (els.contactNote && contact.note) els.contactNote.textContent = contact.note;
+  }
+
+  function getObfuscatedEmailText() {
+    const parts = state.emailParts || ['aadityak', 'deshmukh', 'googlemail', 'com'];
+    return `${parts[0]} (dot) ${parts[1]} (at) ${parts[2]} (dot) ${parts[3]}`;
+  }
+
+  function wireCopyEmailButton(btn) {
+    if (!btn) return;
+    let copyResetTimer = null;
+    btn.addEventListener('click', async () => {
+      const email = getAssembledEmail();
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(email);
+          copied = true;
+        } catch (_) {
+          copied = false;
+        }
+      }
+      if (!copied) {
+        const ta = document.createElement('textarea');
+        ta.value = email;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          copied = document.execCommand('copy');
+        } catch (_) {
+          copied = false;
+        }
+        ta.remove();
+      }
+      if (copyResetTimer) clearTimeout(copyResetTimer);
+      btn.textContent = 'Copied';
+      btn.classList.add('is-copied');
+      showPavilionToast('Email copied to clipboard');
+      announce('Email address copied to clipboard');
+      copyResetTimer = setTimeout(() => {
+        btn.textContent = 'Copy Email';
+        btn.classList.remove('is-copied');
+        copyResetTimer = null;
+      }, 2200);
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -1116,7 +1306,7 @@
   function openWorkPreview(
     workId,
     triggerEl,
-    { instant = false, preserveScrollMemory = false, skipHistorySync = false } = {}
+    { instant = false, preserveScrollMemory = false, skipHistorySync = false, fromIndexReturn = null } = {}
   ) {
     if (!els.previewOverlay || !state.data) return;
     let found = findWorkAndMode(workId);
@@ -1138,14 +1328,16 @@
     }
 
     cancelPreviewFallbackRaf();
+    hideRailTooltip();
 
+    state.previewReturnToIndex = fromIndexReturn || null;
     state.folioLastFocus = triggerEl || document.activeElement;
     populateWorkPreview(work, 'work', { isFun: mode === 'fun' });
     if (!skipHistorySync) {
       const workKey = work.slug || work.id;
       const shelf = Math.floor(idx / 3);
       const cur = history.state;
-      if (cur && cur.sanctuaryNav && cur.sanctuaryDepth === 2 && cur.station === 'works') {
+      if (!fromIndexReturn && cur && cur.sanctuaryNav && cur.sanctuaryDepth === 2 && cur.station === 'works') {
         history.replaceState(
           navHistory.makeState(2, 'station', { station: 'works', shelf, worksMode: mode }),
           '',
@@ -1191,7 +1383,7 @@
   function openHonourPreview(
     honourId,
     triggerEl,
-    { instant = false, preserveScrollMemory = false, skipHistorySync = false } = {}
+    { instant = false, preserveScrollMemory = false, skipHistorySync = false, fromIndexReturn = null } = {}
   ) {
     const honours = (state.data && Array.isArray(state.data.honours)) ? state.data.honours : [];
     if (honours.length === 0 || !els.previewOverlay) return;
@@ -1204,13 +1396,15 @@
     }
 
     cancelPreviewFallbackRaf();
+    hideRailTooltip();
 
+    state.previewReturnToIndex = fromIndexReturn || null;
     state.folioLastFocus = triggerEl || document.activeElement;
     populateWorkPreview(honour, 'honour');
     if (!skipHistorySync) {
       const honourKey = honour.slug || honour.id;
       const cur = history.state;
-      if (cur && cur.sanctuaryNav && cur.sanctuaryDepth === 2 && cur.station === 'honours') {
+      if (!fromIndexReturn && cur && cur.sanctuaryNav && cur.sanctuaryDepth === 2 && cur.station === 'honours') {
         history.replaceState(
           navHistory.makeState(2, 'station', { station: 'honours', shelf: null }),
           '',
@@ -1252,15 +1446,56 @@
     announce(`Previewing ${honour.title}`);
   }
 
+  function restoreEditorialIndexFromPreview(returnSpec) {
+    if (!returnSpec) return;
+    state.previewReturnToIndex = null;
+    const targetOrigin = returnSpec.originStation || 'overview';
+    if (targetOrigin === 'works') {
+      const targetMode = returnSpec.originWorksMode === 'fun' ? 'fun' : 'research';
+      if (state.worksMode !== targetMode) {
+        setWorksMode(targetMode, { animated: false, syncHistory: false });
+      }
+      if (
+        typeof returnSpec.originShelf === 'number' &&
+        state.galleryController &&
+        typeof state.galleryController.goToShelf === 'function'
+      ) {
+        state.galleryController.goToShelf(returnSpec.originShelf, true);
+      }
+    }
+    if (state.activeStation !== targetOrigin) {
+      goToStationSilently(targetOrigin, true);
+    }
+    openEditorialIndex(returnSpec.lastFocus || els.sanctuaryIndexBtn || null, {
+      tab: returnSpec.tab || 'research',
+      scrollTop: returnSpec.scrollTop || 0,
+      originStation: targetOrigin,
+    });
+  }
+
   function closeWorkPreview(
     instant = false,
-    { skipHistorySync = false } = {}
+    { skipHistorySync = false, suppressIndexRestore = false } = {}
   ) {
     clearArticleScrollMemory();
+    const pendingIndexReturn = (!suppressIndexRestore && state.previewReturnToIndex)
+      ? state.previewReturnToIndex
+      : null;
+    if (pendingIndexReturn) {
+      state.previewReturnToIndex = null;
+    } else if (suppressIndexRestore) {
+      state.previewReturnToIndex = null;
+    }
     if (!els.previewOverlay || els.previewOverlay.hidden) {
+      if (pendingIndexReturn) {
+        restoreEditorialIndexFromPreview(pendingIndexReturn);
+      }
       return;
     }
     if (!instant && !els.previewOverlay.classList.contains('is-open') && !state.activeWorkId) {
+      if (pendingIndexReturn) {
+        restoreEditorialIndexFromPreview(pendingIndexReturn);
+      }
       return;
     }
     cancelPreviewFallbackRaf();
@@ -1270,7 +1505,7 @@
     state.activeWorkId = null;
     state.activePreviewKind = null;
 
-    const immediate = Boolean(instant) || prefersReducedMotion.matches;
+    const immediate = Boolean(instant) || Boolean(pendingIndexReturn) || prefersReducedMotion.matches;
     const stats = state.galleryController && typeof state.galleryController.getDebugStats === 'function'
       ? state.galleryController.getDebugStats()
       : null;
@@ -1284,6 +1519,12 @@
       finalizeWorkPreviewCloseDom();
     } else {
       runPreviewFallbackTimeline(0);
+    }
+
+    if (pendingIndexReturn) {
+      state.folioLastFocus = null;
+      restoreEditorialIndexFromPreview(pendingIndexReturn);
+      return;
     }
 
     if (state.folioLastFocus && state.folioLastFocus.isConnected && typeof state.folioLastFocus.focus === 'function') {
@@ -1307,17 +1548,12 @@
     announce(closedKind === 'honour' ? 'Returned to Honours shelf' : 'Returned to Works terrace');
   }
 
-  function launchEditorialReader(e) {
+  function launchEditorialReaderForItem(work, isHonour, e, { instantCurtain = false } = {}) {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (typeof e.button === 'number' && e.button > 0))) {
       return;
     }
     if (e) e.preventDefault();
     if (state.isLaunchingArticle) return;
-    const isHonour = state.activePreviewKind === 'honour';
-    const items = isHonour
-      ? ((state.data && Array.isArray(state.data.honours)) ? state.data.honours : [])
-      : ((state.data && Array.isArray(state.data.works)) ? state.data.works : []);
-    const work = items.find((w) => w.id === state.activeWorkId) || items[0];
     if (!work || isPreviewOnlyWork(work)) return;
     state.isLaunchingArticle = true;
 
@@ -1378,7 +1614,7 @@
       return;
     }
 
-    const rect = els.previewCard
+    const rect = (!instantCurtain && els.previewCard)
       ? els.previewCard.getBoundingClientRect()
       : { top: 0, right: window.innerWidth, bottom: window.innerHeight, left: 0 };
     const top = Math.max(0, rect.top);
@@ -1387,11 +1623,11 @@
     const left = Math.max(0, rect.left);
 
     els.editorialCurtain.classList.remove('is-expanding', 'is-active');
-    els.editorialCurtain.style.clipPath = `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round 20px 20px 0px 0px)`;
+    els.editorialCurtain.style.clipPath = `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round 20px)`;
     els.editorialCurtain.style.opacity = '0.92';
     void els.editorialCurtain.offsetWidth;
 
-    if (els.previewCard) {
+    if (!instantCurtain && els.previewCard) {
       els.previewCard.classList.add('is-expanding');
     }
     els.editorialCurtain.classList.add('is-expanding', 'is-active');
@@ -1399,7 +1635,509 @@
 
     setTimeout(() => {
       window.location.href = targetUrl;
-    }, 410);
+    }, instantCurtain ? 240 : 410);
+  }
+
+  function launchEditorialReader(e) {
+    const isHonour = state.activePreviewKind === 'honour';
+    const items = isHonour
+      ? ((state.data && Array.isArray(state.data.honours)) ? state.data.honours : [])
+      : ((state.data && Array.isArray(state.data.works)) ? state.data.works : []);
+    const work = items.find((w) => w.id === state.activeWorkId) || items[0];
+    launchEditorialReaderForItem(work, isHonour, e);
+  }
+
+  /* ------------------------------------------------------------------------
+     Editorial Monograph Index Overlay (Works & Honours)
+     ------------------------------------------------------------------------ */
+  function isEditorialIndexOpen() {
+    return Boolean(state.indexOpen && els.indexOverlay && !els.indexOverlay.hidden);
+  }
+
+  function collectIndexExternalLinks(item) {
+    if (!item) return [];
+    const seen = new Set();
+    const out = [];
+    const pushLink = (label, url) => {
+      if (typeof url !== 'string') return;
+      const trimmedUrl = url.trim();
+      if (!trimmedUrl || !/^https?:/i.test(trimmedUrl)) return;
+      if (seen.has(trimmedUrl)) return;
+      seen.add(trimmedUrl);
+      const cleanLabel = String(label || 'Link').replace(/\s*↗\s*$/, '').trim() || 'Link';
+      out.push({ label: cleanLabel, url: trimmedUrl });
+    };
+    const arrays = [
+      Array.isArray(item.externalLinks) ? item.externalLinks : [],
+      Array.isArray(item.links) ? item.links : [],
+    ];
+    arrays.forEach((arr) => {
+      arr.forEach((l) => {
+        if (l && l.url) pushLink(l.shortLabel || l.label, l.url);
+      });
+    });
+    if (item.githubUrl) pushLink('GitHub', item.githubUrl);
+    if (item.externalUrl) pushLink(item.ctaLabel || 'Learn More', item.externalUrl);
+    return out;
+  }
+
+  function getDomainAccentClass(item, kind) {
+    if (kind === 'honours') return 'is-accent-gold';
+    const text = `${item.category || ''} ${item.classification || ''} ${item.motif || ''}`.toLowerCase();
+    if (text.includes('safety') || text.includes('collusion') || text.includes('compliance')) {
+      return 'is-accent-violet';
+    }
+    if (text.includes('quantum') || text.includes('photonics') || text.includes('ion') || text.includes('qec') || text.includes('dbr')) {
+      return 'is-accent-cyan';
+    }
+    if (text.includes('physics') || text.includes('micromagnetic') || text.includes('scientific') || text.includes('kinematics')) {
+      return 'is-accent-gold';
+    }
+    return 'is-accent-navy';
+  }
+
+  function createIndexEntryRow(item, { kind, mode = 'research', indexInMode = 0 }) {
+    const isHonour = kind === 'honours';
+    const row = createEl('article', `index-entry-row ${getDomainAccentClass(item, kind)}`);
+
+    const yearCol = createEl('div', 'index-entry-year-col');
+    yearCol.append(createEl('span', 'index-entry-year', formatYearOnly(item.year, item.date)));
+
+    const mainCol = createEl('div', 'index-entry-main');
+    const titleRow = createEl('div', 'index-entry-title-row');
+    const dot = createEl('span', 'index-domain-dot');
+    dot.setAttribute('aria-hidden', 'true');
+    const titleBtn = createEl('button', 'index-entry-title-btn', item.title || item.shortTitle || '');
+    titleBtn.type = 'button';
+    titleBtn.addEventListener('click', () => {
+      openItemFromIndex(item, { kind, mode, indexInMode });
+    });
+    titleRow.append(dot, titleBtn);
+    mainCol.append(titleRow);
+
+    if (isHonour) {
+      const subParts = [];
+      if (item.venue || item.sublabel) subParts.push(item.venue || item.sublabel);
+      if (item.category) subParts.push(item.category);
+      const summaryLine = extractConciseSentences(item.summary || item.abstractPlain || item.abstract || '', 1);
+      if (subParts.length > 0) {
+        mainCol.append(createEl('div', 'index-entry-class', subParts.join(' · ')));
+      }
+      if (summaryLine) {
+        mainCol.append(createEl('p', 'index-entry-summary', summaryLine));
+      }
+    } else {
+      const classText = item.categoryLabel || item.classification || item.category || '';
+      const subText = item.sublabel && !classText.includes(item.sublabel) ? item.sublabel : '';
+      const combined = subText ? `${classText} · ${subText}` : classText;
+      if (combined) {
+        mainCol.append(createEl('div', 'index-entry-class', combined));
+      }
+    }
+
+    const actionsCol = createEl('div', 'index-entry-actions');
+    const previewBtn = createEl('button', 'index-action-pill', 'Preview');
+    previewBtn.type = 'button';
+    previewBtn.setAttribute('aria-label', `Preview ${item.title || item.shortTitle || 'entry'} in 3D gallery`);
+    previewBtn.addEventListener('click', () => {
+      openItemFromIndex(item, { kind, mode, indexInMode });
+    });
+    actionsCol.append(previewBtn);
+
+    if (!isPreviewOnlyWork(item)) {
+      const readLink = createEl('a', 'index-action-pill index-action-pill--primary');
+      readLink.href = resolveEditorialUrl(item, isHonour);
+      readLink.append(document.createTextNode('Read Full'));
+      const arrow = createEl('span', 'cta-arrow', '→');
+      arrow.setAttribute('aria-hidden', 'true');
+      readLink.append(arrow);
+      readLink.addEventListener('click', (e) => {
+        launchEditorialReaderForItem(item, isHonour, e, { instantCurtain: true });
+      });
+      actionsCol.append(readLink);
+    }
+
+    const extLinks = collectIndexExternalLinks(item);
+    extLinks.forEach((link) => {
+      const a = createEl('a', 'index-action-pill index-action-pill--ext');
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.append(document.createTextNode(link.label));
+      const arrow = createEl('span', 'cta-arrow', '↗');
+      arrow.setAttribute('aria-hidden', 'true');
+      a.append(arrow);
+      actionsCol.append(a);
+    });
+
+    row.append(yearCol, mainCol, actionsCol);
+    return row;
+  }
+
+  function openItemFromIndex(item, { kind, mode, indexInMode }) {
+    if (!item) return;
+    const returnSpec = {
+      tab: state.indexTab || 'research',
+      scrollTop: els.indexBody ? els.indexBody.scrollTop : 0,
+      originStation: state.indexOriginStation || state.activeStation || 'overview',
+      originWorksMode: state.worksMode || 'research',
+      originShelf: getCurrentShelf(),
+      lastFocus: state.indexLastFocus || els.sanctuaryIndexBtn || null,
+    };
+    closeEditorialIndex({ restoreFocus: false, instant: true });
+    if (kind === 'honours') {
+      if (state.activeStation !== 'honours') {
+        goToStationSilently('honours', true);
+      }
+      openHonourPreview(item.id || item.slug, null, { fromIndexReturn: returnSpec });
+      return;
+    }
+    const shelf = Math.floor(indexInMode / 3);
+    if (state.worksMode !== mode) {
+      setWorksMode(mode, { animated: false, syncHistory: false });
+    }
+    if (state.activeStation !== 'works') {
+      goToStationSilently('works', true);
+    }
+    if (state.galleryController && typeof state.galleryController.goToShelf === 'function') {
+      state.galleryController.goToShelf(shelf, true);
+    }
+    openWorkPreview(item.id || item.slug, null, { fromIndexReturn: returnSpec });
+  }
+
+  function renderEditorialIndexAbout() {
+    const about = (state.data && state.data.about) ? state.data.about : {};
+    const profile = (state.data && state.data.profile) ? state.data.profile : {};
+    const wrap = createEl('section', 'index-about-panel');
+
+    if (about.headline) {
+      wrap.append(createEl('h3', 'index-editorial-headline', about.headline));
+    }
+
+    const metaRow = createEl('div', 'index-about-meta');
+    if (Array.isArray(about.coordinates) && about.coordinates.length > 0) {
+      metaRow.append(createEl('span', 'index-about-coords', about.coordinates.join(' / ')));
+    }
+    if (profile.status) {
+      const statusWrap = createEl('span', 'index-about-status');
+      const dot = createEl('span', 'status-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      statusWrap.append(dot, document.createTextNode(profile.status));
+      metaRow.append(statusWrap);
+    }
+    if (metaRow.childNodes.length > 0) {
+      wrap.append(metaRow);
+    }
+
+    if (about.statement) {
+      wrap.append(createEl('p', 'index-about-statement', about.statement));
+    }
+
+    if (Array.isArray(about.focusAreas) && about.focusAreas.length > 0) {
+      const focusSection = createEl('div', 'index-about-section');
+      const hdr = createEl('div', 'index-section-header');
+      hdr.append(
+        createEl('h4', 'index-section-title', 'Focus Areas'),
+        createEl('span', 'index-section-rule')
+      );
+      const grid = createEl('div', 'index-focus-grid');
+      about.focusAreas.forEach((area) => {
+        const card = createEl('div', 'index-focus-item');
+        card.append(
+          createEl('div', 'index-focus-label', area.label || ''),
+          createEl('p', 'index-focus-detail', area.detail || '')
+        );
+        grid.append(card);
+      });
+      focusSection.append(hdr, grid);
+      wrap.append(focusSection);
+    }
+
+    if (Array.isArray(about.credentials) && about.credentials.length > 0) {
+      const credSection = createEl('div', 'index-about-section');
+      const hdr = createEl('div', 'index-section-header');
+      hdr.append(
+        createEl('h4', 'index-section-title', 'Credentials & Affiliations'),
+        createEl('span', 'index-section-rule')
+      );
+      const dl = createEl('dl', 'index-credentials-list');
+      about.credentials.forEach((cred) => {
+        const row = createEl('div', 'index-credential-row');
+        row.append(
+          createEl('dt', 'index-credential-domain', cred.domain || ''),
+          (() => {
+            const dd = createEl('dd', 'index-credential-body');
+            dd.append(
+              createEl('div', 'index-credential-role', cred.role || ''),
+              createEl('div', 'index-credential-detail', cred.detail || ''),
+              createEl('p', 'index-credential-notes', cred.notes || '')
+            );
+            return dd;
+          })()
+        );
+        dl.append(row);
+      });
+      credSection.append(hdr, dl);
+      wrap.append(credSection);
+    }
+
+    return wrap;
+  }
+
+  function renderEditorialIndexContact() {
+    const contact = (state.data && state.data.contact) ? state.data.contact : {};
+    const profile = (state.data && state.data.profile) ? state.data.profile : {};
+    const links = Array.isArray(profile.links) ? profile.links : [];
+
+    const wrap = createEl('section', 'index-contact-panel');
+    if (contact.headline) {
+      wrap.append(createEl('h3', 'index-editorial-headline', contact.headline));
+    }
+    if (contact.note) {
+      wrap.append(createEl('p', 'index-about-statement', contact.note));
+    }
+
+    const card = createEl('div', 'index-contact-card');
+    const addrBlock = createEl('div', 'index-contact-row');
+    addrBlock.append(
+      createEl('span', 'index-contact-label', 'Email'),
+      createEl('code', 'index-contact-obfuscated', getObfuscatedEmailText())
+    );
+    const copyBtn = createEl('button', 'index-action-pill index-action-pill--primary', 'Copy Email');
+    copyBtn.type = 'button';
+    copyBtn.setAttribute('aria-label', 'Copy email address to clipboard');
+    wireCopyEmailButton(copyBtn);
+
+    const actions = createEl('div', 'index-contact-actions');
+    actions.append(copyBtn);
+    links.forEach((l) => {
+      if (l && typeof l.url === 'string' && /^https?:/i.test(l.url.trim())) {
+        const a = createEl('a', 'index-action-pill index-action-pill--ext');
+        a.href = l.url.trim();
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.append(document.createTextNode(l.label || 'Link'));
+        const arrow = createEl('span', 'cta-arrow', '↗');
+        arrow.setAttribute('aria-hidden', 'true');
+        a.append(arrow);
+        actions.append(a);
+      }
+    });
+
+    card.append(addrBlock, actions);
+    wrap.append(card);
+    return wrap;
+  }
+
+  function formatYearSpan(items) {
+    const years = [];
+    (items || []).forEach((item) => {
+      const matches = String(item.year || item.date || '').match(/\b(?:19|20)\d{2}\b/g);
+      if (matches) {
+        matches.forEach((y) => {
+          const num = parseInt(y, 10);
+          if (!Number.isNaN(num)) years.push(num);
+        });
+      }
+    });
+    if (years.length === 0) return '';
+    const minY = Math.min(...years);
+    const maxY = Math.max(...years);
+    return minY === maxY ? `${maxY}` : `${minY}–${maxY}`;
+  }
+
+  function renderEditorialIndex() {
+    if (!els.indexList || !state.data) return;
+    els.indexList.replaceChildren();
+
+    const research = Array.isArray(state.data.works) ? state.data.works : [];
+    const fun = Array.isArray(state.data.funWorks) ? state.data.funWorks : [];
+    const honours = Array.isArray(state.data.honours) ? state.data.honours : [];
+    const profile = state.data.profile || {};
+    const about = state.data.about || {};
+
+    if (els.indexTabs) {
+      els.indexTabs.hidden = false;
+      els.indexTabButtons.forEach((btn) => {
+        const tab = btn.dataset.indexTab || 'research';
+        const isAct = tab === state.indexTab;
+        btn.classList.toggle('is-active', isAct);
+        btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        const countSpan = btn.querySelector('.index-tab-count');
+        if (countSpan) {
+          countSpan.textContent = tab === 'research'
+            ? String(research.length)
+            : (tab === 'fun' ? String(fun.length) : (tab === 'honours' ? String(honours.length) : ''));
+        }
+      });
+    }
+
+    if (els.indexTitle) els.indexTitle.textContent = 'Archive Index';
+
+    const appendEntriesGroup = (heading, items, { kind, mode = 'research' }) => {
+      const group = createEl('section', 'index-group-section');
+      const header = createEl('div', 'index-section-header');
+      header.append(
+        createEl('h3', 'index-section-title', heading),
+        createEl('span', 'index-section-count', String(items.length).padStart(2, '0')),
+        createEl('span', 'index-section-rule')
+      );
+      const rows = createEl('div', 'index-group-rows');
+      items.forEach((item, idx) => {
+        rows.append(createIndexEntryRow(item, { kind, mode, indexInMode: idx }));
+      });
+      group.append(header, rows);
+      els.indexList.append(group);
+    };
+
+    if (state.indexTab === 'research') {
+      if (els.indexKicker) els.indexKicker.textContent = 'Archive Monograph';
+      if (els.indexMeta) {
+        const span = formatYearSpan(research);
+        els.indexMeta.textContent = `${research.length} research works${span ? ` · ${span}` : ''}`;
+      }
+      appendEntriesGroup('Professional Research', research, { kind: 'works', mode: 'research' });
+      return;
+    }
+
+    if (state.indexTab === 'fun') {
+      if (els.indexKicker) els.indexKicker.textContent = 'Archive Monograph';
+      if (els.indexMeta) {
+        const span = formatYearSpan(fun);
+        els.indexMeta.textContent = `${fun.length} fun projects${span ? ` · ${span}` : ''}`;
+      }
+      appendEntriesGroup('Fun Projects', fun, { kind: 'works', mode: 'fun' });
+      return;
+    }
+
+    if (state.indexTab === 'honours') {
+      if (els.indexKicker) els.indexKicker.textContent = 'Honours & Recognition';
+      if (els.indexMeta) {
+        const span = formatYearSpan(honours);
+        els.indexMeta.textContent = `${honours.length} honours${span ? ` · ${span}` : ''}`;
+      }
+      appendEntriesGroup('Honours', honours, { kind: 'honours' });
+      return;
+    }
+
+    if (state.indexTab === 'about') {
+      if (els.indexKicker) els.indexKicker.textContent = about.kicker || 'Background';
+      if (els.indexMeta) {
+        const coords = Array.isArray(about.coordinates) ? about.coordinates.join(' · ') : '';
+        els.indexMeta.textContent = coords || profile.location || 'Oxford · London';
+      }
+      els.indexList.append(renderEditorialIndexAbout());
+      return;
+    }
+
+    if (state.indexTab === 'contact') {
+      if (els.indexKicker) els.indexKicker.textContent = (state.data.contact && state.data.contact.kicker) || 'Correspondence';
+      if (els.indexMeta) els.indexMeta.textContent = profile.location || 'London, UK';
+      els.indexList.append(renderEditorialIndexContact());
+    }
+  }
+
+  function openEditorialIndex(
+    triggerEl = null,
+    { tab = 'research', scrollTop = 0, originStation = null } = {}
+  ) {
+    if (!els.indexOverlay || !state.data) return;
+    if (state.indexCloseTimer !== null) {
+      clearTimeout(state.indexCloseTimer);
+      state.indexCloseTimer = null;
+    }
+
+    const validTabs = ['research', 'fun', 'honours', 'about', 'contact'];
+    const resolvedTab = validTabs.includes(tab) ? tab : 'research';
+    const resolvedScrollTop = Math.max(0, Number(scrollTop) || 0);
+
+    state.previewReturnToIndex = null;
+    state.indexOpen = true;
+    state.indexTab = resolvedTab;
+    state.indexOriginStation = originStation || state.activeStation || 'overview';
+    state.indexLastFocus = triggerEl || document.activeElement;
+    hideRailTooltip();
+
+    const closeDest = state.indexOriginStation === 'overview' ? 'Pavilion' : 'Gallery';
+    if (els.indexCloseLabel) els.indexCloseLabel.textContent = closeDest;
+    if (els.indexCloseBtn) {
+      els.indexCloseBtn.setAttribute('aria-label', `Close index and return to ${closeDest}`);
+    }
+
+    renderEditorialIndex();
+    if (els.indexBody) els.indexBody.scrollTop = resolvedScrollTop;
+
+    if (state.galleryController && typeof state.galleryController.setModalPaused === 'function') {
+      state.galleryController.setModalPaused(true);
+    }
+
+    if (els.sanctuaryIndexBtn) {
+      els.sanctuaryIndexBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    els.indexOverlay.hidden = false;
+    document.body.classList.add('is-index-open');
+    if (els.indexBody) els.indexBody.scrollTop = resolvedScrollTop;
+    requestAnimationFrame(() => {
+      if (els.indexOverlay && state.indexOpen) {
+        els.indexOverlay.classList.add('is-open');
+        if (els.indexBody) els.indexBody.scrollTop = resolvedScrollTop;
+      }
+    });
+
+    if (els.indexSheet && typeof els.indexSheet.focus === 'function') {
+      els.indexSheet.focus({ preventScroll: true });
+    } else if (els.indexCloseBtn && typeof els.indexCloseBtn.focus === 'function') {
+      els.indexCloseBtn.focus({ preventScroll: true });
+    }
+    const tabAnnouncements = {
+      research: 'Professional Research',
+      fun: 'Fun Projects',
+      honours: 'Honours',
+      about: 'About',
+      contact: 'Contact',
+    };
+    announce(`Opened Archive Index on ${tabAnnouncements[resolvedTab] || 'Professional Research'}`);
+  }
+
+  function closeEditorialIndex({ restoreFocus = true, instant = false } = {}) {
+    if (!els.indexOverlay) return;
+    if (state.indexCloseTimer !== null) {
+      clearTimeout(state.indexCloseTimer);
+      state.indexCloseTimer = null;
+    }
+
+    state.indexOpen = false;
+    els.indexOverlay.classList.remove('is-open');
+    document.body.classList.remove('is-index-open');
+
+    if (els.sanctuaryIndexBtn) {
+      els.sanctuaryIndexBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    if (state.galleryController && typeof state.galleryController.setModalPaused === 'function') {
+      state.galleryController.setModalPaused(false);
+    }
+
+    const finalizeHide = () => {
+      if (els.indexOverlay && !state.indexOpen) {
+        els.indexOverlay.hidden = true;
+      }
+    };
+    if (instant || prefersReducedMotion.matches) {
+      finalizeHide();
+    } else {
+      state.indexCloseTimer = setTimeout(() => {
+        state.indexCloseTimer = null;
+        finalizeHide();
+      }, 220);
+    }
+
+    if (restoreFocus && state.indexLastFocus && typeof state.indexLastFocus.focus === 'function') {
+      state.indexLastFocus.focus({ preventScroll: true });
+    }
+    state.indexLastFocus = null;
+    announce(`Returned to ${state.indexOriginStation === 'overview' ? 'Pavilion' : '3D gallery'}`);
   }
 
   function resetEditorialCurtain() {
@@ -1524,6 +2262,25 @@
 
     if (currentDepth === 3) {
       if (isWorkPreviewOpen()) {
+        if (state.previewReturnToIndex) {
+          const originStation = state.previewReturnToIndex.originStation || 'overview';
+          const originWorksMode = state.previewReturnToIndex.originWorksMode || 'research';
+          const originShelf = typeof state.previewReturnToIndex.originShelf === 'number'
+            ? state.previewReturnToIndex.originShelf
+            : getCurrentShelf();
+          return navHistory.stepBackToDepth(2, () => {
+            closeWorkPreview(true, { skipHistorySync: true });
+            if (originStation === 'overview') {
+              navHistory.replaceCurrent(1, 'pavilion', '#pavilion', { station: 'overview' });
+            } else {
+              navHistory.replaceCurrent(2, 'station', hashForStation(originStation), {
+                station: originStation,
+                shelf: originStation === 'works' ? originShelf : null,
+                worksMode: originStation === 'works' ? originWorksMode : null,
+              });
+            }
+          });
+        }
         if (state.activePreviewKind === 'honour') {
           return navHistory.stepBackToDepth(2, () => {
             closeWorkPreview(false, { skipHistorySync: true });
@@ -1597,8 +2354,51 @@
       });
     }
     if (els.previewReadBtn) els.previewReadBtn.addEventListener('click', launchEditorialReader);
+    if (els.sanctuaryIndexBtn) {
+      els.sanctuaryIndexBtn.addEventListener('click', () => openEditorialIndex(els.sanctuaryIndexBtn));
+    }
+    if (els.indexCloseBtn) {
+      els.indexCloseBtn.addEventListener('click', () => closeEditorialIndex({ restoreFocus: true }));
+    }
+    if (els.indexBackdrop) {
+      els.indexBackdrop.addEventListener('click', () => closeEditorialIndex({ restoreFocus: true }));
+    }
+    els.indexTabButtons.forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const nextTab = tabBtn.dataset.indexTab || 'research';
+        if (state.indexTab !== nextTab) {
+          state.indexTab = nextTab;
+          renderEditorialIndex();
+          if (els.indexBody) els.indexBody.scrollTop = 0;
+        }
+      });
+    });
 
     document.addEventListener('keydown', (e) => {
+      if (isEditorialIndexOpen()) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeEditorialIndex({ restoreFocus: true });
+          return;
+        }
+        if (e.key === 'Tab' && els.indexSheet) {
+          const focusables = Array.from(
+            els.indexSheet.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+          ).filter((el) => !el.hidden && el.offsetParent !== null);
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+
       if (isWorkPreviewOpen()) {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -1966,7 +2766,8 @@
   function returnToEntrance(instant = false) {
     if (state.stage === 'entrance' || state.stage === 'leaving') return;
     clearArticleScrollMemory();
-    closeWorkPreview(true, { skipHistorySync: true });
+    state.previewReturnToIndex = null;
+    closeWorkPreview(true, { skipHistorySync: true, suppressIndexRestore: true });
     setEnvelopeOpenSilently(false);
     cancelTransition();
     const myTransitionId = ++state.stageTransitionId;
@@ -2198,6 +2999,16 @@
     if (depth === 1) {
       if (state.stage === 'entrance' || state.stage === 'leaving') {
         enterExhibition({ targetStation: 'overview', skipHistorySync: true });
+      } else if (state.previewReturnToIndex) {
+        const pendingIndexReturn = state.previewReturnToIndex;
+        state.previewReturnToIndex = null;
+        if (els.previewOverlay && !els.previewOverlay.hidden) {
+          closeWorkPreview(true, { skipHistorySync: true, suppressIndexRestore: true });
+        }
+        if (isEmailEnvelopeOpen()) {
+          setEnvelopeOpenSilently(false);
+        }
+        restoreEditorialIndexFromPreview(pendingIndexReturn);
       } else {
         if (els.previewOverlay && !els.previewOverlay.hidden) {
           closeWorkPreview(true, { skipHistorySync: true });
@@ -2213,6 +3024,18 @@
     }
 
     if (depth === 2) {
+      if (state.stage !== 'entrance' && state.stage !== 'leaving' && state.previewReturnToIndex) {
+        const pendingIndexReturn = state.previewReturnToIndex;
+        state.previewReturnToIndex = null;
+        if (els.previewOverlay && !els.previewOverlay.hidden) {
+          closeWorkPreview(true, { skipHistorySync: true, suppressIndexRestore: true });
+        }
+        if (isEmailEnvelopeOpen()) {
+          setEnvelopeOpenSilently(false);
+        }
+        restoreEditorialIndexFromPreview(pendingIndexReturn);
+        return;
+      }
       const targetStation = st.station || 'works';
       const targetShelf = typeof st.shelf === 'number' ? st.shelf : null;
       const targetMode = targetStation === 'works'
@@ -2313,6 +3136,9 @@
   }
 
   function handlePopState(event) {
+    if (isEditorialIndexOpen()) {
+      closeEditorialIndex({ restoreFocus: false, instant: true });
+    }
     navHistory.clearBackFallbackTimer();
     navHistory.markIgnoreHashchange(window.location.hash);
 
@@ -2431,46 +3257,7 @@
       });
     }
 
-    let copyResetTimer = null;
-    if (els.contactCopyEmailBtn) {
-      els.contactCopyEmailBtn.addEventListener('click', async () => {
-        const email = getAssembledEmail();
-        let copied = false;
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          try {
-            await navigator.clipboard.writeText(email);
-            copied = true;
-          } catch (_) {
-            copied = false;
-          }
-        }
-        if (!copied) {
-          const ta = document.createElement('textarea');
-          ta.value = email;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try {
-            copied = document.execCommand('copy');
-          } catch (_) {
-            copied = false;
-          }
-          ta.remove();
-        }
-        if (copyResetTimer) clearTimeout(copyResetTimer);
-        els.contactCopyEmailBtn.textContent = 'Copied';
-        els.contactCopyEmailBtn.classList.add('is-copied');
-        showPavilionToast('Email copied to clipboard');
-        announce('Email address copied to clipboard');
-        copyResetTimer = setTimeout(() => {
-          els.contactCopyEmailBtn.textContent = 'Copy Email';
-          els.contactCopyEmailBtn.classList.remove('is-copied');
-          copyResetTimer = null;
-        }, 2200);
-      });
-    }
+    wireCopyEmailButton(els.contactCopyEmailBtn);
 
     if (els.contactCloseEmailBtn) {
       els.contactCloseEmailBtn.addEventListener('click', () => {
@@ -2680,6 +3467,18 @@
       renderProfileAndHero(data);
       renderAbout(data.about);
       renderContact(data.contact);
+      rebuildArchiveRail();
+
+      if (els.worksShelfStep && typeof MutationObserver === 'function') {
+        const shelfObserver = new MutationObserver(() => {
+          syncArchiveRailUI();
+        });
+        shelfObserver.observe(els.worksShelfStep, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      }
 
       if (state.galleryController) {
         state.galleryController.setWorksData(data.works || []);

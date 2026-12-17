@@ -11863,14 +11863,15 @@
       const camUp = tmpWorkVec.up.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
 
       const mobile = isMobile();
-      const focusDist = mobile ? 3.65 : 3.45;
+      const focusDist = mobile ? 3.90 : 3.85;
+      const upOffset = isHonour ? (mobile ? 0.285 : 0.255) : (mobile ? 0.345 : 0.335);
       const visH = 2 * focusDist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
 
       if (!workPreviewState.focusPos) workPreviewState.focusPos = new THREE.Vector3();
       workPreviewState.focusPos
         .copy(camera.position)
         .addScaledVector(camFwd, focusDist)
-        .addScaledVector(camUp, (mobile ? 0.22 : 0.195) * visH);
+        .addScaledVector(camUp, upOffset * visH);
 
       if (!workPreviewState.restQuat) workPreviewState.restQuat = new THREE.Quaternion();
       workPreviewState.restQuat.setFromEuler(
@@ -11895,7 +11896,7 @@
         }
         const restSc = slot.baseScale || 1.0;
         const isRes = isNormalizedWorkMotif(slot.activeMotif);
-        const targetSc = mobile ? restSc * (isRes ? 1.14 : 1.24) : restSc * (isRes ? 1.34 : 1.48);
+        const targetSc = mobile ? restSc * (isRes ? 0.64 : 0.72) : restSc * (isRes ? 0.60 : 0.68);
         slot.root.scale.setScalar(THREE.MathUtils.lerp(restSc, targetSc, e));
       });
 
@@ -11920,8 +11921,8 @@
         const motifScaleMult = HONOUR_MOTIF_SCALE_MULT[slot.activeMotif] || 1.0;
         const previewMult = Math.min(motifScaleMult, 1.24);
         const targetSc = mobile
-          ? Math.max(0.88 * previewMult, restSc * 1.28)
-          : Math.max(1.22 * previewMult, restSc * 1.48);
+          ? Math.max(0.66 * previewMult, restSc * 0.96)
+          : Math.max(0.88 * previewMult, restSc * 1.06);
         slot.root.scale.setScalar(THREE.MathUtils.lerp(restSc, targetSc, e));
       });
 
@@ -11930,7 +11931,7 @@
         aura.visible = true;
         aura.position.copy(activeSlot.root.position).addScaledVector(camFwd, 0.48);
         aura.quaternion.copy(camera.quaternion);
-        const auraSize = mobile ? 2.15 : 2.75;
+        const auraSize = isHonour ? (mobile ? 1.65 : 2.05) : (mobile ? 1.38 : 1.68);
         aura.scale.set(auraSize, auraSize, 1);
         workPreviewState.auraUniforms.uIntensity.value = e;
       }
@@ -11940,9 +11941,9 @@
         previewPedestalGroup.position
           .copy(camera.position)
           .addScaledVector(camFwd, focusDist + 0.15)
-          .addScaledVector(camUp, (-0.42 + e * 0.455) * visH);
+          .addScaledVector(camUp, (-0.35 + e * (upOffset + (isHonour ? 0.23 : 0.26))) * visH);
         previewPedestalGroup.quaternion.copy(camera.quaternion);
-        const pScale = mobile ? 0.92 : 1.18;
+        const pScale = isHonour ? (mobile ? 0.72 : 0.90) : (mobile ? 0.62 : 0.76);
         previewPedestalGroup.scale.set(pScale, pScale, 1);
         previewPedestalUniforms.uIntensity.value = e;
       }
@@ -12919,7 +12920,7 @@
         return true;
       }
       if (workPreviewState.focusPos) {
-        const radius = isMobile() ? 0.62 : 0.72;
+        const radius = isMobile() ? 0.48 : 0.54;
         return raycaster.ray.distanceToPoint(workPreviewState.focusPos) <= radius;
       }
       return false;
